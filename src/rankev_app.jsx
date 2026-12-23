@@ -52,6 +52,8 @@ const TS = { micro: 10, caption: 11, small: 12, base: 13, body: 14, title: 16, h
 // Reusable style fragments for patterns that recur throughout the app. Spread these
 // into a style object and override individual properties as needed, e.g.
 // style={{ ...cardSurface, padding: 12 }}.
+// Nút chính của trang giới thiệu Path/Survey/Exam: bám đáy màn khi ảnh/mô tả dài đẩy nó xuống dưới.
+const stickyCta = { position: "sticky", bottom: "calc(env(safe-area-inset-bottom, 0px) + 12px)", zIndex: 5, boxShadow: "0 4px 18px rgba(0,0,0,0.35)" };
 const cardSurface = {
   background: C.surface,
   border: `1px solid ${C.border}`,
@@ -108,6 +110,7 @@ const FONT_IMPORT = (
   <style>{`
     @import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,700&family=JetBrains+Mono:wght@500;700&display=swap');
     /* ===== Bảng màu theme (CSS variables) — dark mặc định, light khi data-theme="light" ===== */
+    @keyframes rkSkeleton { 0%,100% { opacity: 1; } 50% { opacity: .5; } }
     :root {
       --bg:#101C15; --surface:#17261D; --surfaceRaised:#1E3226; --border:#2A4536;
       --gold:#D4A94A; --goldSoft:#3A331F; --teal:#5FC9A8; --coral:#E2725B;
@@ -546,27 +549,6 @@ function estimateEssayScore(answer, answerKey, maxPoints) {
 
 // Generate a fake participant list for a Path presenter session — each lands on
 // a result, weighted by that result's existing pct distribution.
-function genPathParticipants(path) {
-  const names = ["Minh Khoa","Lan Anh","Tuấn Anh","Hà My","Quang Huy","Thu Trang","Bảo Long","Yến Nhi","Đức Khải","Kim Ngân","Hoài Nam","Phương Linh","Trọng Nghĩa","Gia Hân","Nhật Minh","Mỹ Linh","Văn Toàn","Thùy Dung","Hữu Đức","Ngọc Mai"];
-  const now = Date.now();
-  const entries = Object.entries(path.results); // [ [label, {pct,...}], ... ]
-  const total = entries.reduce((s, [, d]) => s + (d.pct || 1), 0) || 1;
-  const pickResult = () => {
-    let r = Math.random() * total;
-    for (const [label, d] of entries) {
-      r -= (d.pct || 1);
-      if (r <= 0) return label;
-    }
-    return entries[entries.length - 1][0];
-  };
-  return names.slice(0, 14).map((name, idx) => ({
-    id: "pp" + idx,
-    name,
-    result: pickResult(),
-    joinedAt: now - Math.random() * 1000 * 60 * 10,
-  }));
-}
-
 // Generate a fake participant list for demo
 function genParticipants(deck) {
   const names = ["Minh Khoa","Lan Anh","Tuấn Anh","Hà My","Quang Huy","Thu Trang","Bảo Long","Yến Nhi","Đức Khải","Kim Ngân","Hoài Nam","Phương Linh","Trọng Nghĩa","Gia Hân","Nhật Minh","Mỹ Linh","Văn Toàn","Thùy Dung","Hữu Đức","Ngọc Mai"];
@@ -2566,12 +2548,6 @@ function SessionResultCard({ session }) {
               style={{ flex: 1, padding: "9px 10px", borderRadius: 10, border: `1px solid ${C.border}`, background: C.surfaceRaised, color: C.text, fontFamily: bodyFont, fontSize: 12, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}
             >
               <Link2 size={13} /> Chia sẻ
-            </button>
-            <button
-              onClick={() => alert("Trong bản thật: xuất kết quả dưới dạng ảnh PNG.")}
-              style={{ flex: 1, padding: "9px 10px", borderRadius: 10, border: `1px solid ${C.border}`, background: C.surfaceRaised, color: C.text, fontFamily: bodyFont, fontSize: 12, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}
-            >
-              <ImagePlus size={13} /> Lưu ảnh
             </button>
           </div>
         </div>
@@ -6096,7 +6072,26 @@ function SeriesFeedCarousel({ chapters, seriesName, renderCard, onOpenChapter, m
 const FeedRow = React.memo(function FeedRow({ render }) { return render(); },
   (a, b) => a.deps.length === b.deps.length && a.deps.every((d, i) => Object.is(d, b.deps[i])));
 
-function FeedView({ classics = [], feedItems, seriesMap, votedMap, participatedKeys, participationByKey, pathUnlocks, sessionCounts, deckSessionCounts, pathSessionCounts, onBumpShares, presentationHistory, onOpenPresentationHistory, bookmarks, onToggleBookmark, onOpenRankie, onOpenPath, onOpenDeck, onOpenAuthor, onOpenTournament, onOpenSearch, onShareToProfile, typeFilter, setTypeFilter, contacts, rankTiers, onSetRank, liveOptions, onVoteInline, fanCounts, onOpenSession, notifCount = 0, onOpenNotifications, onRefresh, refreshing = false }) {
+// Khung chờ khi bảng tin đang tải lần đầu (máy chủ có thể mất gần một phút để thức dậy).
+function FeedSkeleton() {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setSlow(true), 5000); return () => clearTimeout(t); }, []);
+  const bar = (w, h, r = 6) => <div style={{ width: w, height: h, borderRadius: r, background: C.surfaceRaised }} />;
+  return (
+    <div role="status" aria-label="Đang tải bảng tin">
+      {slow && <div style={{ padding: "14px 16px 0", textAlign: "center", fontFamily: bodyFont, fontSize: 14, color: C.textMuted }}>Máy chủ đang khởi động, chờ một chút nhé…</div>}
+      {[0, 1].map((i) => (
+        <div key={i} style={{ padding: 16, display: "flex", flexDirection: "column", gap: 12, animation: "rkSkeleton 1.4s ease-in-out infinite" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>{bar(36, 36, 99)}<div style={{ display: "grid", gap: 6 }}>{bar(120, 12)}{bar(70, 10)}</div></div>
+          {bar("85%", 16)}
+          {bar("100%", 220, 12)}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function FeedView({ classics = [], feedItems, seriesMap, votedMap, participatedKeys, participationByKey, pathUnlocks, sessionCounts, deckSessionCounts, pathSessionCounts, onBumpShares, presentationHistory, onOpenPresentationHistory, bookmarks, onToggleBookmark, onOpenRankie, onOpenPath, onOpenDeck, onOpenAuthor, onOpenTournament, onOpenSearch, onShareToProfile, typeFilter, setTypeFilter, contacts, rankTiers, onSetRank, liveOptions, onVoteInline, fanCounts, onOpenSession, notifCount = 0, onOpenNotifications, onRefresh, refreshing = false, status = "ok", onRetry, hasMore = false, onLoadMore }) {
   const [filterOpen, setFilterOpen] = useState(false);
   const [shareTarget, setShareTarget] = useState(null); // rankie currently open in the share sheet
   const mod = useModeration();
@@ -6155,6 +6150,18 @@ function FeedView({ classics = [], feedItems, seriesMap, votedMap, participatedK
     { id: "exam", label: "Exam", icon: Edit3 },
   ];
   const currentLabel = typeOptions.find((t) => t.id === typeFilter)?.label || "Tất cả";
+  // Gần cuối danh sách → nạp trang tiếp. Dựng lại theo số bài: trang vừa nạp có thể vẫn ngắn hơn màn
+  // hình (đang lọc theo loại) → còn thấy mốc thì nạp tiếp.
+  const moreRef = useRef(null);
+  const onLoadMoreRef = useRef(onLoadMore);
+  onLoadMoreRef.current = onLoadMore;
+  useEffect(() => {
+    const el = moreRef.current;
+    if (!el || !hasMore) return undefined;
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) onLoadMoreRef.current?.(); }, { rootMargin: "1200px 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [hasMore, feedItems.length, typeFilter, onLoadMore]);
   return (
     <div>
       <div style={{ padding: "20px 16px 4px", display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
@@ -6274,7 +6281,14 @@ function FeedView({ classics = [], feedItems, seriesMap, votedMap, participatedK
 
       {/* Danh sách bài: sát mép, KHÔNG khung — mỗi bài tự lo lề trong và vạch ngăn (postSurface). */}
       <div className="rk-feedlist" style={{ ...postListStyle, borderTop: `1px solid ${C.border}`, marginTop: 8 }}>
-        {streamItems.length === 0 && !classicsQueue.length && (
+        {status === "error" && (
+          <div role="alert" style={{ display: "flex", alignItems: "center", gap: 12, margin: 16, padding: "12px 14px", borderRadius: 12, background: C.surface, border: `1px solid ${C.border}`, fontFamily: bodyFont, fontSize: 14, color: C.text }}>
+            <span style={{ flex: 1 }}>Chưa tải được bảng tin.</span>
+            <button onClick={onRetry} style={{ padding: "9px 16px", borderRadius: 999, border: "none", background: C.gold, color: "#1A1305", fontFamily: bodyFont, fontWeight: 700, fontSize: 14, cursor: "pointer" }}>Thử lại</button>
+          </div>
+        )}
+        {status === "loading" && <FeedSkeleton />}
+        {status === "ok" && !hasMore && streamItems.length === 0 && !classicsQueue.length && (
           <div style={{ textAlign: "center", padding: "40px 20px", color: C.textFaint, fontFamily: bodyFont, fontSize: 14 }}>
             Chưa có bài đăng nào{typeFilter !== "all" ? ` (${currentLabel})` : ""}.
           </div>
@@ -6326,6 +6340,11 @@ function FeedView({ classics = [], feedItems, seriesMap, votedMap, participatedK
             <SaveWrap key={"sg-" + c.id} item={postSaveItem(c)}>{renderCard(c)}</SaveWrap>
           )) : null;
         })()}
+        {hasMore && status === "ok" && (
+          <div ref={moreRef} style={{ display: "grid", placeItems: "center", padding: "22px 0" }}>
+            <RefreshCw size={18} color={C.textFaint} style={{ animation: "spin 0.8s linear infinite" }} />
+          </div>
+        )}
       </div>
       {shareTarget && (
         <ShareModal item={shareTarget} onClose={() => setShareTarget(null)} onShareToProfile={onShareToProfile} contacts={contacts ?? []} onShared={() => onBumpShares?.(shareTarget)} />
@@ -8575,7 +8594,7 @@ function PathView({ path = samplePath, startAtIntro = false, onComplete, onPrese
         </div>
         <button
           onClick={() => setStep(first.id)}
-          style={{ ...primaryButton, width: "100%", padding: 15, borderRadius: 14, fontSize: 16 }}
+          style={{ ...primaryButton, ...stickyCta, width: "100%", padding: 15, borderRadius: 14, fontSize: 16 }}
         >
           Bắt đầu
         </button>
@@ -9247,31 +9266,39 @@ function PathCard({ path, onOpen, onOpenAuthor, menuSlot, moreMenu, hideCategory
 // quả của người tham gia → đặt tên & lưu phiên (đếm vào icon Monitor trên PathCard).
 function PathPresenterView({ path, onBack, onSessionEnd }) {
   const [phase, setPhase] = useState("setup"); // setup -> waiting -> results
-  const [participantCount, setParticipantCount] = useState(0);
-  const [participants, setParticipants] = useState([]);
+  const [counts, setCounts] = useState({}); // { [kết quả]: số người ra kết quả này TRONG buổi }
   const [csvCopied, setCsvCopied] = useState(false);
   const [presenterSessionName, setPresenterSessionName] = useState("");
   const [presenterSessionSaved, setPresenterSessionSaved] = useState(false);
 
+  // Số liệu THẬT: đếm trên máy chủ trừ đi số có sẵn lúc mở phòng (trước đây là số và tên bịa ngẫu nhiên).
+  const baseRef = useRef(null);
+  const pull = useCallback(() => {
+    if (!isUuid(path.id)) return Promise.resolve();
+    return api.posts.get(path.id).then((full) => {
+      if (!full || full.type !== "path") return;
+      const now = Object.fromEntries((full.endings || []).map((e) => [e.name, e.count || 0]));
+      if (!baseRef.current) baseRef.current = now;
+      setCounts(Object.fromEntries(Object.entries(now).map(([k, v]) => [k, Math.max(0, v - (baseRef.current[k] || 0))])));
+    }).catch(() => {});
+  }, [path.id]);
   useEffect(() => {
-    if (phase !== "waiting") return;
-    const iv = setInterval(() => setParticipantCount((n) => n + Math.ceil(Math.random() * 3)), 750);
+    if (phase !== "waiting") return undefined;
+    pull();
+    const iv = setInterval(pull, 4000);
     return () => clearInterval(iv);
-  }, [phase]);
+  }, [phase, pull]);
+  const participantCount = Object.values(counts).reduce((t, n) => t + n, 0);
 
-  const startResults = () => {
-    setParticipants(genPathParticipants(path));
-    setPhase("results");
-  };
+  const startResults = () => { pull(); setPhase("results"); };
 
   const distribution = Object.entries(path.results).map(([label, d]) => {
-    const count = participants.filter((p) => p.result === label).length;
-    const pct = participants.length > 0 ? Math.round((count / participants.length) * 100) : d.pct;
-    return { label, ...d, liveCount: count, livePct: pct };
+    const count = counts[label] || 0;
+    return { label, ...d, liveCount: count, livePct: participantCount > 0 ? Math.round((count / participantCount) * 100) : 0 };
   }).sort((a, b) => b.liveCount - a.liveCount);
 
   const handleExportCSV = () => {
-    const rows = [["Tên", "Kết quả"], ...participants.map((p) => [p.name, p.result])];
+    const rows = [["Kết quả", "Số người", "Tỉ lệ (%)"], ...distribution.map((d) => [d.label, d.liveCount, d.livePct])];
     const csv = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
     const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
@@ -9315,14 +9342,12 @@ function PathPresenterView({ path, onBack, onSessionEnd }) {
           <div style={{ fontFamily: bodyFont, fontSize: 12, color: C.textFaint, letterSpacing: 0.5, marginBottom: 6 }}>ĐANG CHỜ NGƯỜI THAM GIA</div>
           <div style={{ fontFamily: displayFont, fontWeight: 700, fontSize: 22, color: C.text, marginBottom: 4, lineHeight: 1.3 }}>{path.title}</div>
           <div style={{ fontFamily: bodyFont, fontSize: 14, color: C.textMuted, marginBottom: 28 }}>{path.questions.length} câu hỏi</div>
-          <div style={{ width: 180, height: 180, background: "#fff", borderRadius: 16, display: "grid", placeItems: "center", marginBottom: 20 }}>
-            <QrCode size={140} color="#111" />
-          </div>
-          <div style={{ fontFamily: bodyFont, fontSize: 14, fontWeight: 600, color: C.text, marginBottom: 4 }}>Quét mã hoặc bấm link để bắt đầu</div>
-          <div style={{ fontFamily: monoFont, fontSize: 14, color: C.teal, fontWeight: 700, marginBottom: 28 }}>{SHARE_HOST}/path/{path.id}</div>
+          <QrImg text={`${SHARE_BASE}/path/${path.id}`} size={200} style={{ marginBottom: 20 }} />
+          <div style={{ fontFamily: bodyFont, fontSize: 14, fontWeight: 600, color: C.text, marginBottom: 4 }}>Quét mã, đăng nhập rồi làm bài</div>
+          <div style={{ fontFamily: monoFont, fontSize: 12, color: C.teal, fontWeight: 700, marginBottom: 28, overflowWrap: "anywhere" }}>{SHARE_HOST}/path/{path.id}</div>
           <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 16, padding: "16px 28px", marginBottom: 28 }}>
             <div style={{ fontFamily: monoFont, fontWeight: 700, fontSize: 34, color: C.gold, lineHeight: 1 }}>{fmt(participantCount)}</div>
-            <div style={{ fontFamily: bodyFont, fontSize: 12, color: C.textFaint, marginTop: 4 }}>người đã vào phòng chờ</div>
+            <div style={{ fontFamily: bodyFont, fontSize: 12, color: C.textFaint, marginTop: 4 }}>người đã làm xong</div>
           </div>
           <button onClick={startResults} style={{ ...primaryButton, width: "100%", maxWidth: 320, padding: 16, borderRadius: 14, fontSize: 16 }}>
             Kết thúc & Xem kết quả
@@ -9343,7 +9368,7 @@ function PathPresenterView({ path, onBack, onSessionEnd }) {
       </div>
       <div style={{ flex: 1, overflowY: "auto", padding: "20px 18px" }}>
         <div style={{ textAlign: "center", marginBottom: 20 }}>
-          <div style={{ fontFamily: monoFont, fontWeight: 700, fontSize: 30, color: C.gold }}>{fmt(participants.length)}</div>
+          <div style={{ fontFamily: monoFont, fontWeight: 700, fontSize: 30, color: C.gold }}>{fmt(participantCount)}</div>
           <div style={{ ...captionText, marginTop: 2 }}>người đã tham gia</div>
         </div>
         <div style={{ fontFamily: bodyFont, fontSize: 14, fontWeight: 700, color: C.textMuted, marginBottom: 10 }}>Phân bố kết quả</div>
@@ -9377,7 +9402,7 @@ function PathPresenterView({ path, onBack, onSessionEnd }) {
               />
               <button
                 onClick={() => {
-                  onSessionEnd?.({ name: presenterSessionName.trim() || `Phiên ${new Date().toLocaleString("vi-VN")}`, endedAt: Date.now(), participants: participants.length });
+                  onSessionEnd?.({ name: presenterSessionName.trim() || `Phiên ${new Date().toLocaleString("vi-VN")}`, endedAt: Date.now(), participants: participantCount });
                   setPresenterSessionSaved(true);
                 }}
                 style={{ padding: 13, borderRadius: 12, border: `1px solid ${C.border}`, background: C.surface, color: C.text, fontFamily: bodyFont, fontWeight: 700, fontSize: 14, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}
@@ -9955,7 +9980,7 @@ function DeckView({ deck, onPresent, onComplete, onCommentAdded, onShareToProfil
         )}
         <button
           onClick={() => setStarted(true)}
-          style={{ ...primaryButton, width: "100%", padding: 15, borderRadius: 14, fontSize: 16, marginTop: 4 }}
+          style={{ ...primaryButton, ...stickyCta, width: "100%", padding: 15, borderRadius: 14, fontSize: 16, marginTop: 4 }}
         >
           Bắt đầu
         </button>
@@ -10439,12 +10464,27 @@ function LiveJoinView({ code: initialCode = "", onExit }) {
   const [now, setNow] = useState(Date.now());
   const autoSubmitted = useRef(false);
 
+  const liveKey = (sid) => `rankev.live.${sid}`;
+  useEffect(() => {
+    if (!participantId || !session) return;
+    try { sessionStorage.setItem(liveKey(session.sessionId), JSON.stringify({ participantId, name, answers, submitted: phase === "review" || phase === "result" })); } catch { /* ignore */ }
+  }, [participantId, session, name, answers, phase]);
+
   const lookup = (c) => {
     const cc = (c || "").trim().toUpperCase();
     if (!cc) return;
     setBusy(true); setErr(null);
     api.live.byCode(cc)
-      .then((s) => { setSession(s); setLivePhase(s.phase || "waiting"); setLiveEndsAt(s.endsAt || null); setPhase("name"); })
+      .then((s) => {
+        setSession(s); setLivePhase(s.phase || "waiting"); setLiveEndsAt(s.endsAt || null);
+        // Lỡ tải lại trang giữa giờ → vào lại đúng chỗ, giữ nguyên đáp án (trước đây thành người mới, làm lại từ đầu).
+        let saved = null;
+        try { saved = JSON.parse(sessionStorage.getItem(liveKey(s.sessionId)) || "null"); } catch { /* ignore */ }
+        if (saved?.participantId) {
+          setName(saved.name || ""); setAnswers(saved.answers || {}); setParticipantId(saved.participantId);
+          setPhase(saved.submitted || s.phase === "ended" ? "review" : s.phase === "live" ? "answer" : "waiting");
+        } else setPhase("name");
+      })
       .catch((e) => setErr(e?.message || "Không tìm thấy phiên với mã này"))
       .finally(() => setBusy(false));
   };
@@ -10494,8 +10534,8 @@ function LiveJoinView({ code: initialCode = "", onExit }) {
   const mmss = remainingSec == null ? null : `${String(Math.floor(remainingSec / 60)).padStart(2, "0")}:${String(remainingSec % 60).padStart(2, "0")}`;
   // Sắp hết giờ → tự nộp (best-effort).
   useEffect(() => {
-    if (phase === "answer" && remainingSec !== null && remainingSec <= 1 && !autoSubmitted.current && !busy) {
-      autoSubmitted.current = true; submit();
+    if (phase === "answer" && remainingSec !== null && remainingSec <= 3 && !autoSubmitted.current && !busy) {
+      autoSubmitted.current = true; submit(4); // còn 3s: đủ chỗ thử lại nếu mạng chập chờn
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [remainingSec]);
@@ -10505,12 +10545,15 @@ function LiveJoinView({ code: initialCode = "", onExit }) {
     const cur = Array.isArray(prev[qid]) ? prev[qid] : [];
     return { ...prev, [qid]: cur.includes(oid) ? cur.filter((x) => x !== oid) : [...cur, oid] };
   });
-  const submit = () => {
+  const submit = (tries = 1) => {
     setBusy(true); setErr(null);
     api.live.submit(session.sessionId, participantId, answers)
-      .then(() => { setPhase("review"); }) // đã nộp — chờ công bố, chưa lộ điểm
-      .catch((e) => setErr(e?.message || "Nộp bài thất bại"))
-      .finally(() => setBusy(false));
+      .then(() => { setPhase("review"); setBusy(false); }) // đã nộp — chờ công bố, chưa lộ điểm
+      .catch((e) => {
+        // Mất mạng / máy chủ lỗi tạm thời → tự nộp lại; lỗi 4xx (đã hết giờ…) thì báo luôn.
+        if (tries > 1 && !(e?.status >= 400 && e.status < 500)) { setTimeout(() => submit(tries - 1), 600); return; }
+        setErr(e?.message || "Nộp bài thất bại"); setBusy(false);
+      });
   };
 
   // Render 1 câu ở chế độ xem lại. reveal=true → tô đáp án đúng/sai.
@@ -10597,7 +10640,7 @@ function LiveJoinView({ code: initialCode = "", onExit }) {
                 )}
               </div>
             ))}
-            <button onClick={submit} disabled={busy} style={{ ...primaryButton, width: "100%", opacity: busy ? 0.5 : 1 }}>Nộp bài</button>
+            <button onClick={() => submit(3)} disabled={busy} style={{ ...primaryButton, width: "100%", opacity: busy ? 0.5 : 1 }}>Nộp bài</button>
           </div>
         )}
 
@@ -11761,6 +11804,31 @@ function PresenterView({ rankie, initialOptions, onBack, onSessionEnd }) {
   const [sessionEnded, setSessionEnded] = useState(false);
   const [sessionName, setSessionName] = useState("");
 
+  // Bài thật: nhận phiếu trực tiếp (WebSocket + hỏi lại mỗi 5s phòng khi đứt). "Reset về 0" = trừ đi
+  // số phiếu có sẵn lúc mở phiên, dữ liệu gốc không bị đụng tới.
+  const baselineRef = useRef(null); // { [optionId]: votes } lúc bắt đầu phiên
+  useEffect(() => {
+    if (!rankie._api || mode === null || paused) return undefined;
+    let alive = true;
+    const apply = (list) => {
+      if (!alive || !Array.isArray(list)) return;
+      if (!baselineRef.current) return;
+      const byId = new Map(list.map((o) => [o.id, o.votes || 0]));
+      setOptions((prev) => prev.map((o) => (byId.has(o.id) ? { ...o, votes: Math.max(0, byId.get(o.id) - (baselineRef.current[o.id] || 0)) } : o)));
+    };
+    const pull = () => api.posts.get(rankie.id).then((full) => {
+      const list = full?.options;
+      if (!alive || !Array.isArray(list)) return;
+      if (!baselineRef.current) baselineRef.current = mode === "reset" ? Object.fromEntries(list.map((o) => [o.id, o.votes || 0])) : {};
+      apply(list);
+    }).catch(() => {});
+    pull();
+    const unsub = api.subscribeRankie(rankie.id, apply);
+    const t = setInterval(pull, 5000);
+    return () => { alive = false; unsub(); clearInterval(t); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, paused, rankie.id]);
+
   // When starting a fresh session, zero out every option
   const startSession = (chosen) => {
     if (chosen === "reset") {
@@ -11796,11 +11864,6 @@ function PresenterView({ rankie, initialOptions, onBack, onSessionEnd }) {
   const handleCopyLink = () => {
     const link = `${SHARE_BASE}/vote/${rankie.id}`;
     navigator.clipboard?.writeText(link).catch(() => {});
-  };
-
-  // Mock "save as image" — in real app would use html2canvas or similar
-  const handleSaveImage = () => {
-    alert("Trong bản thật: xuất kết quả dưới dạng ảnh PNG bằng html2canvas.");
   };
 
   // ----- SETUP SCREEN (choose keep or reset) -----
@@ -11870,7 +11933,7 @@ function PresenterView({ rankie, initialOptions, onBack, onSessionEnd }) {
           </div>
 
           <div style={{ marginTop: 16, fontFamily: bodyFont, fontSize: 12, color: C.textFaint, lineHeight: 1.4 }}>
-            Trong bản demo, reset chỉ ảnh hưởng phiên trình chiếu này; dữ liệu gốc của Rankie không bị xóa vĩnh viễn.
+            Reset chỉ áp dụng cho buổi trình chiếu này; phiếu gốc của Rankie vẫn giữ nguyên.
           </div>
         </div>
       </div>
@@ -11929,7 +11992,7 @@ function PresenterView({ rankie, initialOptions, onBack, onSessionEnd }) {
         {/* Live counter */}
         <div style={{ display: "flex", justifyContent: "center", gap: 28, marginBottom: 32 }}>
           <div style={{ textAlign: "center" }}>
-            <div style={{ fontFamily: monoFont, fontWeight: 700, fontSize: 36, color: C.gold, lineHeight: 1 }}>{fmt(total)}</div>
+            <div style={{ fontFamily: monoFont, fontWeight: 700, fontSize: 36, color: C.gold, lineHeight: 1 }}>{fmt(options.reduce((t, o) => t + o.votes, 0))}</div>
             <div style={{ fontFamily: bodyFont, fontSize: 12, color: C.textFaint, marginTop: 4 }}>lượt bình chọn</div>
           </div>
         </div>
@@ -11971,13 +12034,11 @@ function PresenterView({ rankie, initialOptions, onBack, onSessionEnd }) {
 
         {/* QR block */}
         <div style={{ display: "flex", gap: 16, alignItems: "center", justifyContent: "center", marginTop: 28, padding: 16, background: C.surface, border: `1px solid ${C.border}`, borderRadius: 16 }}>
-          <div style={{ width: 96, height: 96, background: "#fff", borderRadius: 10, display: "grid", placeItems: "center", flexShrink: 0 }}>
-            <QrCode size={72} color="#111" />
-          </div>
-          <div>
+          <QrImg text={`${SHARE_BASE}/vote/${rankie.id}`} size={132} />
+          <div style={{ minWidth: 0, overflowWrap: "anywhere" }}>
             <div style={{ fontFamily: bodyFont, fontSize: 14, fontWeight: 700, color: C.text, marginBottom: 4 }}>Quét để bình chọn</div>
-            <div style={{ fontFamily: bodyFont, fontSize: 14, color: C.textMuted, marginBottom: 6 }}>Không cần cài app hay đăng nhập.</div>
-            <div style={{ fontFamily: monoFont, fontSize: 14, color: C.teal, fontWeight: 700 }}>{SHARE_HOST}/vote/{rankie.id}</div>
+            <div style={{ fontFamily: bodyFont, fontSize: 14, color: C.textMuted, marginBottom: 6 }}>Không cần cài app — mở web, đăng nhập rồi chọn.</div>
+            <div style={{ fontFamily: monoFont, fontSize: 12, color: C.teal, fontWeight: 700 }}>{SHARE_HOST}/vote/{rankie.id}</div>
           </div>
         </div>
       </div>
@@ -12034,12 +12095,6 @@ function PresenterView({ rankie, initialOptions, onBack, onSessionEnd }) {
                 style={{ flex: 1, padding: 11, borderRadius: 12, border: `1px solid ${C.border}`, background: C.surface, color: C.text, fontFamily: bodyFont, fontWeight: 600, fontSize: 14, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}
               >
                 <Link2 size={14} /> Chia sẻ link
-              </button>
-              <button
-                onClick={handleSaveImage}
-                style={{ flex: 1, padding: 11, borderRadius: 12, border: `1px solid ${C.border}`, background: C.surface, color: C.text, fontFamily: bodyFont, fontWeight: 600, fontSize: 14, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}
-              >
-                <ImagePlus size={14} /> Lưu ảnh
               </button>
             </div>
           </div>
@@ -12356,8 +12411,9 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
   const editing = !!editItem;
   const pb = editing && editItem.type === "path" ? protoPathToBuilder(editItem) : null;
   const dk = editing && editItem.type === "deck" ? protoDeckToBuilder(editItem) : null;
-  // Đăng thật → xoá bản nháp tương ứng (draftId là id phiên soạn hiện tại).
-  const emit = editing ? (item) => onUpdate?.({ ...item, id: editItem.id }) : (item) => { try { deleteDraft(draftId); } catch {} onCreate?.(item); };
+  // Đăng: CẤT vào bản nháp trước, máy chủ nhận xong handleCreate mới xoá — đăng lỗi thì bài không mất.
+  const emit = editing ? (item) => onUpdate?.({ ...item, id: editItem.id }) : (item) => { postedRef.current = true; try { upsertDraft(draftData()); } catch {} onCreate?.({ ...item, _draftId: draftId }); };
+  const postedRef = useRef(false);
   const rk = useRankieSave(); // giỏ "Lưu vào Rankie" để thêm bài/user/comment làm lựa chọn
   // rankie | path | deck(survey) | exam. Deck exam → "exam"; survey → "deck".
   const initContentType = editing
@@ -12840,6 +12896,7 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
   const [draftTick, setDraftTick] = useState(0); // ép đọc lại danh sách nháp sau khi lưu/xoá
   const [draftId, setDraftId] = useState(() => newDraftId()); // id bản nháp của phiên soạn hiện tại
   const resetRankieForm = () => {
+    resumedRef.current = null;
     setDraftId(newDraftId()); // phiên mới → id nháp mới (không đè nháp cũ)
     setTitle(""); setCaption(""); setOpts([{ label: "", emoji: null, image: null }, { label: "", emoji: null, image: null }]);
     setTags([]); setVotingType("single"); setAudience("public"); setClosingTime(null); setOpenAtLocal("");
@@ -12891,18 +12948,34 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
     if (d.examDurationUnit) setExamDurationUnit(d.examDurationUnit);
     if (Array.isArray(d.deckQuestions)) setDeckQuestions(d.deckQuestions);
   };
+  const hasContent = !!((title || "").trim() || opts.some((o) => (o.label || "").trim())
+    || pathQuestions.some((q) => (q.text || "").trim()) || deckQuestions.some((q) => (q.text || "").trim()));
+  const draftData = () => ({ id: draftId, contentType, title, caption, opts, tags, votingType, chartType, rankieKind, audience, closingTime, openAtLocal, voteMarker, media, allowGuestPresent, seriesInput,
+    // Cấu trúc riêng của Path/Survey/Exam để khôi phục đúng bài (không chỉ rankie).
+    pathEndings, pathQuestions, hidePathEndingCount, pathRevealMode,
+    deckMode, deckAnswerMode, examPassingScore, examDurationUnlimited, examDurationValue, examDurationUnit, deckQuestions,
+    savedAt: Date.now() });
+  // TỰ LƯU NHÁP: ngừng gõ ~1s thì lưu; rời màn (bấm tab khác, vuốt quay lại) cũng lưu — trước đây mất trắng.
+  const resumedRef = useRef(null); // bản nháp gốc đang mở tiếp — "Hủy tạo" thì trả lại đúng bản đó
+  const autoDraftRef = useRef(null);
+  autoDraftRef.current = !editing && building && hasContent && !postedRef.current ? draftData : null;
+  const autoDraftSig = autoDraftRef.current ? JSON.stringify({ ...draftData(), savedAt: 0 }) : "";
+  useEffect(() => {
+    if (!autoDraftSig) return undefined;
+    const t = setTimeout(() => { if (autoDraftRef.current) upsertDraft(autoDraftRef.current()); }, 1000);
+    return () => clearTimeout(t);
+  }, [autoDraftSig]);
+  useEffect(() => {
+    const flush = () => { if (autoDraftRef.current && !postedRef.current) upsertDraft(autoDraftRef.current()); };
+    window.addEventListener("pagehide", flush);
+    return () => { window.removeEventListener("pagehide", flush); flush(); };
+  }, []);
   const saveDraft = () => {
     try {
-      const hasContent = (title || "").trim() || opts.some((o) => (o.label || "").trim())
-        || pathQuestions.some((q) => (q.text || "").trim()) || deckQuestions.some((q) => (q.text || "").trim());
       setHeaderMenuOpen(false);
       if (editing) { onBack?.(); return; }
       if (hasContent) {
-        upsertDraft({ id: draftId, contentType, title, caption, opts, tags, votingType, chartType, rankieKind, audience, closingTime, openAtLocal, voteMarker, media, allowGuestPresent, seriesInput,
-          // Cấu trúc riêng của Path/Survey/Exam để khôi phục đúng bài (không chỉ rankie).
-          pathEndings, pathQuestions, hidePathEndingCount, pathRevealMode,
-          deckMode, deckAnswerMode, examPassingScore, examDurationUnlimited, examDurationValue, examDurationUnit, deckQuestions,
-          savedAt: Date.now() });
+        upsertDraft(draftData());
         setSavedToast(true);
       }
       resetRankieForm(); setBuilding(false); setDraftTick((t) => t + 1);
@@ -12912,18 +12985,20 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
     // Hủy tạo = bỏ phiên soạn hiện tại (KHÔNG xoá các bản nháp đã lưu trước đó).
     setHeaderMenuOpen(false);
     if (editing) { onBack?.(); return; }
-    resetRankieForm(); setBuilding(false);
+    if (resumedRef.current) upsertDraft(resumedRef.current); else deleteDraft(draftId); // bỏ phần tự lưu của phiên này
+    resetRankieForm(); setBuilding(false); setDraftTick((t) => t + 1);
   };
   const resumeDraft = (d) => {
     if (!d) return;
     setContentType(d.contentType || "rankie"); // khôi phục đúng loại (rankie/path/deck/exam)
     setDraftId(d.id);
+    resumedRef.current = d;
     applyDraft(d);
     setDraftRestored(true); setSavedToast(false);
     setBuilding(true);
   };
   // "Bỏ nháp" trên banner khi đang soạn: xoá đúng bản nháp hiện tại khỏi kho.
-  const clearDraft = () => { deleteDraft(draftId); setDraftRestored(false); setDraftTick((t) => t + 1); };
+  const clearDraft = () => { resumedRef.current = null; deleteDraft(draftId); setDraftRestored(false); setDraftTick((t) => t + 1); };
   useEffect(() => { if (!savedToast) return; const id = setTimeout(() => setSavedToast(false), 3500); return () => clearTimeout(id); }, [savedToast]);
 
   const field = { marginBottom: 20 };
@@ -14252,7 +14327,8 @@ function ChatDetailView({ conversation, currentUserId, onOpenShare, onAfterSend,
         setMessages((prev) => prev.map((m) => m.id === evt.messageId ? { ...m, pollVotes: evt.pollVotes, pollTotal: evt.pollTotal } : m));
       }
     });
-    return unsub;
+    const offRe = api.onReconnect(load); // vừa nối lại → nạp các tin đã lỡ lúc đứt mạng
+    return () => { unsub(); offRe(); };
   }, [conversation.id, load]);
 
   // Chỉ cuộn DANH SÁCH TIN xuống tin mới nhất — scrollIntoView cuộn cả trang (window) làm thanh
@@ -18471,7 +18547,7 @@ export default function RankevApp() {
   // --- Feed thật từ API (Phần 2) — merge cùng mock, mock giữ làm nội dung nền/fallback ---
   const [apiPosts, setApiPosts] = useState([]);
   const [apiCursor, setApiCursor] = useState(null);
-  const [feedLoadingMore, setFeedLoadingMore] = useState(false);
+  const [feedMoreTry, setFeedMoreTry] = useState(0);
   // Giải đấu cho feed (mỗi giải = 1 thẻ; các ván lẻ đã ẩn khỏi feed ở backend).
   const [tournamentFeed, setTournamentFeed] = useState([]);
   const loadTournamentFeed = useCallback(() => {
@@ -18859,6 +18935,7 @@ export default function RankevApp() {
     return [item, ...prev];
   }), [showToast]);
 
+  const voteSeq = useRef({}); // { [rankieId]: lần bấm mới nhất } — kết quả của lần bấm cũ về muộn thì bỏ
   const feedVoteBusy = useRef(new Set()); // rankie đang gửi phiếu từ feed (chặn bấm đúp)
   // Bài thật từ API có id dạng UUID; bài mock có id ngắn ("r1"…). Chỉ gọi API cho bài thật.
   const isApiId = (id) => typeof id === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
@@ -18873,16 +18950,38 @@ export default function RankevApp() {
 
   const setVotedFor = (rankieId) => (val) => {
     // Bài thật đang hiện bằng THẺ TẠM (option id chưa phải UUID thật) → chờ bản đầy đủ rồi mới vote.
-    if (isApiId(rankieId) && toOptionIds(val).some((x) => !isApiId(x))) { showToast("Đang tải bài, thử lại sau giây lát"); return; }
+    const prevVal = votedMap[rankieId] ?? null;
+    // "Không giới hạn": val là { [lựa chọn]: số lần gõ } → mỗi lần gõ gửi đúng MỘT lựa chọn vừa gõ
+    // (trước đây gửi cả object nên bị chặn, phiếu không bao giờ lên máy chủ).
+    const isTap = val && typeof val === "object" && !Array.isArray(val);
+    const tapped = isTap ? Object.keys(val).find((k) => val[k] !== (tapCountsFor(prevVal)[k] || 0)) : null;
+    const voteIds = isTap ? (tapped ? [tapped] : []) : toOptionIds(val);
+    if (isApiId(rankieId) && voteIds.some((x) => !isApiId(x))) { showToast("Đang tải bài, thử lại sau giây lát"); return; }
     // Optimistic local (giữ nguyên hành vi mock/demo).
     setVotedMap((prev) => ({ ...prev, [rankieId]: val }));
     // Bài thật: gửi vote lên backend; lỗi → toast; thành công → đồng bộ số phiếu.
     if (isApiId(rankieId)) {
-      const optionIds = toOptionIds(val);
+      const optionIds = voteIds;
+      if (isTap && !tapped) return;
+      const seq = (voteSeq.current[rankieId] = (voteSeq.current[rankieId] || 0) + 1);
+      const isLatest = () => voteSeq.current[rankieId] === seq;
+      const prevOptions = liveOptions[rankieId]; // số phiếu TRƯỚC khi bấm — để hoàn lại nếu lỗi
       // Bỏ hết lựa chọn = HUỶ PHIẾU (trước đây gửi mảng rỗng → 400, phiếu vẫn còn trên server).
       (optionIds.length > 0 ? api.rankies.vote(rankieId, optionIds) : api.rankies.unvote(rankieId))
-        .then((res) => { if (res && res.options) syncServerVotes(rankieId, res.options); })
-        .catch((e) => showToast(e?.message || "Bình chọn thất bại"));
+        .then((res) => { if (res && res.options && isLatest()) syncServerVotes(rankieId, res.options); })
+        .catch((e) => {
+          showToast(e?.message || "Bình chọn thất bại");
+          // Phiếu KHÔNG được ghi → bỏ dấu đã chọn, trả số phiếu về như cũ (trước vẫn hiện như đã vote).
+          if (isTap) {
+            setVotedMap((prev) => { const t = { ...tapCountsFor(prev[rankieId]) }; t[tapped] = (t[tapped] || 1) - 1; if (t[tapped] <= 0) delete t[tapped]; return { ...prev, [rankieId]: Object.keys(t).length ? t : null }; });
+            setLiveOptions((prev) => (prev[rankieId] ? { ...prev, [rankieId]: prev[rankieId].map((o) => (o.id === tapped ? { ...o, votes: Math.max(0, o.votes - 1) } : o)) } : prev));
+            return;
+          }
+          if (!isLatest()) return;
+          setVotedMap((prev) => ({ ...prev, [rankieId]: prevVal }));
+          setLiveOptions((prev) => { const next = { ...prev }; if (prevOptions) next[rankieId] = prevOptions; else delete next[rankieId]; return next; });
+          if (!votedIdsFor(prevVal).length) removeFromHistory(`rankie:${rankieId}`);
+        });
     }
   };
 
@@ -19483,6 +19582,7 @@ export default function RankevApp() {
     api.posts
       .create(protoToCreatePayload(item))
       .then((full) => {
+        if (item._draftId) deleteDraft(item._draftId);
         // Gom bài vào series (chapter) — persist lên backend (cho cả bài hẹn giờ).
         if (item.seriesName) persistSeries(full.id, item.seriesName, item.seriesId);
         const real =
@@ -19495,7 +19595,12 @@ export default function RankevApp() {
         else if (item.type === "deck") setUserDecks(swap);
         else setRankies(swap);
       })
-      .catch((err) => showToast(err?.message || "Đăng bài thất bại — đang lưu tạm ngoại tuyến"));
+      .catch((err) => {
+        // Gỡ bài tạm khỏi feed: để lại thì trông như đã đăng, tải lại trang là biến mất.
+        const drop = (prev) => prev.filter((x) => x.id !== tempId);
+        if (item.type === "path") setUserPaths(drop); else if (item.type === "deck") setUserDecks(drop); else setRankies(drop);
+        showToast(`Chưa đăng được — bài đã lưu trong Bản nháp. ${err?.message || ""}`.trim());
+      });
   };
 
   // ---- SERIES / CHAPTER (persist) ----
@@ -19624,6 +19729,7 @@ export default function RankevApp() {
   // Hydrate hồ sơ thật vào `currentUser` (giữ id="me" để không vỡ mọi logic isMe),
   // giữ nguyên giá trị mock làm fallback khi API lỗi.
   const [authReady, setAuthReady] = useState(false);
+  const [bootSlow, setBootSlow] = useState(false); // chờ máy chủ lâu / mất mạng lúc mở app
   const [authed, setAuthed] = useState(false);
   // Thiết bị đã bật thông báo đẩy → gắn vào tài khoản vừa đăng nhập.
   useEffect(() => { if (authed) resyncPush().catch(() => {}); }, [authed]);
@@ -19751,21 +19857,30 @@ export default function RankevApp() {
     if (u) setNeedHandle(u.handleConfirmed === false);
   }, []);
   useEffect(() => {
-    // Khi refresh token cũng hết hạn → quay về màn đăng nhập.
-    setAuthLostHandler(() => setAuthed(false));
-    (async () => {
+    // Khi refresh token cũng hết hạn → quay về màn đăng nhập. NẠP LẠI trang để bỏ sạch dữ liệu của
+    // tài khoản cũ (bài, phiếu, tin nhắn, ảnh đại diện… nằm rải rác trong state) — như lúc đăng xuất.
+    setAuthLostHandler(() => window.location.reload());
+    let stop = false, timer = 0;
+    const slow = setTimeout(() => setBootSlow(true), 5000);
+    const boot = async () => {
       if (!api.isLoggedIn()) { setAuthReady(true); return; }
       try {
         const me = await auth.me();
+        if (stop) return;
         hydrateFromApi(me);
         setAuthed(true);
-        loadConversations();
-      } catch {
-        setAuthed(false); // token hỏng → hiện login (mock vẫn là fallback hiển thị)
-      } finally {
         setAuthReady(true);
+        loadConversations();
+      } catch (e) {
+        if (stop) return;
+        // Chỉ hiện đăng nhập khi PHIÊN hỏng. Mất mạng / máy chủ đang khởi động → giữ phiên, tự thử lại.
+        if (e?.status >= 400 && e.status < 500 && e.status !== 429) { setAuthReady(true); return; }
+        setBootSlow(true);
+        timer = setTimeout(boot, 4000);
       }
-    })();
+    };
+    boot();
+    return () => { stop = true; clearTimeout(timer); clearTimeout(slow); };
   }, [hydrateFromApi, loadConversations]);
   const handleAuthed = useCallback(async (info) => {
     try { hydrateFromApi(await auth.me()); } catch { /* vẫn cho vào, dùng mock */ }
@@ -19779,18 +19894,13 @@ export default function RankevApp() {
   // Xoá tài khoản vĩnh viễn → dọn state như đăng xuất. Lỗi ném lên cho sheet hiện thông báo.
   const handleDeleteAccount = useCallback(async () => {
     await auth.deleteAccount();
-    setApiPosts([]); setApiCursor(null); setBookmarks({}); setAuthed(false); setView("feed");
+    window.location.reload();
   }, []);
   const handleLogout = useCallback(() => {
     // thiết bị dùng chung: tắt thông báo đẩy của tài khoản này trước khi thoát
-    disablePush().catch(() => {}).finally(() => auth.logout()).finally(() => {
-      // Dọn dữ liệu thật khỏi state → về màn đăng nhập, mock lại làm nền.
-      setApiPosts([]);
-      setApiCursor(null);
-      setBookmarks({});
-      setAuthed(false);
-      setView("feed");
-    });
+    // Nạp lại trang: cách chắc chắn nhất để người đăng nhập sau KHÔNG thấy bài / phiếu / ảnh đại diện
+    // của người trước (trước đây chỉ xoá vài phần của state).
+    disablePush().catch(() => {}).finally(() => auth.logout()).finally(() => window.location.reload());
   }, []);
 
   // Ảnh đại diện: chọn file → preview ngay → upload → PATCH /users/me {avatarUrl}.
@@ -19832,7 +19942,8 @@ export default function RankevApp() {
       setApiPosts((res.items || []).map(apiSummaryToProto));
       setApiCursor(res.nextCursor || null);
       setFeedEpoch((e) => e + 1); // làm mới = xếp lại thứ tự feed
-    } catch { /* giữ nguyên nếu lỗi */ }
+      setFeedStatus("ok");
+    } catch (e) { showToast(e?.message || "Chưa làm mới được bảng tin"); }
     setFeedRefreshing(false);
     window.scrollTo(0, 0);
     if (scrollContainerRef.current) scrollContainerRef.current.scrollTop = 0;
@@ -19864,19 +19975,23 @@ export default function RankevApp() {
     setPullDist(0); pullStartY.current = null;
   };
 
-  // --- Nạp feed thật khi đã đăng nhập (Phần 2). Lỗi → giữ mock (fallback). ---
+  // --- Nạp feed thật khi đã đăng nhập (Phần 2). Lỗi → báo + nút Thử lại (không giả vờ "chưa có bài"). ---
+  const [feedStatus, setFeedStatus] = useState("loading"); // loading | ok | error
+  const loadFirstFeed = useCallback(async () => {
+    setFeedStatus("loading");
+    try {
+      const res = await api.posts.feed();
+      setApiPosts((res.items || []).map(apiSummaryToProto));
+      setApiCursor(res.nextCursor || null);
+      if (currentFeedScroll() < 120) setFeedEpoch((e) => e + 1); // tải lần đầu → xếp thứ tự
+      setFeedStatus("ok");
+    } catch { setFeedStatus("error"); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   useEffect(() => {
     if (!authed) return;
     let alive = true;
-    (async () => {
-      try {
-        const res = await api.posts.feed();
-        if (!alive) return;
-        setApiPosts((res.items || []).map(apiSummaryToProto));
-        setApiCursor(res.nextCursor || null);
-        if (currentFeedScroll() < 120) setFeedEpoch((e) => e + 1); // tải lần đầu → xếp thứ tự
-      } catch { /* giữ mock */ }
-    })();
+    loadFirstFeed();
     loadMySeries(); // nạp series của mình để chọn khi thêm chapter
     loadTournamentFeed(); // nạp giải đấu để hiện thẻ giải trên feed
     loadClassics(); // gợi ý từng bài kinh điển trong feed
@@ -19959,17 +20074,23 @@ export default function RankevApp() {
     else if (n.tournamentId) openTournament(n.tournamentId);
   };
 
+  const feedMoreBusy = useRef(false);
   const loadMoreFeed = useCallback(async () => {
-    if (feedLoadingMore || !apiCursor) return;
-    setFeedLoadingMore(true);
+    if (feedMoreBusy.current || !apiCursor) return;
+    feedMoreBusy.current = true;
     try {
       const res = await api.posts.feed(apiCursor);
-      setApiPosts((prev) => [...prev, ...(res.items || []).map(apiSummaryToProto)]);
-      setApiCursor(res.nextCursor || null);
-    } catch { /* bỏ qua */ } finally {
-      setFeedLoadingMore(false);
+      // Người dùng vừa "làm mới" trong lúc chờ → trang này thuộc danh sách cũ, bỏ.
+      setApiCursor((cur) => (cur === apiCursor ? res.nextCursor || null : cur));
+      setApiPosts((prev) => { const ids = new Set(prev.map((p) => p.id)); return [...prev, ...(res.items || []).map(apiSummaryToProto).filter((p) => !ids.has(p.id))]; });
+    } catch {
+      await new Promise((r) => setTimeout(r, 3000)); // lỗi → nghỉ rồi mới cho nạp lại
+      setFeedMoreTry((n) => n + 1);
+    } finally {
+      feedMoreBusy.current = false;
     }
-  }, [apiCursor, feedLoadingMore]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [apiCursor, feedMoreTry]);
 
   // --- Rankie realtime (Phần 3): khi mở chi tiết một Rankie THẬT ---
   // Nạp phiếu của mình (GET /rankies/:id/votes/me) + subscribe WebSocket để nhận
@@ -19982,7 +20103,10 @@ export default function RankevApp() {
       .then((r) => {
         if (r && r.myVote) {
           const ids = r.myVote.optionIds || [];
-          setVotedMap((prev) => ({ ...prev, [selectedId]: ids.length === 1 ? ids[0] : ids }));
+          const vt = [...rankies, ...apiRankies, ...extraAuthorPosts].find((x) => x.id === selectedId)?.votingType;
+          // Không giới hạn: máy chủ chỉ nhớ lựa chọn gõ gần nhất → giữ dạng { id: số lần gõ }.
+          if (vt === "unlimited") setVotedMap((prev) => (prev[selectedId] ? prev : { ...prev, [selectedId]: ids[0] ? { [ids[0]]: r.myVote.tapCount || 1 } : null }));
+          else setVotedMap((prev) => ({ ...prev, [selectedId]: vt !== "multiple" && ids.length === 1 ? ids[0] : ids }));
         }
       })
       .catch(() => {});
@@ -20255,9 +20379,10 @@ export default function RankevApp() {
   }
   if (!authReady) {
     return (
-      <div style={{ display: "flex", justifyContent: "center", alignItems: "center", background: C.bg, minHeight: "100vh", fontFamily: bodyFont, color: C.textMuted }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 20, justifyContent: "center", alignItems: "center", background: C.bg, minHeight: "100vh", fontFamily: bodyFont, color: C.textMuted }}>
         {FONT_IMPORT}
         <BrandLogo height={96} style={{ animation: "pulseGlow 1.6s ease-in-out infinite", borderRadius: 16 }} />
+        {bootSlow && <div role="status" style={{ fontSize: 14, textAlign: "center", padding: "0 24px", lineHeight: 1.5 }}>Đang kết nối máy chủ…<br />Nếu chờ lâu, hãy kiểm tra mạng.</div>}
       </div>
     );
   }
@@ -20360,6 +20485,10 @@ export default function RankevApp() {
               onOpenNotifications={openNotifications}
               onRefresh={refreshFeed}
               refreshing={feedRefreshing}
+              status={feedStatus}
+              onRetry={loadFirstFeed}
+              hasMore={!!apiCursor}
+              onLoadMore={loadMoreFeed}
             />
           </KeepAlive>
           {view === "search" && (

@@ -69,9 +69,10 @@ let onAuthLost = null;
 export function setAuthLostHandler(fn) { onAuthLost = fn; }
 
 let refreshPromise = null;
+// → 'ok' | 'invalid' (phiên hỏng thật → đăng xuất) | 'offline' (mất mạng / máy chủ lỗi → GIỮ phiên).
 async function doRefresh() {
   const refreshToken = getRefreshToken();
-  if (!refreshToken) return false;
+  if (!refreshToken) return 'invalid';
   if (!refreshPromise) {
     refreshPromise = (async () => {
       try {
@@ -81,12 +82,12 @@ async function doRefresh() {
           credentials: 'include',
           body: JSON.stringify({ refreshToken }),
         });
-        if (!res.ok) return false;
+        if (!res.ok) return [400, 401, 403].includes(res.status) ? 'invalid' : 'offline';
         const data = await res.json();
         setTokens(data);
-        return true;
+        return 'ok';
       } catch {
-        return false;
+        return 'offline';
       } finally {
         refreshPromise = null;
       }
@@ -134,23 +135,29 @@ async function apiFetchRaw(path, options = {}) {
     const t = getAccessToken();
     if (t) h['Authorization'] = `Bearer ${t}`;
   }
-  const res = await fetch(`${BASE_URL}${path}`, {
-    ...rest,
-    headers: h,
-    credentials: 'include',
-    body: body === undefined || isForm ? body : JSON.stringify(body),
-  });
+  let res;
+  try {
+    res = await fetch(`${BASE_URL}${path}`, {
+      ...rest,
+      headers: h,
+      credentials: 'include',
+      body: body === undefined || isForm ? body : JSON.stringify(body),
+    });
+  } catch {
+    throw offlineError(); // trình duyệt chỉ báo "Failed to fetch" bằng tiếng Anh
+  }
 
   if (res.status === 401 && auth && retry) {
     const usedAuth = h['Authorization']; // token đã gửi ở request này
     const refreshed = await doRefresh();
-    if (refreshed) return apiFetchRaw(path, { ...options, retry: false });
+    if (refreshed === 'ok') return apiFetchRaw(path, { ...options, retry: false });
     // Nếu trong lúc refresh có LOGIN mới (access token đã đổi) thì đừng xoá phiên mới —
     // đây là refresh của token CŨ đang bay dở, thất bại của nó không được đăng xuất.
     const current = getAccessToken();
     if (current && `Bearer ${current}` !== usedAuth) {
       return apiFetchRaw(path, { ...options, retry: false });
     }
+    if (refreshed === 'offline') throw offlineError(); // mất mạng giữa chừng: không được đăng xuất
     clearTokens();
     if (onAuthLost) onAuthLost();
     throw await toError(res);
@@ -160,6 +167,8 @@ async function apiFetchRaw(path, options = {}) {
   const ct = res.headers.get('content-type') || '';
   return ct.includes('application/json') ? res.json() : res.text();
 }
+
+const offlineError = () => new ApiError(0, 'OFFLINE', 'Không kết nối được máy chủ — kiểm tra mạng rồi thử lại.');
 
 async function toError(res) {
   let code = 'ERROR', message = res.statusText || 'Request failed', details;
@@ -442,6 +451,38 @@ const liveHandlers = new Map(); // sessionId → Set(handler)  — presenter (k�
 const liveStateHandlers = new Map(); // sessionId → Set(handler)  — participant (phase/endsAt)
 const chatHandlers = new Map(); // conversationId → Set(handler)  — tin nhắn/poll realtime
 
+// Đứt mạng / máy chủ khởi động lại → tự nối lại (1s, 2s, 4s… tối đa 15s) khi còn màn đang nghe.
+let wsRetry = 0;
+let wsTimer = null;
+let wsDropped = false; // vừa bị đứt → nối lại xong thì báo các màn nạp phần đã lỡ
+const reconnectHandlers = new Set();
+/** Gọi fn sau khi kết nối realtime được NỐI LẠI (để nạp lại phần đã lỡ). Trả về hàm huỷ. */
+export function onReconnect(fn) { reconnectHandlers.add(fn); return () => reconnectHandlers.delete(fn); }
+const wsNeeded = () => roomHandlers.size + liveHandlers.size + liveStateHandlers.size + chatHandlers.size > 0;
+function tokenExpired(t) {
+  try { return JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).exp * 1000 < Date.now() + 5000; } catch { return false; }
+}
+function scheduleReconnect() {
+  if (wsTimer || !wsNeeded()) return;
+  wsTimer = setTimeout(async () => {
+    wsTimer = null;
+    if (!wsNeeded()) return;
+    const t = getAccessToken();
+    if (t && tokenExpired(t)) await doRefresh(); // token hết hạn → máy chủ coi là khách, chat/phòng thi không vào lại được
+    ensureSocket();
+  }, Math.min(15000, 1000 * 2 ** wsRetry++));
+}
+function reconnectNow() {
+  if (!wsNeeded() || (ws && ws.readyState <= WebSocket.OPEN)) return;
+  if (wsTimer) { clearTimeout(wsTimer); wsTimer = null; }
+  wsRetry = 0;
+  scheduleReconnect();
+}
+if (typeof window !== 'undefined') {
+  window.addEventListener('online', reconnectNow);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) reconnectNow(); });
+}
+
 function ensureSocket() {
   if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) return;
   const token = getAccessToken();
@@ -449,17 +490,20 @@ function ensureSocket() {
     ws = new WebSocket(`${WS_URL}/ws${token ? `?token=${encodeURIComponent(token)}` : ''}`);
   } catch {
     ws = null;
+    scheduleReconnect();
     return;
   }
   wsReady = false;
   ws.onopen = () => {
     wsReady = true;
+    wsRetry = 0;
     // re-subscribe existing rooms + flush queued messages
     for (const rankieId of roomHandlers.keys()) ws.send(JSON.stringify({ type: 'subscribe_rankie', rankieId }));
     for (const sessionId of liveHandlers.keys()) ws.send(JSON.stringify({ type: 'subscribe_live', sessionId }));
     for (const sessionId of liveStateHandlers.keys()) ws.send(JSON.stringify({ type: 'subscribe_live_state', sessionId }));
     for (const conversationId of chatHandlers.keys()) ws.send(JSON.stringify({ type: 'subscribe_chat', conversationId }));
     while (pending.length) ws.send(pending.shift());
+    if (wsDropped) { wsDropped = false; for (const h of reconnectHandlers) { try { h(); } catch { /* */ } } }
   };
   ws.onmessage = (e) => {
     let m; try { m = JSON.parse(e.data); } catch { return; }
@@ -473,7 +517,7 @@ function ensureSocket() {
       for (const h of chatHandlers.get(m.conversationId)) { try { h(m); } catch { /* */ } }
     }
   };
-  ws.onclose = () => { wsReady = false; ws = null; };
+  ws.onclose = () => { wsReady = false; ws = null; wsDropped = true; scheduleReconnect(); };
   ws.onerror = () => { /* swallow; REST still works */ };
 }
 
@@ -481,7 +525,7 @@ function wsSend(obj) {
   ensureSocket();
   const msg = JSON.stringify(obj);
   if (ws && wsReady && ws.readyState === WebSocket.OPEN) ws.send(msg);
-  else pending.push(msg);
+  else if (obj.type === 'vote') pending.push(msg); // đăng ký phòng: onopen tự gửi lại theo danh sách đang nghe
 }
 
 /** Subscribe to live vote updates for a rankie. Returns an unsubscribe fn. */
@@ -565,5 +609,5 @@ export default {
   stats, push,
   BASE_URL, WS_URL, apiFetch, isLoggedIn, getAccessToken, clearTokens, setAuthLostHandler,
   auth, admin, posts, rankies, tournaments, messaging, moderation, search, paths, decks, comments, bookmarks, saves, social, series, sessions, live, tags, notifications, onboarding,
-  uploadImage, uploadVideo, subscribeRankie, subscribeLive, subscribeLiveState, subscribeChat, voteRealtime, ApiError,
+  uploadImage, uploadVideo, subscribeRankie, subscribeLive, subscribeLiveState, subscribeChat, onReconnect, voteRealtime, ApiError,
 };
