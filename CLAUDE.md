@@ -5,7 +5,7 @@ Mạng xã hội bình chọn/xếp hạng: Rankie (bình chọn, đối đầu,
 ## Cách làm việc với chủ dự án
 - Trả lời bằng tiếng Việt, ngắn gọn, trực tiếp, tránh thuật ngữ; không liệt kê từng bước đã làm.
 - Đọc mục "Trạng thái" bên dưới và `git log` trước khi hỏi lại. Việc nào tự quyết được thì làm luôn.
-- Đẩy lên `main` là Vercel cập nhật ngay web đang chạy: chỉ gộp khi chủ dự án đồng ý.
+- Đẩy lên `main` là Vercel cập nhật ngay web đang chạy: 24/12/2026 chủ dự án cho phép Claude tự gộp và tự đẩy, không cần hỏi từng lần; vẫn phải thử đủ trước khi đẩy.
 - Xong một đợt việc thì cập nhật mục "Trạng thái".
 
 ## Kỹ thuật
@@ -66,7 +66,11 @@ Chủ dự án (24/12/2026): Claude tự thử hết, họ chỉ kiểm tra khi 
 - Tạm ẩn tin nhắn riêng: `CHAT_ENABLED = false` (mã và máy chủ còn đủ).
 - "Ảnh mời" trong bảng Chia sẻ (`inviteCard`), không lộ tỉ lệ.
 
-Trên nhánh `claude/adoring-allen-do8lm4`, chờ duyệt gộp (chỉ web): điện thoại lớn không còn hở viền hai bên (`PAGE_W`), thanh dưới hiện lại ở cuối bảng tin, nút Chơi/Trả lời đúng màu ở nền sáng. Chủ dự án dùng nền SÁNG trên iPhone cỡ lớn: luôn thử cả nền sáng, bề ngang 440.
+Đợt giao diện nhiều màu (backend gộp trước, web gộp sau), đã lên `main` 24/12/2026:
+- Mỗi loại bài một màu (`TYPE_HUE`, `TypeArt`, `TypeBanner`): thẻ, ô khám phá, hồ sơ, màn mở đầu. Bộ lọc bảng tin là hàng nút màu, không còn nút lọc ẩn.
+- "Câu hỏi hôm nay" có khung xanh đậm riêng (`.rk-daily`); thẻ giải đấu luôn nền tối.
+- Sửa lỗi tải lại app thì bảng tin quên phiếu đã chọn; "Đã tham gia" có cả bài bình chọn (`GET /users/me/history` trả thêm `rankie`).
+- Điện thoại lớn phủ kín màn (`PAGE_W`). Chủ dự án dùng nền SÁNG trên iPhone cỡ lớn: luôn thử nền sáng, bề ngang 440.
 
 Đề xuất, chờ chủ dự án chọn:
 1. Trước khi ra mắt: nâng gói máy chủ Render (gói miễn phí ngủ khi vắng khách, lần mở đầu chậm).

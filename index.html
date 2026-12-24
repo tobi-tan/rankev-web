@@ -4,11 +4,21 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <title>Rankev — Rank Everything</title>
-    <meta name="description" content="Rankev — Rank Everything. Bình chọn, Path, Khảo sát & Bài thi." />
+    <meta name="description" content="Rankev: bình chọn, câu chuyện rẽ nhánh, khảo sát và bài thi." />
 
     <!-- PWA: cài lên màn hình chính như app thật -->
     <link rel="manifest" href="/manifest.json" />
-    <meta name="theme-color" content="#D4A94A" />
+    <meta name="theme-color" content="#0A1C14" />
+    <script>
+      // Đặt sáng/tối trước khi app chạy: nền không nháy sai màu lúc mở.
+      try {
+        if (localStorage.getItem("rankev.theme") === "light") {
+          document.documentElement.setAttribute("data-theme", "light");
+          document.querySelector('meta[name="theme-color"]').setAttribute("content", "#F4F1E8");
+        }
+      } catch (e) {}
+    </script>
+    <style>body { background: #0a1c14; } [data-theme="light"] body { background: #f4f1e8; }</style>
 
     <!-- iOS Safari: Add to Home Screen -->
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -18,7 +28,7 @@
     <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png" />
   </head>
-  <body style="margin:0;background:#101C15;">
+  <body style="margin:0;">
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
