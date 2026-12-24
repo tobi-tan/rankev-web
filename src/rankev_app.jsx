@@ -24,6 +24,7 @@ const C = {
   surfaceRaised: "var(--surfaceRaised)",
   border: "var(--border)",
   gold: "var(--gold)",
+  goldFill: "var(--goldFill)", // nền nút vàng (chữ tối đè lên)
   goldSoft: "var(--goldSoft)",
   teal: "var(--teal)",
   coral: "var(--coral)",
@@ -63,15 +64,19 @@ const cardSurface = {
   padding: 16,
 };
 // ===== Ngôn ngữ thiết kế BÀI VIẾT (kiểu Instagram) — dùng cho mọi danh sách bài toàn app =====
-// Không khung thẻ: nền trùng nền app, các bài ngăn nhau bằng 1 đường kẻ mảnh; ảnh tràn hết
-// chiều ngang (postBleed). Danh sách bài dùng postListStyle (sát mép, không gap/padding ngang)
+// Mỗi bài là một thẻ bo góc tách khỏi nền; ảnh tràn hết chiều ngang thẻ (postBleed). Danh sách bài dùng postListStyle (sát mép, không gap/padding ngang)
 // — bài tự lo lề trong (POST_X).
 const POST_X = 16;
 const postSurface = {
   padding: `14px ${POST_X}px 10px`,
-  borderBottom: `1px solid ${C.border}`,
-  background: "transparent",
+  margin: "0 10px 12px",
+  border: `1px solid ${C.border}`,
+  borderRadius: 22,
+  overflow: "hidden", // ảnh tràn viền (postBleed) ăn theo góc bo; menu nổi trong thẻ dùng portal
+  background: C.surface,
 };
+// Hai phe đối đầu: xanh ngọc / cam san hô (hex vì còn vẽ lên canvas).
+const DUEL = ["#3DB28E", "#E96B4C"];
 const postListStyle = { display: "flex", flexDirection: "column" };
 // Khối nội dung trong màn CHI TIẾT (bài, kết quả, phiên…): cùng ngôn ngữ feed — KHÔNG khung/nền
 // thẻ, chỉ một vạch mảnh ngăn các phần (thay cho cardSurface ở các màn chi tiết).
@@ -95,11 +100,13 @@ const iconButton = {
   display: "grid",
   placeItems: "center",
 };
+const roundIconBtn = { width: 42, height: 42, borderRadius: 99, flexShrink: 0, display: "grid", placeItems: "center", padding: 0, background: C.surface, border: `1px solid ${C.border}`, color: C.text, cursor: "pointer" };
+const headerPill = { display: "inline-flex", alignItems: "center", gap: 7, height: 42, padding: "0 16px", borderRadius: 999, background: C.surface, border: `1px solid ${C.border}`, color: C.text, fontFamily: bodyFont, fontWeight: 600, fontSize: 14, cursor: "pointer", whiteSpace: "nowrap" };
 // Filled primary action button (gold), used for confirm/submit actions.
 const primaryButton = {
   border: "none",
   borderRadius: 12,
-  background: C.gold,
+  background: C.goldFill,
   color: "#1A1305",
   fontFamily: bodyFont,
   fontWeight: 700,
@@ -114,14 +121,14 @@ const FONT_IMPORT = (
     /* ===== Bảng màu theme (CSS variables) — dark mặc định, light khi data-theme="light" ===== */
     @keyframes rkSkeleton { 0%,100% { opacity: 1; } 50% { opacity: .5; } }
     :root {
-      --bg:#101C15; --surface:#17261D; --surfaceRaised:#1E3226; --border:#2A4536;
-      --gold:#D4A94A; --goldSoft:#3A331F; --teal:#5FC9A8; --coral:#E2725B;
-      --text:#F1EDE2; --textMuted:#93A69B; --textFaint:#5E6F65; --track:#0a120d; --frame:#050A07;
+      --bg:#0A1C14; --surface:#122A1E; --surfaceRaised:#1A3728; --border:#27473A;
+      --gold:#F2BC48; --goldFill:#F2BC48; --goldSoft:#3A3418; --teal:#62CFA6; --coral:#F2704F;
+      --text:#F6F3EA; --textMuted:#A9BBB0; --textFaint:#7F9388; --track:#07130d; --frame:#040C08;
       color-scheme: dark;
     }
     :root[data-theme="light"] {
       --bg:#F4F1E8; --surface:#FFFFFF; --surfaceRaised:#F1ECE0; --border:#DFD8C6;
-      --gold:#A9791A; --goldSoft:#F3E7C9; --teal:#2E9E7E; --coral:#CE5238;
+      --gold:#8F6410; --goldFill:#EDB540; --goldSoft:#F3E7C9; --teal:#2E9E7E; --coral:#CE5238;
       --text:#1C2A22; --textMuted:#55655B; --textFaint:#8B978D; --track:#E7E1D2; --frame:#E9E3D3;
       color-scheme: light;
     }
@@ -135,8 +142,7 @@ const FONT_IMPORT = (
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-thumb { background: ${C.border}; border-radius: 4px; }
     .rk-on-color::placeholder { color: rgba(255,255,255,.8); opacity: 1; }
-    /* Bài nằm trong carousel (series / giải đấu): bỏ vạch ngăn của từng slide — vạch nằm dưới cả carousel */
-    .rk-carousel .rk-post { border-bottom: none !important; }
+    .rk-carousel .rk-post { margin-bottom: 0 !important; }
     /* Màn toàn khung (khung chat): cao đúng phần nhìn thấy, kể cả khi thanh địa chỉ iOS co/giãn */
     .rk-fullh { height: 100vh; height: 100dvh; }
     /* Khối hình tràn viền (vd. ảnh bảng đấu): bỏ bo góc + viền 2 bên của phần tử con */
@@ -145,7 +151,7 @@ const FONT_IMPORT = (
     .chSwitchCard > div { flex: 1; display: flex; flex-direction: column; min-height: 0; }
     @keyframes popIn { 0% { transform: scale(0.9); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
     @keyframes slideUp { 0% { transform: translateY(24px); opacity: 0; } 100% { transform: translateY(0); opacity: 1; } }
-    @keyframes pulseGlow { 0%,100% { box-shadow: 0 0 0 0 rgba(212,169,74,0.35); } 50% { box-shadow: 0 0 0 6px rgba(212,169,74,0); } }
+    @keyframes pulseGlow { 0%,100% { box-shadow: 0 0 0 0 rgba(242,188,72,0.35); } 50% { box-shadow: 0 0 0 6px rgba(242,188,72,0); } }
     @keyframes bubbleFloat {
       0% { transform: translate(0, 0) scale(0.6); opacity: 0; }
       12% { transform: translate(var(--drift1, 8px), -18px) scale(1); opacity: 1; }
@@ -175,6 +181,8 @@ const FONT_IMPORT = (
     .rk-slide { display: flex; flex-direction: column; }
     .rk-slide > .rk-post { flex: 1 1 auto; display: flex; flex-direction: column; }
     .rk-slide > .rk-post > .rk-engage { margin-top: auto !important; }
+    .rk-engage { container-type: inline-size; }
+    @container (max-width: 312px) { .rk-engage-save { display: none; } .rk-engage button { font-size: 12px !important; gap: 4px !important; } } /* máy màn hẹp: nút Lưu chỉ còn biểu tượng */
     /* APP ĐIỆN THOẠI + web có tai thỏ: chừa vùng an toàn (env = 0 trên máy không tai thỏ → không đổi gì) */
     body { padding-top: env(safe-area-inset-top); }
     [style*="position: sticky"][style*="top: 0px"] { top: env(safe-area-inset-top) !important; }
@@ -386,7 +394,7 @@ function NotificationsPanel({ items = [], onClose, onOpenItem, onOpenHandle }) {
                     {n.text && <div style={{ fontFamily: bodyFont, fontSize: 14, color: C.textMuted, marginTop: 3, lineHeight: 1.35, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: n.type === "report_resolved" ? 4 : 2, WebkitBoxOrient: "vertical" }}>{n.type === "report_resolved" ? n.text : <MentionText text={n.text} />}</div>}
                     <div style={{ fontFamily: bodyFont, fontSize: 12, color: C.textFaint, marginTop: 4 }}>{timeAgoShort(n.createdAt)}</div>
                   </div>
-                  {!n.read && <span style={{ width: 8, height: 8, borderRadius: 99, background: C.gold, flexShrink: 0, marginTop: 6 }} />}
+                  {!n.read && <span style={{ width: 8, height: 8, borderRadius: 99, background: C.goldFill, flexShrink: 0, marginTop: 6 }} />}
                 </div>
               );
             })
@@ -1673,6 +1681,60 @@ const POST_TYPE_META = {
 const postTypeKey = (item) =>
   item?.type === "deck" ? (item.deckMode === "exam" ? "exam" : "survey") : (POST_TYPE_META[item?.type] ? item.type : "rankie");
 
+// Tên loại bài cho người mới: nói rõ đây là gì ngay trên thẻ.
+function TypePill({ item }) {
+  const duel = item.type === "rankie" && (item.options || []).length === 2;
+  const Icon = duel ? Swords : POST_TYPE_META[postTypeKey(item)].icon;
+  return (
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "4px 11px 4px 9px", borderRadius: 999, background: C.goldSoft, color: C.gold, fontFamily: bodyFont, fontSize: 13, fontWeight: 700, whiteSpace: "nowrap" }}>
+      <Icon size={14} /> {duel ? "Đối đầu" : item.type === "rankie" ? (item.votingType === "rating" ? "Đánh giá" : "Xếp hạng") : POST_TYPE_META[postTypeKey(item)].label}
+    </span>
+  );
+}
+// Ba vạch nhấn trang trí (góc thẻ kết quả).
+function Spark({ size = 26, color = C.gold, style }) {
+  return (
+    <svg aria-hidden width={size} height={size} viewBox="0 0 26 26" fill="none" stroke={color} strokeWidth="3.6" strokeLinecap="round" style={{ pointerEvents: "none", ...style }}>
+      <path d="M4 9 3 3" /><path d="M11 13 17 4" /><path d="M14 20l8-3" />
+    </svg>
+  );
+}
+// Vương miện + hoa giấy phía trên kết quả (thuần trang trí).
+function CrownBurst() {
+  const bits = [[8, 30, DUEL[0], 30], [20, 14, DUEL[1], -25], [15, 58, "#F2BC48", 15], [80, 16, "#F2BC48", 30], [90, 36, DUEL[0], -35], [84, 62, DUEL[1], 20]];
+  return (
+    <div aria-hidden style={{ position: "relative", height: 62, marginBottom: 6 }}>
+      {bits.map(([x, y, c, a], i) => <span key={i} style={{ position: "absolute", left: `${x}%`, top: y - 10, width: 13, height: 8, borderRadius: 3, background: c, transform: `rotate(${a}deg)` }} />)}
+      <div style={{ position: "absolute", left: "50%", top: 6, transform: "translateX(-50%)", display: "flex", alignItems: "center", gap: 10 }}>
+        <Spark size={24} style={{ transform: "scaleX(-1)" }} />
+        <svg width="58" height="48" viewBox="0 0 58 48" style={{ animation: "popIn .4s ease" }}>
+          <path d="M7 40 3 14l14 10L29 6l12 18 14-10-4 26Z" fill="#F2BC48" stroke="#F2BC48" strokeWidth="3" strokeLinejoin="round" />
+          <path d="M7 40h44l-1 5H8Z" fill="#D99A25" /><circle cx="3.5" cy="13" r="3.5" fill="#F8D27A" /><circle cx="29" cy="5" r="4" fill="#F8D27A" /><circle cx="54.500" cy="13" r="3.5" fill="#F8D27A" />
+        </svg>
+        <Spark size={24} />
+      </div>
+    </div>
+  );
+}
+// Đầu thẻ Path/Survey/Exam: biểu tượng · loại + tiêu đề · nút tham gia.
+function PostHead({ item, joined, onOpen }) {
+  const key = postTypeKey(item);
+  const Icon = POST_TYPE_META[key].icon;
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 12 }}>
+      <div style={{ width: 44, height: 44, borderRadius: 99, background: C.teal, display: "grid", placeItems: "center", flexShrink: 0 }}><Icon size={22} color="#0A1C14" /></div>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ fontFamily: bodyFont, fontWeight: 700, fontSize: 14, color: C.teal }}>{POST_TYPE_META[key].label}</div>
+        <div style={{ fontFamily: displayFont, fontWeight: 700, fontSize: 17, lineHeight: 1.25, color: C.text, overflowWrap: "anywhere" }}>{item.title}</div>
+      </div>
+      <button onClick={(e) => { e.stopPropagation(); onOpen?.(); }}
+        style={{ flexShrink: 0, display: "inline-flex", alignItems: "center", gap: 6, padding: "10px 15px", borderRadius: 999, border: joined ? `1.5px solid ${C.border}` : "none", background: joined ? "transparent" : C.gold, color: joined ? C.text : "#1A1305", fontFamily: bodyFont, fontWeight: 700, fontSize: 14, cursor: "pointer" }}>
+        {!joined && <Play size={14} />}{joined ? "Kết quả" : JOIN_VERB[key]}
+      </button>
+    </div>
+  );
+}
+
 // Đếm ngược dạng CHỮ (không phải viên) để nằm gọn trong dòng thông tin dưới tên.
 function InlineCountdown({ toTs, prefix }) {
   const now = useSecondTick(!!toTs);
@@ -1800,7 +1862,7 @@ function RankUpControl({ tier = 0, onSetTier, fanCount = 0, fanRequired = 10, va
         <button
           onClick={tap}
           aria-label="RankUp"
-          style={{ display: "flex", alignItems: "center", gap: 5, padding: "6px 13px", borderRadius: 999, background: t === 0 ? C.gold : `color-mix(in srgb, ${color} 12%, transparent)`, border: t === 0 ? "none" : `1px solid ${color}`, color: t === 0 ? "#1A1305" : color, fontFamily: bodyFont, fontWeight: 700, fontSize: 14, cursor: "pointer" }}
+          style={{ display: "flex", alignItems: "center", gap: 6, height: 44, padding: "0 18px", borderRadius: 999, background: t === 0 ? C.goldFill : `color-mix(in srgb, ${color} 12%, transparent)`, border: t === 0 ? "none" : `1px solid ${color}`, color: t === 0 ? "#1A1305" : color, fontFamily: bodyFont, fontWeight: 700, fontSize: 14, cursor: "pointer" }}
         >
           <RankCircleChevrons level={t === 0 ? 1 : t} color={t === 0 ? "#1A1305" : color} size={16} />
           {t === 0 ? "RankUp" : info.label}
@@ -2488,7 +2550,7 @@ function SeriesPickerModal({ post, mySeries = [], onClose, onAdd }) {
       <div style={{ fontFamily: bodyFont, fontSize: 12, fontWeight: 700, color: C.textMuted, marginBottom: 6 }}>Hoặc tạo series mới</div>
       <div style={{ display: "flex", gap: 8 }}>
         <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Tên series mới" style={{ flex: 1, padding: "11px 13px", borderRadius: 10, border: `1px solid ${C.border}`, background: C.surfaceRaised, color: C.text, fontFamily: bodyFont, fontSize: 14, outline: "none" }} />
-        <button onClick={() => name.trim() && onAdd(null, name)} disabled={!name.trim()} style={{ padding: "0 16px", borderRadius: 10, border: "none", background: name.trim() ? C.gold : C.surfaceRaised, color: name.trim() ? "#1A1305" : C.textFaint, fontFamily: bodyFont, fontWeight: 700, fontSize: 14, cursor: name.trim() ? "pointer" : "not-allowed", flexShrink: 0 }}>Tạo & thêm</button>
+        <button onClick={() => name.trim() && onAdd(null, name)} disabled={!name.trim()} style={{ padding: "0 16px", borderRadius: 10, border: "none", background: name.trim() ? C.goldFill : C.surfaceRaised, color: name.trim() ? "#1A1305" : C.textFaint, fontFamily: bodyFont, fontWeight: 700, fontSize: 14, cursor: name.trim() ? "pointer" : "not-allowed", flexShrink: 0 }}>Tạo & thêm</button>
       </div>
     </ModalShell>
   );
@@ -2707,7 +2769,7 @@ function SessionBreakdown({ title, keys, counts, total }) {
                 <span style={{ color: C.textFaint, fontFamily: monoFont }}>{c} · {pct}%</span>
               </div>
               <div style={{ height: 8, background: C.surfaceRaised, borderRadius: 5, overflow: "hidden" }}>
-                <div style={{ width: `${pct}%`, height: "100%", background: C.gold, borderRadius: 5 }} />
+                <div style={{ width: `${pct}%`, height: "100%", background: C.goldFill, borderRadius: 5 }} />
               </div>
             </div>
           );
@@ -3062,7 +3124,7 @@ function SessionDetailView({ session, post, onBack, onOpenPost }) {
             {anyFilter && (
               <button onClick={clearAll} style={{ flex: 1, background: "transparent", border: `1px solid ${C.border}`, color: C.coral, borderRadius: 10, padding: "11px 12px", fontFamily: bodyFont, fontSize: 14, fontWeight: 600, cursor: "pointer" }}>Xoá lọc</button>
             )}
-            <button onClick={() => setShowFilter(false)} style={{ flex: 1, background: C.gold, border: "none", color: "#1a1408", borderRadius: 10, padding: "11px 12px", fontFamily: bodyFont, fontSize: 14, fontWeight: 700, cursor: "pointer" }}>
+            <button onClick={() => setShowFilter(false)} style={{ flex: 1, background: C.goldFill, border: "none", color: "#1a1408", borderRadius: 10, padding: "11px 12px", fontFamily: bodyFont, fontSize: 14, fontWeight: 700, cursor: "pointer" }}>
               Xem kết quả {anyFilter ? `(${fmt(filtered.length)} người)` : ""}
             </button>
           </div>
@@ -3096,7 +3158,7 @@ function SessionDetailView({ session, post, onBack, onOpenPost }) {
         {isExam && (
           <div style={{ display: "flex", gap: 6, marginBottom: 14, background: C.surface, border: `1px solid ${C.border}`, borderRadius: 10, padding: 4 }}>
             {[["results", "Kết quả"], ["stats", "Thống kê"]].map(([id, lbl]) => (
-              <button key={id} onClick={() => setExamTab(id)} style={{ flex: 1, padding: "9px", borderRadius: 8, border: "none", background: examTab === id ? C.gold : "transparent", color: examTab === id ? "#1A1305" : C.textMuted, fontFamily: bodyFont, fontWeight: 700, fontSize: 14, cursor: "pointer" }}>{lbl}</button>
+              <button key={id} onClick={() => setExamTab(id)} style={{ flex: 1, padding: "9px", borderRadius: 8, border: "none", background: examTab === id ? C.goldFill : "transparent", color: examTab === id ? "#1A1305" : C.textMuted, fontFamily: bodyFont, fontWeight: 700, fontSize: 14, cursor: "pointer" }}>{lbl}</button>
             ))}
           </div>
         )}
@@ -3597,7 +3659,7 @@ function EditPostModal({ post, onClose, onSave }) {
       <div style={{ marginBottom: 16 }}>
         <button onClick={() => setAllowGuestPresent((v) => !v)} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, width: "100%", padding: "10px 12px", borderRadius: 10, background: C.surfaceRaised, border: `1px solid ${allowGuestPresent ? C.gold : C.border}`, cursor: "pointer", fontFamily: bodyFont }}>
           <span style={{ display: "flex", alignItems: "center", gap: 8, color: C.text, fontSize: 14, fontWeight: 600 }}><Monitor size={15} color={allowGuestPresent ? C.gold : C.textMuted} /> Cho phép người khác trình chiếu</span>
-          <span style={{ width: 40, height: 22, borderRadius: 999, background: allowGuestPresent ? C.gold : C.border, position: "relative", flexShrink: 0, transition: "background .2s" }}><span style={{ position: "absolute", top: 2, left: allowGuestPresent ? 20 : 2, width: 18, height: 18, borderRadius: 999, background: "#fff", transition: "left .2s" }} /></span>
+          <span style={{ width: 40, height: 22, borderRadius: 999, background: allowGuestPresent ? C.goldFill : C.border, position: "relative", flexShrink: 0, transition: "background .2s" }}><span style={{ position: "absolute", top: 2, left: allowGuestPresent ? 20 : 2, width: 18, height: 18, borderRadius: 999, background: "#fff", transition: "left .2s" }} /></span>
         </button>
       </div>
       <button
@@ -3607,7 +3669,7 @@ function EditPostModal({ post, onClose, onSave }) {
           padding: 13,
           borderRadius: 12,
           border: "none",
-          background: C.gold,
+          background: C.goldFill,
           color: "#1A1305",
           fontFamily: bodyFont,
           fontWeight: 700,
@@ -3954,7 +4016,7 @@ function MediaPickerSheet({ title, value = {}, onEmoji, onMedia, onClear, onClos
           <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
             <input value={gifLink} onChange={(e) => setGifLink(e.target.value)} placeholder="…hoặc dán link GIF (Giphy, Tenor…)" style={{ flex: 1, minWidth: 0, padding: "10px 12px", borderRadius: 10, border: `1px solid ${C.border}`, background: C.surfaceRaised, color: C.text, fontFamily: bodyFont, fontSize: 14, outline: "none" }} />
             <button disabled={!/^https?:\/\/\S+$/i.test(gifLink.trim())} onClick={() => { media(gifLink.trim()); onClose(); }}
-              style={{ padding: "0 14px", borderRadius: 10, border: "none", background: /^https?:\/\/\S+$/i.test(gifLink.trim()) ? C.gold : C.surfaceRaised, color: /^https?:\/\/\S+$/i.test(gifLink.trim()) ? "#231a05" : C.textFaint, fontFamily: bodyFont, fontWeight: 700, fontSize: 14, cursor: "pointer" }}>Dùng</button>
+              style={{ padding: "0 14px", borderRadius: 10, border: "none", background: /^https?:\/\/\S+$/i.test(gifLink.trim()) ? C.goldFill : C.surfaceRaised, color: /^https?:\/\/\S+$/i.test(gifLink.trim()) ? "#231a05" : C.textFaint, fontFamily: bodyFont, fontWeight: 700, fontSize: 14, cursor: "pointer" }}>Dùng</button>
           </div>
         </div>
       )}
@@ -4007,7 +4069,7 @@ function VotedMarker({ voteMarker, size = 16 }) {
         alignItems: "center",
         padding: "1px 5px",
         borderRadius: 4,
-        background: C.gold,
+        background: C.goldFill,
         color: "#1A1305",
         fontFamily: monoFont,
         fontSize: 10,
@@ -4312,26 +4374,27 @@ function PostContent({ caption: rawCaption, media, clampLines = 2, mediaHeight =
 function TopBar({ title, onBack, right }) {
   const chapterNav = React.useContext(ChapterNavCtx); // trong series → thêm dải số chapter bên dưới
   return (
-    <div style={{ position: "sticky", top: 0, zIndex: 10, background: C.bg, borderBottom: `1px solid ${C.border}` }}>
+    <div style={{ position: "sticky", top: 0, zIndex: 10, background: C.bg }}>
     <div
       style={{
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
-        padding: "14px 16px",
+        gap: 10,
+        padding: "10px 14px",
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
         {onBack && (
-          <button onClick={onBack} title="Quay lại" aria-label="Quay lại" style={{ ...iconButton, color: C.text }}>
-            <ChevronLeft size={20} />
+          <button onClick={onBack} title="Quay lại" aria-label="Quay lại" style={roundIconBtn}>
+            <ChevronLeft size={22} />
           </button>
         )}
-        <div style={{ fontFamily: displayFont, fontWeight: 600, fontSize: 16, color: C.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-          {title || (chapterNav ? <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>{chapterNav.series._tournamentId ? <Trophy size={15} color={C.gold} /> : <Layers size={15} color={C.gold} />}{chapterNav.series.name}</span> : null)}
+        <div style={{ fontFamily: displayFont, fontWeight: 700, fontSize: 18, color: C.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+          {title || (chapterNav ? <>{chapterNav.series._tournamentId ? <Trophy size={15} color={C.gold} style={{ marginRight: 6 }} /> : <Layers size={15} color={C.gold} style={{ marginRight: 6 }} />}{chapterNav.series.name}</> : null)}
         </div>
       </div>
-      <div>{right}</div>
+      <div style={{ flexShrink: 0 }}>{right}</div>
     </div>
     </div>
   );
@@ -4392,68 +4455,49 @@ function IconBookmark({ filled, size = 20 }) {
 // đã từng tạo ít nhất 1 phiên; chưa tạo lần nào thì vẫn hiện icon+0 nhưng màu xám.
 // `onJoinClick`: luôn mở màn hình chi tiết — dù đã tham gia (xem lại kết quả)
 // hay chưa (để tham gia thật).
+const ENGAGEMENT_WORDS = { rankie: ["Bình chọn", "lượt chọn"], path: ["Chưa ai chơi", "lượt chơi"], survey: ["Chưa ai trả lời", "trả lời"], exam: ["Chưa ai thi", "lượt thi"], tournament: ["Bình chọn", "lượt chọn"] };
 const JOIN_VERB = { path: "Chơi", survey: "Trả lời", exam: "Làm bài" };
-function EngagementBar({ type = "rankie", cta = false, joined = false, participants = 0, comments = 0, shares = 0, sessionCount = null, sessionList = [], onSeeAllSessions, onOpenSession, bookmarked = false, onJoinClick, onCommentClick, onShareClick, onBookmarkClick }) {
+function EngagementBar({ type = "rankie", joined = false, participants = 0, comments = 0, shares = 0, sessionCount = null, sessionList = [], onSeeAllSessions, onOpenSession, bookmarked = false, onJoinClick, onCommentClick, onShareClick, onBookmarkClick }) {
   const TypeIcon = ENGAGEMENT_TYPE_ICON[type] || BarChart3;
-  const joinColor = joined ? C.coral : C.textMuted;
-  const showCta = cta && !joined && !!JOIN_VERB[type]; // thẻ trên bảng tin: nói rõ chạm vào để làm gì
   const hasSessions = (sessionCount || 0) > 0;
   const [showSessions, setShowSessions] = useState(false);
   const visibleSessions = sessionList.slice(0, 3);
 
+  const [verb, noun] = ENGAGEMENT_WORDS[type] || ENGAGEMENT_WORDS.rankie;
+  const btn = (color) => ({ background: "none", border: "none", padding: "6px 0", cursor: "pointer", display: "flex", alignItems: "center", gap: 6, fontFamily: bodyFont, fontSize: 13, color: color || C.textMuted, whiteSpace: "nowrap" });
+  const bar = <span aria-hidden style={{ width: 1, height: 16, background: C.border, flexShrink: 0 }} />;
+
   return (
     <div className="rk-engage" style={{ marginTop: 4 }}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "6px 0 2px" }}>
-        <div style={{ display: "flex", gap: 18, alignItems: "center" }}>
-          <button
-            onClick={(e) => { e.stopPropagation(); onJoinClick?.(); }}
-            aria-pressed={joined}
-            aria-label={joined ? "Đã tham gia" : "Tham gia"}
-            style={showCta
-              ? { background: C.goldSoft, border: `1px solid ${C.gold}`, borderRadius: 999, padding: "6px 14px 6px 11px", cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }
-              : { background: "none", border: "none", padding: 0, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}
-          >
-            <TypeIcon size={showCta ? 17 : 20} color={showCta ? C.gold : joinColor} />
-            {showCta && <span style={{ fontFamily: bodyFont, fontSize: 14, fontWeight: 700, color: C.gold }}>{JOIN_VERB[type]}</span>}
-            {participants > 0 && <span style={{ fontFamily: bodyFont, fontSize: 14, fontWeight: 600, color: C.text }}>{fmtCompact(participants)}</span>}
-          </button>
-          <button
-            onClick={(e) => { e.stopPropagation(); onCommentClick?.(); }}
-            style={{ background: "none", border: "none", padding: 0, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}
-            aria-label="Bình luận"
-          >
-            <IconCommentBubble />
-            {comments > 0 && <span style={{ fontFamily: bodyFont, fontSize: 14, fontWeight: 600, color: C.text }}>{fmtCompact(comments)}</span>}
-          </button>
-          <button
-            onClick={(e) => { e.stopPropagation(); onShareClick?.(); }}
-            style={{ background: "none", border: "none", padding: 0, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}
-            aria-label="Chia sẻ"
-          >
-            <IconShareArrow />
-            {shares > 0 && <span style={{ fontFamily: bodyFont, fontSize: 14, fontWeight: 600, color: C.text }}>{fmtCompact(shares)}</span>}
-          </button>
-          {/* Lịch sử trình chiếu: chỉ hiện khi bạn đã có phiên */}
-          {hasSessions && (
-            <button
-              onClick={(e) => { e.stopPropagation(); setShowSessions((v) => !v); }}
-              title={`${sessionCount} phiên trình chiếu đã lưu`}
-              aria-expanded={showSessions}
-              style={{ background: "none", border: "none", padding: 0, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}
-              aria-label="Lịch sử trình chiếu"
-            >
-              <Monitor size={19} color={hasSessions ? C.gold : C.textMuted} />
-              {hasSessions && <span style={{ fontFamily: bodyFont, fontSize: 14, fontWeight: 600, color: C.text }}>{fmtCompact(sessionCount)}</span>}
-            </button>
-          )}
-        </div>
-        <button
-          onClick={(e) => { e.stopPropagation(); onBookmarkClick?.(); }}
-          style={{ background: "none", border: "none", padding: 0, cursor: "pointer", display: "flex" }}
-          aria-label={bookmarked ? "Bỏ đánh dấu" : "Đánh dấu"}
-        >
-          <IconBookmark filled={bookmarked} />
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 4, padding: "4px 0 0" }}>
+        <button onClick={(e) => { e.stopPropagation(); onJoinClick?.(); }} aria-pressed={joined} style={btn(joined ? C.gold : null)}>
+          <TypeIcon size={18} />{participants > 0 ? `${fmtCompact(participants)} ${noun}` : verb}
         </button>
+        {bar}
+        <button onClick={(e) => { e.stopPropagation(); onCommentClick?.(); }} style={btn()}>
+          <IconCommentBubble size={18} />{comments > 0 ? `${fmtCompact(comments)} bình luận` : "Bình luận"}
+        </button>
+        {bar}
+        <button onClick={(e) => { e.stopPropagation(); onShareClick?.(); }} aria-label="Chia sẻ" title={shares > 0 ? `${fmt(shares)} lượt chia sẻ` : "Chia sẻ"} style={btn()}>
+          <IconShareArrow size={18} />{!hasSessions && "Chia sẻ"}
+        </button>
+        {hasSessions && (
+          <>
+            {bar}
+            {/* Lịch sử trình chiếu: chỉ hiện khi bạn đã có phiên */}
+            <button onClick={(e) => { e.stopPropagation(); setShowSessions((v) => !v); }} title={`${sessionCount} phiên trình chiếu đã lưu`} aria-expanded={showSessions} aria-label="Lịch sử trình chiếu" style={btn(C.gold)}>
+              <Monitor size={18} />{fmtCompact(sessionCount)}
+            </button>
+          </>
+        )}
+        {onBookmarkClick && (
+          <>
+            {bar}
+            <button onClick={(e) => { e.stopPropagation(); onBookmarkClick(); }} aria-label={bookmarked ? "Bỏ đánh dấu" : "Đánh dấu"} style={btn(bookmarked ? C.gold : null)}>
+              <IconBookmark filled={bookmarked} size={18} />{!hasSessions && <span className="rk-engage-save">{bookmarked ? "Đã lưu" : "Lưu"}</span>}
+            </button>
+          </>
+        )}
       </div>
 
       {/* Drop frame — 3 phiên trình chiếu gần nhất, bấm icon Monitor để mở/đóng ngay tại chỗ */}
@@ -4514,7 +4558,6 @@ function DetailHeaderActions({ onPresent, isOwner = false, participated = false,
     const t = setTimeout(() => setLockMsg(false), 2800);
     return () => clearTimeout(t);
   }, [lockMsg]);
-  const iconBtn = { background: "none", border: "none", cursor: "pointer", display: "grid", placeItems: "center", width: 36, height: 36, borderRadius: 10, padding: 0 };
   // Khoá (màu xám) kèm thông báo khi:
   //  - được phép nhưng CHƯA hoàn thành bài lần nào.
   let lockReason = null;
@@ -4530,7 +4573,7 @@ function DetailHeaderActions({ onPresent, isOwner = false, participated = false,
         <button
           onClick={locked ? () => setLockMsg(lockReason) : onPresent}
           title={lockReason || "Bắt đầu trình chiếu"}
-          style={{ ...iconBtn, width: "auto", display: "inline-flex", alignItems: "center", gap: 6, padding: "0 10px", color: locked ? C.textFaint : C.teal, fontFamily: bodyFont, fontWeight: 600, fontSize: 14 }}
+          style={{ ...headerPill, color: locked ? C.textFaint : C.text }}
         >
           {locked ? <Monitor size={18} /> : <MonitorPlay size={18} />} Trình chiếu
         </button>
@@ -4656,7 +4699,7 @@ function ShareModal({ item, onClose, onShareToProfile, contacts = [], onShared }
                   <button key={c.id} onClick={() => togglePick(c)} title={c.author.handle} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 5, background: "none", border: "none", cursor: "pointer", padding: 0, minWidth: 0 }}>
                     <span style={{ position: "relative", borderRadius: 99, padding: 2, border: `2px solid ${on ? C.gold : "transparent"}` }}>
                       {avatar(c.author, 52)}
-                      {on && <span style={{ position: "absolute", right: -2, bottom: -2, width: 20, height: 20, borderRadius: 99, background: C.gold, border: `2px solid ${C.surface}`, display: "grid", placeItems: "center" }}><Check size={11} color="#1A1305" strokeWidth={3} /></span>}
+                      {on && <span style={{ position: "absolute", right: -2, bottom: -2, width: 20, height: 20, borderRadius: 99, background: C.goldFill, border: `2px solid ${C.surface}`, display: "grid", placeItems: "center" }}><Check size={11} color="#1A1305" strokeWidth={3} /></span>}
                     </span>
                     <span style={{ maxWidth: "100%", fontFamily: bodyFont, fontSize: 12, color: on ? C.text : C.textMuted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{c.author.name}</span>
                   </button>
@@ -4728,36 +4771,30 @@ function ShareModal({ item, onClose, onShareToProfile, contacts = [], onShared }
 //  • variant "fire"  : viền màu dày, ẢNH GIỮ MÀU GỐC (dễ nhìn), bên dẫn có LỬA cháy theo % (3 mức).
 //  • variant "overlay": kiểu cổ điển (phủ gradient màu đội lên ảnh) + vương miện 👑 cho bên dẫn.
 // Mức lửa (tự chia theo % bên dẫn): 51–59% nhỏ · 60–74% vừa · ≥75% bùng cháy · 50/50 tắt.
-// Tiêu đề chỉ lặp lại 2 phương án ("A vs B", "A hay B?", "A hoặc B") → thừa, vì lá cờ VS bên dưới
-// đã ghi A và B. Chỉ hiện tiêu đề khi chủ post đặt tiêu đề riêng.
+// Tiêu đề tự sinh "A vs B" → thừa (hai thẻ bên dưới đã ghi A và B). Câu hỏi do người đăng viết thì luôn hiện.
 function isRedundantVersusTitle(r) {
   if (r?.options?.length !== 2) return false;
   const norm = (x) => String(x || "").toLowerCase().replace(/[?!.…]+/g, " ").replace(/\s+/g, " ").trim();
   const t = norm(r.title); const a = norm(r.options[0]?.label); const b = norm(r.options[1]?.label);
   if (!a || !b) return false;
-  return ["vs", "hay", "hoặc", "or", "với", "đấu"].some((w) => t === `${a} ${w} ${b}` || t === `${b} ${w} ${a}`);
+  return t === `${a} vs ${b}` || t === `${b} vs ${a}`;
 }
 
-// ĐỐI ĐẦU KIỂU "CHIA ĐÔI" (user 2026-10-21): 2 ảnh tràn viền, ngăn bằng ĐƯỜNG CHÉO dịch theo tỉ lệ
-// phiếu (bên dẫn chiếm nhiều chỗ hơn), % TO đặt thẳng trên ảnh (nền mờ màu đội ở đáy). Không VS,
-// không lửa. Chạm một bên = vote. bleed: tràn mép (feed + chi tiết); không bleed: bo góc (màn tạo bài).
-function VersusSplit({ rankie, options, onVote, votedId, isClosed, bleed = false }) {
+// ĐỐI ĐẦU: hai thẻ ảnh cạnh nhau (xanh ngọc / cam). Chưa chọn → mỗi bên có nút "Chọn", chưa lộ tỉ lệ;
+// chọn rồi → tỉ lệ lên đầu thẻ, gắn nhãn "Bạn chọn".
+function VersusSplit({ rankie, options, onVote, votedId, isClosed, large = false }) {
   const hold = useRef({ t: null, fired: false, x: 0, y: 0 }); // hook phải đứng TRƯỚC mọi return sớm
   const [a, b] = options;
   if (!a || !b) return null;
   const va = a.votes || 0, vb = b.votes || 0, sum = va + vb;
   const pA = sum ? Math.round((va / sum) * 100) : 50;
-  const pB = 100 - pA;
-  const colA = hexColor(rankie.colorA || a.color, "#E23B3B");
-  const colB = hexColor(rankie.colorB || b.color, "#2F6BFF");
   const forced = rankie?.winnerIdx === 0 || rankie?.winnerIdx === 1 ? rankie.winnerIdx : null;
-  const decided = forced != null || (isClosed && pA !== pB);
-  const winnerIdx = forced != null ? forced : decided ? (pA > pB ? 0 : 1) : -1;
+  const decided = forced != null || (isClosed && va !== vb);
+  const winnerIdx = forced != null ? forced : decided ? (va > vb ? 0 : 1) : -1;
   const clickable = !!onVote && !isClosed;
   const iVoted = votedId != null && (votedId === a.id || votedId === b.id);
-  const seam = Math.max(30, Math.min(70, 50 + (pA - 50) * 0.55)); // vị trí đường chéo (% chiều ngang)
-  const d = 5; // độ nghiêng: đỉnh lệch phải d%, đáy lệch trái d%
-  const ease = "cubic-bezier(.2,.9,.3,1)";
+  // Chưa chọn thì chưa lộ tỉ lệ; chủ bài, bài đã đóng hoặc bài không chọn tại chỗ thì thấy luôn.
+  const showPct = sum > 0 && (iVoted || !clickable || rankie.mine || rankie.author?.id === "me");
   // Giữ ~0,45s trên ảnh → xem ảnh toàn màn; khi đó KHÔNG tính là vote.
   const holdProps = (img) => (!img || /twemoji/.test(img) ? {} : {
     // stopPropagation: không để thao tác GIỮ lan ra bài (giữ bài = "Lưu lại?")
@@ -4767,59 +4804,51 @@ function VersusSplit({ rankie, options, onVote, votedId, isClosed, bleed = false
     onClickCapture: (e) => { if (hold.current.fired) { e.preventDefault(); e.stopPropagation(); hold.current.fired = false; } },
     onContextMenu: (e) => e.preventDefault(),
   });
-  const side = (o, i, col, pct) => {
+  const side = (o, i) => {
+    const col = hexColor((i ? rankie.colorB : rankie.colorA) || o.color, DUEL[i]);
     const mine = votedId === o.id;
     const isWinner = decided && i === winnerIdx;
     const isLoser = decided && i !== winnerIdx;
-    const trailing = !decided && sum > 0 && (i === 0 ? pA < pB : pB < pA);
-    const clip = i === 0 ? `polygon(0 0, ${seam + d}% 0, ${seam - d}% 100%, 0 100%)` : `polygon(${seam + d}% 0, 100% 0, 100% 100%, ${seam - d}% 100%)`;
-    const box = i === 0 ? { left: 0, width: `${seam + d}%` } : { left: `${seam - d}%`, width: `${100 - seam + d}%` };
-    const fx = isLoser ? "grayscale(1) brightness(.8)" : trailing ? "brightness(.8) saturate(.9)" : "none";
     const isEmojiImg = o.image && /twemoji/.test(o.image);
     const Wrap = clickable ? "button" : "div";
     return (
-      <Wrap key={o.id || i} {...holdProps(o.image)} onClick={clickable ? (e) => onVote(o.id, e) : undefined} aria-label={clickable ? `Chọn ${o.label}` : undefined}
-        style={{ position: "absolute", inset: 0, clipPath: clip, WebkitClipPath: clip, transition: `clip-path .6s ${ease}`, padding: 0, border: "none", margin: 0, background: `linear-gradient(160deg, ${col}, ${col}aa)`, cursor: clickable ? "pointer" : "default", display: "block", WebkitTapHighlightColor: "transparent" }}>
-        <div style={{ position: "absolute", top: 0, bottom: 0, ...box, transition: `left .6s ${ease}, width .6s ${ease}`, filter: fx }}>
-          {o.image && isNoBg(o.image) ? (
-            // ảnh đã xoá nền: chủ thể đứng trên nền màu đội + quầng sáng (kiểu poster)
-            <>
-              <div style={{ position: "absolute", inset: 0, background: `radial-gradient(70% 55% at 50% 45%, rgba(255,255,255,.28), transparent 70%)` }} />
-              <Pic src={o.image} alt="" style={{ position: "absolute", left: "6%", right: "6%", top: "8%", bottom: 0, width: "88%", height: "92%", objectFit: "contain", objectPosition: "50% 100%", filter: "drop-shadow(0 8px 14px rgba(0,0,0,.45))" }} />
-            </>
-          ) : o.image && !isEmojiImg ? (
-            <Pic src={o.image} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
-          ) : (
-            <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", paddingBottom: "18%" }}>
-              {isEmojiImg ? <Pic src={o.image} alt="" style={{ width: "46%", maxWidth: 140, aspectRatio: "1", objectFit: "contain" }} /> : <span style={{ fontSize: 64 }}>{o.emoji || "⭐"}</span>}
+      <Wrap key={o.id || i} {...holdProps(o.image)} onClick={clickable ? (e) => onVote(o.id, e) : undefined} aria-label={clickable ? `Chọn ${o.label}` : undefined} aria-pressed={clickable ? mine : undefined}
+        style={{ position: "relative", flex: "1 1 0", minWidth: 0, padding: 0, margin: 0, border: "none", background: "none", display: "flex", flexDirection: "column", cursor: clickable ? "pointer" : "default", font: "inherit", color: "inherit", textAlign: "center" }}>
+        <div style={{ width: "100%", borderRadius: 20, overflow: "hidden", border: `3px solid ${isLoser ? "#5f6d66" : col}`, background: isLoser ? "#5f6d66" : col, boxShadow: mine ? `0 0 0 2px ${C.surface}, 0 0 0 4px ${C.gold}` : "none", transition: "box-shadow .2s" }}>
+          {showPct && (
+            <div style={{ padding: large ? "14px 4px 8px" : "10px 4px 6px", color: "#fff", textShadow: "0 1px 4px rgba(0,0,0,.35)", animation: "popIn .3s ease" }}>
+              <div style={{ fontFamily: displayFont, fontWeight: 800, fontSize: large ? 42 : 34, lineHeight: 1, letterSpacing: -1 }}>{i ? 100 - pA : pA}<span style={{ fontSize: "0.62em" }}>%</span></div>
+              <div style={{ fontFamily: bodyFont, fontSize: 12, fontWeight: 600, marginTop: 3 }}>{fmt(o.votes || 0)} phiếu</div>
             </div>
           )}
-        </div>
-        {/* nền mờ màu đội ở đáy để chữ luôn đọc được */}
-        <div style={{ position: "absolute", inset: 0, background: `linear-gradient(to top, rgba(0,0,0,.82) 0%, ${col}66 30%, transparent 58%)` }} />
-        {mine && <div style={{ position: "absolute", inset: 0, boxShadow: "inset 0 0 0 3px rgba(255,255,255,.9)", pointerEvents: "none" }} />}
-        <div style={{ position: "absolute", bottom: 12, ...(i === 0 ? { left: 14, right: `calc(${100 - (seam - d)}% + 8px)`, textAlign: "left" } : { right: 14, left: `calc(${seam + d}% + 8px)`, textAlign: "right" }), transition: `left .6s ${ease}, right .6s ${ease}`, color: "#fff", minWidth: 0 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 5, justifyContent: i === 0 ? "flex-start" : "flex-end", fontFamily: bodyFont, fontWeight: 800, fontSize: 15, textShadow: "0 1px 4px rgba(0,0,0,.6)", minWidth: 0 }}>
-            {i === 1 && mine && <Check size={15} strokeWidth={3} />}
-            <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{isWinner ? "👑 " : ""}{o.label || `Bên ${i + 1}`}</span>
-            {i === 0 && mine && <Check size={15} strokeWidth={3} />}
+          <div style={{ position: "relative", aspectRatio: large ? "1 / 1.12" : "1 / 1", borderRadius: "14px 14px 0 0", overflow: "hidden", background: `linear-gradient(160deg, ${col}, ${col}bb)`, filter: isLoser ? "grayscale(1)" : "none" }}>
+            {o.image && !isEmojiImg ? (
+              isNoBg(o.image)
+                ? <Pic src={o.image} alt="" style={{ position: "absolute", left: "6%", top: "8%", width: "88%", height: "92%", objectFit: "contain", objectPosition: "50% 100%", filter: "drop-shadow(0 8px 14px rgba(0,0,0,.4))" }} />
+                : <Pic src={o.image} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
+            ) : (
+              <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", paddingBottom: "20%" }}>
+                {isEmojiImg ? <Pic src={o.image} alt="" style={{ width: "50%", aspectRatio: "1", objectFit: "contain" }} /> : <span style={{ fontSize: 60, lineHeight: 1 }}>{o.emoji || o.flag || "⭐"}</span>}
+              </div>
+            )}
+            {/* Màu cố định: viên tên luôn nằm trên ảnh */}
+            <div style={{ position: "absolute", left: 6, right: 6, bottom: 8, display: "flex", justifyContent: "center" }}>
+              <span style={{ maxWidth: "100%", padding: "6px 13px", borderRadius: 999, background: "rgba(10,34,24,.92)", color: "#fff", fontFamily: bodyFont, fontWeight: 700, fontSize: 14, lineHeight: 1.2, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "anywhere" }}>{isWinner ? "👑 " : ""}{o.label || `Bên ${i + 1}`}</span>
+            </div>
           </div>
-          <div style={{ fontFamily: displayFont, fontWeight: 800, fontSize: 46, lineHeight: 1, letterSpacing: -1.5, opacity: 0.94, textShadow: "0 2px 10px rgba(0,0,0,.45)", fontVariantNumeric: "tabular-nums" }}>{sum ? `${pct}%` : ""}</div>
-          <div style={{ fontFamily: bodyFont, fontSize: 12, fontWeight: 600, opacity: 0.78, marginTop: 2 }}>{fmt(o.votes || 0)} phiếu</div>
+          {clickable && !iVoted && <div style={{ padding: "11px 4px", background: C.goldFill, color: "#1A1305", fontFamily: bodyFont, fontWeight: 700, fontSize: 15 }}>Chọn</div>}
         </div>
+        {mine && (
+          <span style={{ position: "absolute", top: -13, left: "50%", transform: "translateX(-50%) rotate(-3deg)", display: "inline-flex", alignItems: "center", gap: 5, padding: "4px 11px", borderRadius: 999, background: C.goldFill, color: "#1A1305", fontFamily: bodyFont, fontWeight: 700, fontSize: 13, whiteSpace: "nowrap", zIndex: 2 }}>Bạn chọn <CheckCircle2 size={14} /></span>
+        )}
       </Wrap>
     );
   };
-  // Đường chéo trắng mảnh giữa 2 ảnh (xoay theo tỉ lệ khung 4:3: tan = 2d% × 4/3).
-  const angle = (Math.atan((2 * d / 100) * (4 / 3)) * 180) / Math.PI;
   return (
-    <div style={{ position: "relative", width: bleed ? undefined : "100%", aspectRatio: "4 / 3", overflow: "hidden", background: "#111", borderRadius: bleed ? 0 : 14, ...(bleed ? postBleed : null), marginBottom: 10 }}>
-      {side(a, 0, colA, pA)}
-      {side(b, 1, colB, pB)}
-      <div aria-hidden style={{ position: "absolute", top: "-10%", height: "120%", left: `${seam}%`, width: 3, marginLeft: -1.5, background: "rgba(255,255,255,.92)", transform: `rotate(${angle}deg)`, transition: `left .6s ${ease}`, pointerEvents: "none", boxShadow: "0 0 10px rgba(0,0,0,.35)" }} />
-      {clickable && !iVoted && (
-        <div style={{ position: "absolute", top: 10, left: "50%", transform: "translateX(-50%)", padding: "4px 10px", borderRadius: 999, background: "rgba(0,0,0,.5)", color: "#fff", fontFamily: bodyFont, fontSize: 11.5, fontWeight: 700, whiteSpace: "nowrap", pointerEvents: "none" }}>Chạm để chọn</div>
-      )}
+    <div style={{ position: "relative", display: "flex", alignItems: "flex-start", gap: 14, padding: iVoted ? "18px 0 10px" : "4px 0 10px" }}>
+      {side(a, 0)}
+      {side(b, 1)}
+      {!decided && <div aria-hidden style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%,-50%)", width: large ? 58 : 50, height: large ? 58 : 50, borderRadius: 99, background: "#F2BC48", color: "#1A1305", display: "grid", placeItems: "center", fontFamily: logoFont, fontStyle: "italic", fontWeight: 700, fontSize: large ? 22 : 19, boxShadow: "0 3px 12px rgba(0,0,0,.45)", pointerEvents: "none", zIndex: 2 }}>VS</div>}
     </div>
   );
 }
@@ -4837,8 +4866,8 @@ function VersusBanner({ rankie, options, onVote, votedId, isClosed, aspect = "4 
   // Chưa có phiếu → 50/50 (trước đây 0:0 thành 0%/100% → bên B bốc lửa và tự thành WINNER).
   const pctA = sumVotes ? Math.round((a.votes || 0) / sumVotes * 100) : 50;
   const pctB = 100 - pctA;
-  const colorA = hexColor(rankie.colorA || a.color, "#E23B3B");
-  const colorB = hexColor(rankie.colorB || b.color, "#2F6BFF");
+  const colorA = hexColor(rankie.colorA || a.color, DUEL[0]);
+  const colorB = hexColor(rankie.colorB || b.color, DUEL[1]);
   const clickable = !!onVote && !isClosed;
   const fireLevel = (pct, leading) => { if (!isFire || !leading || pct <= 50) return 0; if (pct < 60) return 1; if (pct < 75) return 2; return 3; };
   // Đã kết thúc + có bên thắng rõ ràng: KHOE bên thắng (ảnh full màu + huy hiệu),
@@ -4899,7 +4928,7 @@ function VersusBanner({ rankie, options, onVote, votedId, isClosed, aspect = "4 
             {/* Ruy băng "THẮNG" vắt chéo góc trên-phải bên thắng (không che giữa ảnh) */}
             {isWinner && (
               <div style={{ position: "absolute", top: 0, right: 0, width: 82, height: 82, overflow: "hidden", zIndex: 3, pointerEvents: "none" }}>
-                <div style={{ position: "absolute", top: 14, right: -26, transform: "rotate(45deg)", width: 112, textAlign: "center", background: C.gold, color: "#1B1205", fontFamily: bodyFont, fontWeight: 700, fontSize: 10, letterSpacing: 1, padding: "3px 0", boxShadow: "0 1px 5px rgba(0,0,0,0.45)" }}>WINNER</div>
+                <div style={{ position: "absolute", top: 14, right: -26, transform: "rotate(45deg)", width: 112, textAlign: "center", background: C.goldFill, color: "#1B1205", fontFamily: bodyFont, fontWeight: 700, fontSize: 10, letterSpacing: 1, padding: "3px 0", boxShadow: "0 1px 5px rgba(0,0,0,0.45)" }}>WINNER</div>
               </div>
             )}
             {flat && (
@@ -4908,7 +4937,7 @@ function VersusBanner({ rankie, options, onVote, votedId, isClosed, aspect = "4 
                 {level > 0 && <FireFrame level={level} inner />}
                 {level > 0 && <div style={{ position: "absolute", inset: 0, zIndex: 2, pointerEvents: "none", boxShadow: `inset 0 0 ${14 + level * 8}px ${level >= 3 ? "rgba(255,90,20,.75)" : "rgba(255,140,40,.6)"}` }} />}
                 {/* vạch màu đội (thắng: vàng) ở đáy ảnh */}
-                <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 5, zIndex: 3, background: isWinner ? C.gold : sideCol }} />
+                <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 5, zIndex: 3, background: isWinner ? C.goldFill : sideCol }} />
                 {/* đã chọn: viền trắng bên trong */}
                 {mine && <div style={{ position: "absolute", inset: 0, zIndex: 3, pointerEvents: "none", boxShadow: "inset 0 0 0 3px #fff" }} />}
               </>
@@ -5093,7 +5122,7 @@ function HeadToHead({ rankie, options, onVote, votedId, isClosed, tapCounts, act
                   height: 18,
                   padding: "0 5px",
                   borderRadius: 99,
-                  background: C.gold,
+                  background: C.goldFill,
                   color: "#1A1305",
                   fontFamily: monoFont,
                   fontSize: 10,
@@ -5231,7 +5260,7 @@ function BarViz({ options, onVote, votedId, isClosed, tapCounts, activeTapId, vo
                       height: 16,
                       padding: "0 4px",
                       borderRadius: 99,
-                      background: C.gold,
+                      background: C.goldFill,
                       display: "grid",
                       placeItems: "center",
                       border: `2px solid ${C.surface}`,
@@ -5546,15 +5575,14 @@ function RankieCard({ rankie: rankieIn, onOpen, onOpenAuthor, menuSlot, moreMenu
           <div style={{ marginBottom: 10 }}>{meta}</div>
         );
       })()}
-      {!hideCategory && (rankie.tags || []).length > 0 && (
-        <div style={{ marginBottom: 10, display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
-          <TagPills tags={rankie.tags} category={rankie.category} />
-        </div>
-      )}
+      <div style={{ marginBottom: 10, display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
+        <TypePill item={rankie} />
+        {!hideCategory && <TagPills tags={rankie.tags} />}
+      </div>
       {/* #13: ẩn tiêu đề tự tạo "A vs B" (trùng đúng tên 2 phương án) — lá cờ VS đã nói lên
           đối đầu; chỉ hiện tiêu đề khi chủ post đặt tiêu đề riêng. */}
       {!isRedundantVersusTitle(rankie) && (
-        <div style={{ fontFamily: displayFont, fontWeight: 600, fontSize: 18, color: C.text, marginBottom: 12 }}>
+        <div style={{ fontFamily: displayFont, fontWeight: 700, fontSize: 20, lineHeight: 1.25, color: C.text, marginBottom: 12, overflowWrap: "anywhere" }}>
           {rankie.title}
         </div>
       )}
@@ -5588,7 +5616,7 @@ function RankieCard({ rankie: rankieIn, onOpen, onOpenAuthor, menuSlot, moreMenu
         // Đối đầu trên feed: lá cờ VS bản THẤP (~140px). Kiểu người tạo đã chọn (lửa / cổ điển).
         rankie.chartType === "hh_classic"
           ? <VersusBanner rankie={rankie} options={rankie.options} votedId={mainVoteId} onVote={canVoteInline ? inlineVote : undefined} isClosed={closed} variant="overlay" bleed />
-          : <VersusSplit rankie={rankie} options={rankie.options} votedId={mainVoteId} onVote={canVoteInline ? inlineVote : undefined} isClosed={closed} bleed />
+          : <VersusSplit rankie={rankie} options={rankie.options} votedId={mainVoteId} onVote={canVoteInline ? inlineVote : undefined} isClosed={closed} />
       ) : rankie.votingType === "rating" ? (
         (() => {
           // Rating options are stored star-count-first (id "5" = 5 stars, etc.) with a
@@ -5607,7 +5635,7 @@ function RankieCard({ rankie: rankieIn, onOpen, onOpenAuthor, menuSlot, moreMenu
                 <span style={{ fontFamily: bodyFont, fontSize: 14, color: C.textMuted }}>/ {maxStars} · {fmt(totalRatings)} lượt đánh giá</span>
               </div>
               <div style={{ height: 8, borderRadius: 5, background: C.surface, overflow: "hidden" }}>
-                <div style={{ height: "100%", width: `${(avg / maxStars) * 100}%`, background: C.gold, borderRadius: 5 }} />
+                <div style={{ height: "100%", width: `${(avg / maxStars) * 100}%`, background: C.goldFill, borderRadius: 5 }} />
               </div>
               {myStarOption && (
                 <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 8, fontFamily: bodyFont, fontSize: 14, color: C.textMuted }}>
@@ -5643,7 +5671,7 @@ function RankieCard({ rankie: rankieIn, onOpen, onOpenAuthor, menuSlot, moreMenu
                     style={{
                       height: "100%",
                       width: `${pct}%`,
-                      background: o.color || (i === 0 ? C.gold : C.border),
+                      background: o.color || (i === 0 ? C.goldFill : C.border),
                       borderRadius: 5,
                     }}
                   />
@@ -5662,7 +5690,7 @@ function RankieCard({ rankie: rankieIn, onOpen, onOpenAuthor, menuSlot, moreMenu
         type="rankie"
         joined={votedIds.length > 0}
         participants={liveOpts && rankie.votingType === "single" ? total : rankie.participants} /* 1 lựa chọn: người tham gia = tổng phiếu trực tiếp */
-        comments={rankie.comments.length}
+        comments={Math.max(rankie.comments.length, rankie.commentCount || 0)}
         shares={rankie.shares || 0}
         sessionCount={sessionCount}
         sessionList={sessionList}
@@ -5738,11 +5766,11 @@ function TournamentFeedHero({ t, data, roundName }) {
     const col = hexColor(ref.color, "#5FC9A8");
     const border = v === "win" ? C.gold : v === "lose" ? "#6b6b6b" : col;
     return (
-      <div style={{ width: size, height: size, borderRadius: Math.round(size * 0.22), overflow: "hidden", position: "relative", flexShrink: 0, border: `${size >= 56 ? 3 : 2.5}px solid ${border}`, background: `linear-gradient(160deg, ${col}, ${col}bb)`, display: "grid", placeItems: "center", boxShadow: v === "win" ? "0 0 14px rgba(212,169,74,0.5)" : v === "live" ? `0 0 12px ${col}66` : "none", filter: v === "lose" ? "grayscale(1)" : "none", opacity: v === "lose" ? 0.5 : 1 }}>
+      <div style={{ width: size, height: size, borderRadius: Math.round(size * 0.22), overflow: "hidden", position: "relative", flexShrink: 0, border: `${size >= 56 ? 3 : 2.5}px solid ${border}`, background: `linear-gradient(160deg, ${col}, ${col}bb)`, display: "grid", placeItems: "center", boxShadow: v === "win" ? "0 0 14px rgba(242,188,72,0.5)" : v === "live" ? `0 0 12px ${col}66` : "none", filter: v === "lose" ? "grayscale(1)" : "none", opacity: v === "lose" ? 0.5 : 1 }}>
         {ref.imageUrl ? <Pic src={ref.imageUrl} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} /> : <span style={{ fontSize: Math.round(size * (ref.emoji ? 0.5 : 0.42)), fontFamily: bodyFont, fontWeight: 700, color: "#fff" }}>{ref.emoji || initialOf(ref.name)}</span>}
         {ribbon && (
           <div style={{ position: "absolute", top: 0, right: 0, width: size * 0.8, height: size * 0.8, overflow: "hidden", pointerEvents: "none" }}>
-            <div style={{ position: "absolute", top: size * 0.14, right: -size * 0.26, transform: "rotate(45deg)", width: size * 1.1, textAlign: "center", background: C.gold, color: "#1B1205", fontFamily: bodyFont, fontWeight: 700, fontSize: 10, letterSpacing: 0.8, padding: "2px 0" }}>WINNER</div>
+            <div style={{ position: "absolute", top: size * 0.14, right: -size * 0.26, transform: "rotate(45deg)", width: size * 1.1, textAlign: "center", background: C.goldFill, color: "#1B1205", fontFamily: bodyFont, fontWeight: 700, fontSize: 10, letterSpacing: 0.8, padding: "2px 0" }}>WINNER</div>
           </div>
         )}
       </div>
@@ -5761,7 +5789,7 @@ function TournamentFeedHero({ t, data, roundName }) {
     <div style={{ display: "flex", gap: 5, justifyContent: "center" }}>
       {roundReal.map((m) => {
         const lv = isLive(m), done = !!m.winnerRef || closedM(m);
-        return <span key={m.position} style={{ width: 8, height: 8, borderRadius: 99, background: done ? C.gold : lv ? C.teal : "rgba(255,255,255,0.25)", boxShadow: lv ? "0 0 0 3px rgba(95,201,168,0.3)" : "none" }} />;
+        return <span key={m.position} style={{ width: 8, height: 8, borderRadius: 99, background: done ? C.goldFill : lv ? C.teal : "rgba(255,255,255,0.25)", boxShadow: lv ? "0 0 0 3px rgba(95,201,168,0.3)" : "none" }} />;
       })}
     </div>
   ) : null;
@@ -5971,7 +5999,7 @@ function TournamentCarousel({ t, onOpenTournament, onOpenRankie, onOpenAuthor, o
     setIdx((p) => (i !== p ? i : p)); // chấm trang cập nhật ngay; hít (snap) do trình duyệt lo
   };
   const goto = (i) => { const el = ref.current; if (el) el.scrollTo({ left: i * el.clientWidth, behavior: "smooth" }); };
-  const dot = (a) => ({ width: a ? 18 : 6, height: 6, borderRadius: 999, border: "none", padding: 0, cursor: "pointer", background: a ? C.gold : C.border, transition: "width .2s, background .2s" });
+  const dot = (a) => ({ width: a ? 18 : 6, height: 6, borderRadius: 999, border: "none", padding: 0, cursor: "pointer", background: a ? C.goldFill : C.border, transition: "width .2s, background .2s" });
   const slideWrap = { flex: "0 0 100%", width: "100%", boxSizing: "border-box", scrollSnapAlign: "start", scrollSnapStop: "always" };
 
   // Thanh tương tác CỦA GIẢI (đúng EngagementBar của rankie/path) — nằm TRONG thẻ bảng nhánh.
@@ -5985,7 +6013,8 @@ function TournamentCarousel({ t, onOpenTournament, onOpenRankie, onOpenAuthor, o
   const bracketSlide = (
     <div onClick={() => onOpenTournament(t.id)} className="rk-post" style={{ ...postSurface, cursor: "pointer" }}>
       {t.author && <AuthorRow author={t.author} size={36} onOpenAuthor={onOpenAuthor} meta={tourMeta} trailing={<FeedPostMenu item={t} />} />}
-      <div style={{ fontFamily: displayFont, fontWeight: 600, fontSize: 18, color: C.text, marginBottom: 10 }}>{t.title}</div>
+      <div style={{ marginBottom: 10 }}><TypePill item={{ type: "tournament" }} /></div>
+      <div style={{ fontFamily: displayFont, fontWeight: 700, fontSize: 20, lineHeight: 1.25, color: C.text, marginBottom: 12 }}>{t.title}</div>
       {/* Ảnh bảng đấu tràn viền như ảnh các bài khác */}
       <div className="rk-bleed" style={{ ...postBleed, flex: "1 1 auto", display: "flex", flexDirection: "column" }}><TournamentFeedHero t={t} data={data} roundName={roundName} /></div>
       <div className="rk-engage" style={{ marginTop: 10 }}>
@@ -6014,7 +6043,7 @@ function TournamentCarousel({ t, onOpenTournament, onOpenRankie, onOpenAuthor, o
   return (
     // Loại bài "Giải đấu" nằm trong dòng thông tin dưới tên (bỏ viên nhãn phía trên). Vạch ngăn
     // nằm dưới cả carousel (các slide bên trong bỏ vạch riêng — .rk-carousel).
-    <div ref={wrapRef} className="rk-carousel" style={{ position: "relative", borderBottom: `1px solid ${C.border}`, paddingBottom: 10 }}>
+    <div ref={wrapRef} className="rk-carousel" style={{ position: "relative", paddingBottom: 14 }}>
       <div ref={ref} onScroll={onScroll} style={{ display: "flex", alignItems: "stretch", overflowX: "auto", overflowY: "hidden", scrollSnapType: "x mandatory", WebkitOverflowScrolling: "touch", scrollbarWidth: "none", msOverflowStyle: "none" }}>
         <div className="rk-slide" style={slideWrap}>{bracketSlide}</div>
         {shown.map((m) => <div key={`${m.round}-${m.position}`} className="rk-slide" style={slideWrap}>{matchSlide(m)}</div>)}
@@ -6046,10 +6075,10 @@ function SeriesFeedCarousel({ chapters, seriesName, renderCard, onOpenChapter, m
     setIdx((prev) => (i !== prev ? i : prev));
   };
   const goto = (i) => { const el = ref.current; if (el) el.scrollTo({ left: i * el.clientWidth, behavior: "smooth" }); };
-  const dot = (active) => ({ width: active ? 18 : 6, height: 6, borderRadius: 999, border: "none", padding: 0, cursor: "pointer", background: active ? C.gold : C.border, transition: "width .2s, background .2s" });
+  const dot = (active) => ({ width: active ? 18 : 6, height: 6, borderRadius: 999, border: "none", padding: 0, cursor: "pointer", background: active ? C.goldFill : C.border, transition: "width .2s, background .2s" });
   return (
     // Series: KHÔNG còn dải tên series + "1/2" phía trên — chấm trượt bên dưới đã đủ hiểu.
-    <div className="rk-carousel" style={{ position: "relative", borderBottom: `1px solid ${C.border}`, paddingBottom: 10 }}>
+    <div className="rk-carousel" style={{ position: "relative", paddingBottom: 14 }}>
       <div
         ref={ref}
         onScroll={onScroll}
@@ -6066,7 +6095,7 @@ function SeriesFeedCarousel({ chapters, seriesName, renderCard, onOpenChapter, m
         ))}
         {hasMore && (
           <div style={{ flex: "0 0 100%", width: "100%", scrollSnapAlign: "start", display: "grid", placeItems: "center", padding: "32px 16px" }}>
-            <button onClick={() => onOpenChapter?.(slides[slides.length - 1] || chapters[0])} style={{ padding: "12px 18px", borderRadius: 12, background: C.gold, border: "none", color: "#1A1305", fontFamily: bodyFont, fontWeight: 700, fontSize: 14, cursor: "pointer" }}>
+            <button onClick={() => onOpenChapter?.(slides[slides.length - 1] || chapters[0])} style={{ padding: "12px 18px", borderRadius: 12, background: C.goldFill, border: "none", color: "#1A1305", fontFamily: bodyFont, fontWeight: 700, fontSize: 14, cursor: "pointer" }}>
               Xem tiếp {total - maxInline} chapter còn lại →
             </button>
           </div>
@@ -6176,7 +6205,7 @@ function FeedView({ classics = [], feedItems, seriesMap, votedMap, participatedK
   }, [hasMore, feedItems.length, typeFilter, onLoadMore]);
   return (
     <div>
-      <div style={{ padding: "20px 16px 4px", display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+      <div style={{ padding: "14px 16px 2px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <button onClick={onRefresh} title="Làm mới bảng tin" style={{ background: "none", border: "none", padding: 0, cursor: "pointer", textAlign: "left" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <BrandLogo height={44} />
@@ -6189,9 +6218,9 @@ function FeedView({ classics = [], feedItems, seriesMap, votedMap, participatedK
           <button
             onClick={onOpenNotifications}
             title="Thông báo"
-            style={{ width: 38, height: 38, borderRadius: 99, background: C.surface, border: `1px solid ${C.border}`, display: "grid", placeItems: "center", cursor: "pointer", position: "relative" }}
+            style={{ width: 42, height: 42, borderRadius: 99, background: C.surface, border: `1px solid ${C.border}`, display: "grid", placeItems: "center", cursor: "pointer", position: "relative" }}
           >
-            <Bell size={17} color={notifCount > 0 ? C.gold : C.textMuted} />
+            <Bell size={20} color={C.text} />
             {notifCount > 0 && (
               <span style={{ position: "absolute", top: -3, right: -3, minWidth: 16, height: 16, padding: "0 4px", borderRadius: 99, background: C.coral, color: "#fff", fontFamily: bodyFont, fontWeight: 700, fontSize: 10, display: "grid", placeItems: "center", border: `2px solid ${C.bg}`, boxSizing: "content-box" }}>
                 {notifCount > 9 ? "9+" : notifCount}
@@ -6205,8 +6234,8 @@ function FeedView({ classics = [], feedItems, seriesMap, votedMap, participatedK
             <button
               onClick={() => setFilterOpen((o) => !o)}
               style={{
-                width: 38,
-                height: 38,
+                width: 42,
+                height: 42,
                 borderRadius: 99,
                 background: typeFilter !== "all" ? C.goldSoft : C.surface,
                 border: `1px solid ${typeFilter !== "all" ? C.gold : C.border}`,
@@ -6217,9 +6246,9 @@ function FeedView({ classics = [], feedItems, seriesMap, votedMap, participatedK
               }}
               title={`Lọc: ${currentLabel}`}
             >
-              <SlidersHorizontal size={17} color={typeFilter !== "all" ? C.gold : C.textMuted} />
+              <SlidersHorizontal size={20} color={typeFilter !== "all" ? C.gold : C.text} />
               {typeFilter !== "all" && (
-                <span style={{ position: "absolute", top: -2, right: -2, width: 9, height: 9, borderRadius: 99, background: C.gold, border: `2px solid ${C.bg}` }} />
+                <span style={{ position: "absolute", top: -2, right: -2, width: 9, height: 9, borderRadius: 99, background: C.goldFill, border: `2px solid ${C.bg}` }} />
               )}
             </button>
 
@@ -6230,7 +6259,7 @@ function FeedView({ classics = [], feedItems, seriesMap, votedMap, participatedK
                 <div
                   style={{
                     position: "absolute",
-                    top: 44,
+                    top: 48,
                     right: 0,
                     background: C.surfaceRaised,
                     border: `1px solid ${C.border}`,
@@ -6283,20 +6312,20 @@ function FeedView({ classics = [], feedItems, seriesMap, votedMap, participatedK
 
           <button
             onClick={onOpenSearch}
-            style={{ width: 38, height: 38, borderRadius: 99, background: C.surface, border: `1px solid ${C.border}`, display: "grid", placeItems: "center", cursor: "pointer" }}
+            style={{ width: 42, height: 42, borderRadius: 99, background: C.surface, border: `1px solid ${C.border}`, display: "grid", placeItems: "center", cursor: "pointer" }}
             title="Tìm kiếm"
           >
-            <Search size={18} color={C.textMuted} />
+            <Search size={20} color={C.text} />
           </button>
         </div>
       </div>
 
-      {/* Danh sách bài: sát mép, KHÔNG khung — mỗi bài tự lo lề trong và vạch ngăn (postSurface). */}
-      <div className="rk-feedlist" style={{ ...postListStyle, borderTop: `1px solid ${C.border}`, marginTop: 8 }}>
+      {/* Mỗi bài tự lo khung và khoảng cách (postSurface). */}
+      <div className="rk-feedlist" style={{ ...postListStyle, marginTop: 12 }}>
         {status === "error" && (
           <div role="alert" style={{ display: "flex", alignItems: "center", gap: 12, margin: 16, padding: "12px 14px", borderRadius: 12, background: C.surface, border: `1px solid ${C.border}`, fontFamily: bodyFont, fontSize: 14, color: C.text }}>
             <span style={{ flex: 1 }}>Chưa tải được bảng tin.</span>
-            <button onClick={onRetry} style={{ padding: "9px 16px", borderRadius: 999, border: "none", background: C.gold, color: "#1A1305", fontFamily: bodyFont, fontWeight: 700, fontSize: 14, cursor: "pointer" }}>Thử lại</button>
+            <button onClick={onRetry} style={{ padding: "9px 16px", borderRadius: 999, border: "none", background: C.goldFill, color: "#1A1305", fontFamily: bodyFont, fontWeight: 700, fontSize: 14, cursor: "pointer" }}>Thử lại</button>
           </div>
         )}
         {status === "loading" && <FeedSkeleton />}
@@ -6314,7 +6343,7 @@ function FeedView({ classics = [], feedItems, seriesMap, votedMap, participatedK
           const classicsCard = suggestItem ? (
             <FeedRow key={"sg-" + suggestItem.id} deps={rowDeps(suggestItem)} render={() => (
             <SaveWrap item={postSaveItem(suggestItem)}>
-              <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "10px 16px 0", fontFamily: bodyFont, fontSize: 12, fontWeight: 600, color: C.textFaint }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "4px 20px 8px", fontFamily: bodyFont, fontSize: 13, fontWeight: 600, color: C.textMuted }}>
                 <Sparkles size={13} color={C.gold} /> Gợi ý cho bạn
               </div>
               {renderCard(suggestItem)}
@@ -6401,8 +6430,8 @@ function PinTile({ item, onOpen, rank, fixedRatio }) {
     art = <Pic src={item.media.url} w={540} alt="" style={{ ...fill, objectPosition: focus ? `${focus.x}% ${focus.y}%` : "50% 50%" }} />;
   } else if (opts.length === 2) {
     art = (<>
-      <div style={{ position: "absolute", inset: 0, clipPath: "polygon(0 0, 55% 0, 45% 100%, 0 100%)" }}>{face(opts[0], hexColor(opts[0].color, "#E23B3B"), 0)}</div>
-      <div style={{ position: "absolute", inset: 0, clipPath: "polygon(55% 0, 100% 0, 100% 100%, 45% 100%)" }}>{face(opts[1], hexColor(opts[1].color, "#2F6BFF"), 1)}</div>
+      <div style={{ position: "absolute", inset: 0, clipPath: "polygon(0 0, 55% 0, 45% 100%, 0 100%)" }}>{face(opts[0], hexColor(opts[0].color, DUEL[0]), 0)}</div>
+      <div style={{ position: "absolute", inset: 0, clipPath: "polygon(55% 0, 100% 0, 100% 100%, 45% 100%)" }}>{face(opts[1], hexColor(opts[1].color, DUEL[1]), 1)}</div>
     </>);
   } else if (opts.length >= 3) {
     const top = [...opts].sort((a, b) => (b.votes || 0) - (a.votes || 0)).slice(0, 4);
@@ -6738,7 +6767,7 @@ function CommentComposer({ value, onChange, onSubmit, placeholder, image, setIma
   };
   const clearImage = () => { pickRef.current++; setImage?.(null); };
   return (
-    <div style={{ background: C.surfaceRaised, borderRadius: 14, padding: compact ? 10 : 12 }}>
+    <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 20, padding: compact ? "10px 12px" : "12px 14px" }}>
       <textarea
         value={value}
         onChange={(e) => onChange(e.target.value)}
@@ -6766,7 +6795,7 @@ function CommentComposer({ value, onChange, onSubmit, placeholder, image, setIma
           <button onClick={() => setShowEmoji((v) => !v)} title="Biểu tượng cảm xúc" style={iconGhost}><Smile size={18} color={showEmoji ? C.gold : C.textMuted} /></button>
           {setImage && <button onClick={pickImage} title="Đính ảnh" style={iconGhost}><ImageIcon size={18} color={image ? C.gold : C.textMuted} /></button>}
         </div>
-        <button onClick={onSubmit} disabled={!canSend} style={{ padding: "7px 16px", borderRadius: 9, border: "none", background: canSend ? C.gold : C.surfaceRaised, color: canSend ? "#1A1305" : C.textFaint, fontFamily: bodyFont, fontWeight: 700, fontSize: 14, cursor: canSend ? "pointer" : "not-allowed" }}>{busy ? "Đang gửi…" : uploading ? "Đang tải ảnh…" : submitLabel}</button>
+        <button onClick={onSubmit} disabled={!canSend} style={{ padding: "7px 16px", borderRadius: 9, border: "none", background: canSend ? C.goldFill : C.surfaceRaised, color: canSend ? "#1A1305" : C.textFaint, fontFamily: bodyFont, fontWeight: 700, fontSize: 14, cursor: canSend ? "pointer" : "not-allowed" }}>{busy ? "Đang gửi…" : uploading ? "Đang tải ảnh…" : submitLabel}</button>
       </div>
     </div>
   );
@@ -6980,7 +7009,7 @@ function CommentsSection({ initialComments, getSupportLabel, supportOptions, pro
         {sorted.map((c) => {
           const saveItem = { refType: "comment", refId: c.id, label: (c.text || "").slice(0, 60) || ("Bình luận của " + c.user), preview: { text: c.text, rankUp: c.rankUp, rankDown: c.rankDown, user: c.user, postId } };
           return (
-            <SaveWrap key={c.id} item={saveItem} style={{ padding: "12px 0", borderBottom: `1px solid ${C.border}` }}>
+            <SaveWrap key={c.id} item={saveItem} style={{ padding: 14, marginBottom: 10, borderRadius: 18, background: C.surface, border: `1px solid ${C.border}` }}>
               <CommentRow c={c} getSupportLabel={getSupportLabel} supportPrefix={supportPrefix} onReact={react} onReply={() => { setReplyTo(replyTo === c.id ? null : c.id); setReplyDraft(""); setReplyImage(null); }} replying={replyTo === c.id} saveItem={saveItem} />
               <div style={{ paddingLeft: 42 }}>
                 {apiMode && !c.repliesLoaded && (c.replyCount || 0) > (c.replies?.length || 0) && (
@@ -7121,7 +7150,7 @@ function SeriesView({ series, allSeries, onOpenPost, onBack, onRename, onReorder
           {editName ? (
             <div style={{ display: "flex", gap: 8 }}>
               <input value={nameInput} onChange={(e) => setNameInput(e.target.value)} style={{ flex: 1, background: C.surface, border: `1px solid ${C.border}`, borderRadius: 8, padding: "6px 10px", color: C.text, fontFamily: bodyFont, fontSize: 14, outline: "none" }} autoFocus />
-              <button onClick={() => { onRename?.(series.id, nameInput); setEditName(false); }} style={{ padding: "6px 12px", borderRadius: 8, background: C.gold, border: "none", color: "#1A1305", fontFamily: bodyFont, fontWeight: 700, fontSize: 14, cursor: "pointer" }}>Lưu</button>
+              <button onClick={() => { onRename?.(series.id, nameInput); setEditName(false); }} style={{ padding: "6px 12px", borderRadius: 8, background: C.goldFill, border: "none", color: "#1A1305", fontFamily: bodyFont, fontWeight: 700, fontSize: 14, cursor: "pointer" }}>Lưu</button>
             </div>
           ) : (
             <button onClick={() => { setNameInput(series.name); setEditName(true); }} style={{ background: "none", border: "none", cursor: "pointer", display: "flex", alignItems: "center", gap: 6, padding: 0 }}>
@@ -7240,7 +7269,7 @@ function ChapterIsland({ nav, hidden }) {
             return (
               <span key={p.id} data-current={i === idx ? "1" : "0"} title={`${nameOf(p, i)} · ${p.title}`} aria-label={`${nameOf(p, i)}${done ? " (đã tham gia)" : ""}`} role="button" aria-current={i === idx ? "page" : undefined}
                 style={{ flexShrink: 0, height: 30, padding: small ? "0 2px" : "0 3px", display: "grid", placeItems: "center" }}>
-                <span style={{ display: "block", width: cur ? 16 : small ? 5 : 6, height: small ? 5 : 6, borderRadius: 999, background: cur ? C.gold : done ? C.teal : "rgba(255,255,255,.38)", transition: "width .18s, background .18s" }} />
+                <span style={{ display: "block", width: cur ? 16 : small ? 5 : 6, height: small ? 5 : 6, borderRadius: 999, background: cur ? C.goldFill : done ? C.teal : "rgba(255,255,255,.38)", transition: "width .18s, background .18s" }} />
               </span>
             );
           })}
@@ -7403,7 +7432,7 @@ function ChapterMultitask({ series, idx, exit, nudge = 0, onPick, onExit, onClos
     if (it.kind === "exit") return <><span style={{ width: 22, height: 22, borderRadius: 7, background: "rgba(255,255,255,.16)", display: "grid", placeItems: "center", flexShrink: 0 }}><Home size={13} /></span><span>{exit.label}</span></>;
     const M = POST_TYPE_META[postTypeKey(it.p)] || POST_TYPE_META.rankie;
     return <>
-      <span style={{ minWidth: 22, height: 22, padding: "0 5px", borderRadius: 7, background: pos === curPos ? C.gold : "rgba(255,255,255,.16)", color: pos === curPos ? "#1A1305" : "#fff", display: "inline-grid", placeItems: "center", fontSize: 12, fontWeight: 700, flexShrink: 0 }}>{it.p._bracket ? <Trophy size={12} /> : series._tournamentId ? it.i : it.i + 1}</span>
+      <span style={{ minWidth: 22, height: 22, padding: "0 5px", borderRadius: 7, background: pos === curPos ? C.goldFill : "rgba(255,255,255,.16)", color: pos === curPos ? "#1A1305" : "#fff", display: "inline-grid", placeItems: "center", fontSize: 12, fontWeight: 700, flexShrink: 0 }}>{it.p._bracket ? <Trophy size={12} /> : series._tournamentId ? it.i : it.i + 1}</span>
       <M.icon size={14} style={{ flexShrink: 0, opacity: 0.8 }} />
       <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{it.p.title}</span>
     </>;
@@ -7891,6 +7920,7 @@ function RankieDetailView({ rankie, options, setOptions, voted, setVoted, onBack
     ? coloredOptions.map((o) => ({ ...o, votes: resultMetric === "voters" ? (o.voters ?? 0) : o.votes }))
     : coloredOptions;
   const displayTotal = displayOptions.reduce((s, o) => s + o.votes, 0);
+  const votedOption = chartVotedId ? displayOptions.find((o) => o.id === chartVotedId) || null : null; // phương án mình đã chọn (bài 1 lựa chọn)
 
   return (
     <div>
@@ -7899,8 +7929,8 @@ function RankieDetailView({ rankie, options, setOptions, voted, setVoted, onBack
         right={
           <div style={{ position: "relative", display: "flex", gap: 4, alignItems: "center" }}>
             {(rankie.mine || rankie.author?.id === "me" || (rankie.allowGuestPresent && voted)) && (
-              <button onClick={onPresent} title="Trình chiếu" aria-label="Trình chiếu" style={{ background: "none", border: "none", cursor: "pointer", display: "grid", placeItems: "center", width: 36, height: 36, borderRadius: 10, padding: 0 }}>
-                <MonitorPlay size={20} color={C.teal} />
+              <button onClick={onPresent} title="Trình chiếu" style={headerPill}>
+                <MonitorPlay size={18} color={C.teal} /> Trình chiếu
               </button>
             )}
           </div>
@@ -7919,15 +7949,16 @@ function RankieDetailView({ rankie, options, setOptions, voted, setVoted, onBack
             isUnlimited ? <span key="ul" style={{ display: "inline-flex", alignItems: "center", gap: 3, color: C.teal }}><Flame size={11} /> Không giới hạn</span> : null,
           ]} />} />
         )}
+        {options.length === 2 && votedOption && <CrownBurst />}
         {/* #13: ẩn tiêu đề tự tạo "A vs B" (trùng tên 2 phương án) — chỉ hiện tiêu đề riêng của chủ post. */}
         {!isRedundantVersusTitle(rankie) && (
-          <div style={{ fontFamily: displayFont, fontWeight: 600, fontSize: 22, color: C.text, marginBottom: 12, lineHeight: 1.25 }}>
+          <div style={{ fontFamily: displayFont, fontWeight: 800, fontSize: 24, color: C.text, marginBottom: 12, lineHeight: 1.25, overflowWrap: "anywhere", textAlign: options.length === 2 ? "center" : "left" }}>
             {rankie.title}
           </div>
         )}
         {/* Trạng thái (LIVE / kết thúc / không giới hạn) đã lên dòng thông tin dưới tên — ở đây chỉ còn hashtag. */}
         {(rankie.tags || []).length > 0 && (
-          <div style={{ display: "flex", gap: 8, marginBottom: 14, flexWrap: "wrap" }}>
+          <div style={{ display: "flex", gap: 8, marginBottom: 14, flexWrap: "wrap", justifyContent: options.length === 2 ? "center" : "flex-start" }}>
             <TagPills tags={rankie.tags} category={rankie.category} max={5} />
           </div>
         )}
@@ -7954,7 +7985,7 @@ function RankieDetailView({ rankie, options, setOptions, voted, setVoted, onBack
               // Lá cờ VS: "head_to_head" = Cờ lửa (viền + lửa); "hh_classic" = kiểu cổ điển (phủ màu).
               activeChart === "hh_classic"
                 ? <VersusBanner rankie={rankie} options={displayOptions} isClosed={isClosed} onVote={chartVoteHandler} votedId={chartVotedId} variant="overlay" bleed />
-                : <VersusSplit rankie={rankie} options={displayOptions} isClosed={isClosed} onVote={chartVoteHandler} votedId={chartVotedId} bleed />
+                : <VersusSplit rankie={rankie} options={displayOptions} isClosed={isClosed} onVote={chartVoteHandler} votedId={chartVotedId} large />
             )
           )}
           {activeChart === "bar" && (
@@ -7985,7 +8016,7 @@ function RankieDetailView({ rankie, options, setOptions, voted, setVoted, onBack
             style={{ position: "absolute", left: 10, bottom: 10, display: "flex", alignItems: "center", gap: 5, padding: "4px 9px", borderRadius: 999, background: "rgba(18,14,7,0.82)", border: `1px solid ${C.border}`, cursor: isUnlimited ? "pointer" : "default", zIndex: 3 }}
           >
             {/* SỐ trái · ICON phải (quy tắc chung). Nền chip TỐI cố định → chữ SÁNG cố định. */}
-            <span style={{ fontFamily: bodyFont, fontVariantNumeric: "tabular-nums", fontWeight: 700, fontSize: 14, color: "#F5F1E6" }}>{fmt(displayTotal)}</span>
+            <span style={{ fontFamily: bodyFont, fontVariantNumeric: "tabular-nums", fontWeight: 700, fontSize: 14, color: "#F5F1E6" }}>{fmt(displayTotal)} {isUnlimited && resultMetric === "votes" ? "lượt bấm" : "lượt chọn"}</span>
             {isUnlimited && resultMetric === "votes" ? <SlidersHorizontal size={12} color="#5FC9A8" /> : <Users size={12} color="#B9AE97" />}
           </button>
           {chartFlash && (
@@ -8102,7 +8133,7 @@ function RankieDetailView({ rankie, options, setOptions, voted, setVoted, onBack
                             height: 22,
                             padding: isActivelyTapping ? "0 6px" : 0,
                             borderRadius: 99,
-                            background: C.gold,
+                            background: C.goldFill,
                             color: "#1A1305",
                             fontFamily: monoFont,
                             fontSize: 12,
@@ -8156,7 +8187,7 @@ function RankieDetailView({ rankie, options, setOptions, voted, setVoted, onBack
                         height: 18,
                         borderRadius: 5,
                         border: `1.5px solid ${active ? C.gold : C.textFaint}`,
-                        background: active ? C.gold : "transparent",
+                        background: active ? C.goldFill : "transparent",
                         display: "grid",
                         placeItems: "center",
                         flexShrink: 0,
@@ -8181,7 +8212,7 @@ function RankieDetailView({ rankie, options, setOptions, voted, setVoted, onBack
                   padding: 13,
                   borderRadius: 12,
                   border: "none",
-                  background: multiSelected.length ? C.gold : C.surfaceRaised,
+                  background: multiSelected.length ? C.goldFill : C.surfaceRaised,
                   color: multiSelected.length ? "#1A1305" : C.textFaint,
                   fontFamily: bodyFont,
                   fontWeight: 700,
@@ -8239,7 +8270,7 @@ function RankieDetailView({ rankie, options, setOptions, voted, setVoted, onBack
                   padding: 13,
                   borderRadius: 12,
                   border: "none",
-                  background: ratingSelected ? C.gold : C.surfaceRaised,
+                  background: ratingSelected ? C.goldFill : C.surfaceRaised,
                   color: ratingSelected ? "#1A1305" : C.textFaint,
                   fontFamily: bodyFont,
                   fontWeight: 700,
@@ -8313,7 +8344,7 @@ function RankieDetailView({ rankie, options, setOptions, voted, setVoted, onBack
                               width: 18,
                               height: 18,
                               borderRadius: 99,
-                              background: C.gold,
+                              background: C.goldFill,
                               display: "grid",
                               placeItems: "center",
                             }}
@@ -8359,13 +8390,17 @@ function RankieDetailView({ rankie, options, setOptions, voted, setVoted, onBack
         <VoteBubbleLayer bubbles={bubbles} />
         </div>
 
+        {votedOption && (
+          <ShareResultButton label="Chia sẻ kết quả" style={{ marginBottom: 16, borderRadius: 999, padding: 15, fontSize: 16 }} card={() => ({ kicker: "✅ TÔI CHỌN", heading: votedOption.label, stat: displayTotal > 0 ? `${Math.round((votedOption.votes / displayTotal) * 100)}% cùng lựa chọn` : null, title: rankie.title, image: votedOption.image, emoji: votedOption.emoji, link: `${SHARE_BASE}/vote/${rankie.id}` })} />
+        )}
+
         <RankieTimeline rankie={rankie} options={displayOptions} />
 
         <EngagementBar
           type="rankie"
           joined={!!voted}
           participants={total}
-          comments={rankie.comments?.length || 0}
+          comments={Math.max(rankie.comments?.length || 0, rankie.commentCount || 0)}
           shares={rankie.shares || 0}
           sessionCount={sessions?.length || 0}
           sessionList={sessions || []}
@@ -8415,6 +8450,7 @@ function RankieDetailView({ rankie, options, setOptions, voted, setVoted, onBack
 
 // ---------- PATH VIEW ----------
 // A single illustrated choice button
+const CHOICE_COLORS = ["#2C8F70", "#CC5236", "#A06F12", "#3F6FB0"]; // chữ trắng đọc rõ trên cả bốn màu
 function ChoiceButton({ choice, onClick, accent, layout = "col", imageSize = 76 }) {
   const isRow = layout === "row";
   // Có ảnh → dạng "text trên ảnh": ảnh làm nền, nhãn đè lên cùng lớp phủ tối để chữ
@@ -8425,9 +8461,9 @@ function ChoiceButton({ choice, onClick, accent, layout = "col", imageSize = 76 
     return (
       <button
         onClick={onClick}
-        style={{ flex: 1, width: "100%", position: "relative", height: h, borderRadius: 16, overflow: "hidden", border: `1px solid ${C.border}`, cursor: "pointer", padding: 0, transition: "transform 0.15s ease, border-color 0.15s ease" }}
-        onMouseEnter={(e) => { if (!canHover) return; e.currentTarget.style.transform = "translateY(-2px)"; e.currentTarget.style.borderColor = accent; }}
-        onMouseLeave={(e) => { e.currentTarget.style.transform = "translateY(0)"; e.currentTarget.style.borderColor = C.border; }}
+        style={{ flex: 1, width: "100%", position: "relative", height: h, borderRadius: 16, overflow: "hidden", border: `3px solid ${accent}`, cursor: "pointer", padding: 0, transition: "transform 0.15s ease, border-color 0.15s ease" }}
+        onMouseEnter={(e) => { if (!canHover) return; e.currentTarget.style.transform = "translateY(-2px)";  }}
+        onMouseLeave={(e) => { e.currentTarget.style.transform = "translateY(0)";  }}
       >
         <Pic src={choice.image} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
         <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to top, rgba(0,0,0,0.78) 0%, rgba(0,0,0,0.15) 55%, rgba(0,0,0,0) 100%)" }} />
@@ -8447,32 +8483,32 @@ function ChoiceButton({ choice, onClick, accent, layout = "col", imageSize = 76 
         flexDirection: isRow ? "row" : "column",
         alignItems: "center",
         gap: isRow ? 14 : 10,
-        padding: isRow ? "12px 14px" : "18px 12px",
+        padding: isRow ? "16px" : "18px 12px",
         borderRadius: 16,
-        background: C.surface,
-        border: `1px solid ${C.border}`,
+        background: accent,
+        border: "none",
         cursor: "pointer",
         transition: "transform 0.15s ease, border-color 0.15s ease",
       }}
       onMouseEnter={(e) => {
         if (!canHover) return;
         e.currentTarget.style.transform = "translateY(-2px)";
-        e.currentTarget.style.borderColor = accent;
+        
       }}
       onMouseLeave={(e) => {
         e.currentTarget.style.transform = "translateY(0)";
-        e.currentTarget.style.borderColor = C.border;
+        
       }}
     >
       {(choice.emoji || choice.image) && <Illustration emoji={choice.emoji} image={choice.image} size={imageSize} radius={16} />}
-      <span style={{ fontFamily: bodyFont, fontWeight: 700, fontSize: 14, color: C.text, textAlign: isRow ? "left" : "center", lineHeight: 1.25, flex: isRow ? 1 : "none" }}>
+      <span style={{ fontFamily: bodyFont, fontWeight: 700, fontSize: 16, color: "#fff", textAlign: isRow ? "left" : "center", lineHeight: 1.25, flex: isRow ? 1 : "none" }}>
         {choice.label}
       </span>
     </button>
   );
 }
 
-function PathView({ path = samplePath, startAtIntro = false, onComplete, onPresent, onCommentAdded, onShareToProfile, contacts = [], onShared, initialResultStep = null, unlockedEndings = [] }) {
+function PathView({ path = samplePath, startAtIntro = false, onComplete, onPresent, onCommentAdded, onShareToProfile, contacts = [], onShared, initialResultStep = null, unlockedEndings = [], preview = false, onLogin }) {
   const [shareSheet, setShareSheet] = useState(false);
   const [step, setStep] = useState(initialResultStep || (startAtIntro ? "intro" : "q1"));
   const [answered, setAnswered] = useState(0);
@@ -8536,6 +8572,9 @@ function PathView({ path = samplePath, startAtIntro = false, onComplete, onPrese
   const isOwner = path.author?.id === "me";
   const [ownerPreview, setOwnerPreview] = useState(false); // chủ bài bấm "Xem trước" để tự thử qua
 
+  // Bản xem thử của người tạo / khách chưa đăng nhập: chơi được, không có phần cộng đồng.
+  const solo = preview || !!onLogin;
+
   // INTRO SCREEN
   if (step === "intro") {
     const first = path.questions[0];
@@ -8572,7 +8611,7 @@ function PathView({ path = samplePath, startAtIntro = false, onComplete, onPrese
                       <span style={{ color: C.textFaint, fontFamily: monoFont }}>{r.pct}%</span>
                     </div>
                     <div style={{ height: 7, background: C.surfaceRaised, borderRadius: 4, overflow: "hidden" }}>
-                      <div style={{ width: `${r.pct}%`, height: "100%", background: C.gold, borderRadius: 4 }} />
+                      <div style={{ width: `${r.pct}%`, height: "100%", background: C.goldFill, borderRadius: 4 }} />
                     </div>
                   </div>
                 </div>
@@ -8626,10 +8665,10 @@ function PathView({ path = samplePath, startAtIntro = false, onComplete, onPrese
           {wantStart ? "Đang tải câu hỏi…" : "Bắt đầu"}
         </button>
         <div style={{ marginTop: 14 }}>
-          <EngagementBar type="path" participants={path.participants} comments={path.comments} shares={path.shares || 0} onJoinClick={start} onShareClick={() => setShareSheet(true)} />
+          {!solo && <EngagementBar type="path" participants={path.participants} comments={path.comments} shares={path.shares || 0} onJoinClick={start} onShareClick={() => setShareSheet(true)} />}
         </div>
         {shareSheet && <ShareModal item={path} onClose={() => setShareSheet(false)} onShareToProfile={onShareToProfile} contacts={contacts ?? []} onShared={onShared} />}
-        {!isOwner && <LockedCommentsNotice />}
+        {!isOwner && !solo && <LockedCommentsNotice />}
       </div>
     );
   }
@@ -8657,69 +8696,47 @@ function PathView({ path = samplePath, startAtIntro = false, onComplete, onPrese
     return (
       <div style={{ padding: 16 }}>
         {path.author && <AuthorRow author={path.author} size={36} onOpenAuthor={undefined} meta={<PostMeta item={path} />} />}
-        <div style={{ fontFamily: displayFont, fontWeight: 600, fontSize: 22, color: C.text, marginBottom: 12, lineHeight: 1.25 }}>
-          {path.title}
-        </div>
-
-        {r.image ? (
-          // Có ảnh đính kèm → hiện LỚN dạng ảnh bìa kết quả, chữ nằm dưới.
-          <div style={{ background: C.goldSoft, border: `1px solid color-mix(in srgb, var(--gold) 33%, transparent)`, borderRadius: 14, overflow: "hidden", marginBottom: 14 }}>
-            <Pic src={r.image} alt={step} style={{ width: "100%", maxHeight: "min(62vh, 500px)", objectFit: "cover", display: "block", animation: "popIn 0.4s ease" }} />
-            <div style={{ padding: 14 }}>
-              <div style={{ fontFamily: bodyFont, fontSize: 12, color: C.textFaint, letterSpacing: 0.5, marginBottom: 3 }}>KẾT QUẢ CỦA BẠN</div>
-              <div style={{ fontFamily: displayFont, fontWeight: 700, fontSize: 22, color: C.text, lineHeight: 1.15 }}>{step}</div>
-              <div style={{ fontFamily: monoFont, fontSize: 12, color: C.gold, marginTop: 3 }}>{r.pct}% giống bạn · {fmt(r.count)} người</div>
-            </div>
-          </div>
-        ) : (
-          // Chỉ có emoji → giữ sticker nhỏ cạnh chữ như cũ.
-          <div style={{ display: "flex", alignItems: "center", gap: 14, background: C.goldSoft, border: `1px solid color-mix(in srgb, var(--gold) 33%, transparent)`, borderRadius: 14, padding: 14, marginBottom: 14 }}>
-            <div style={{ animation: "popIn 0.4s ease", flexShrink: 0 }}>
-              <Illustration emoji={r.emoji} image={r.image} size={60} radius={16} />
-            </div>
+        <div style={{ border: `1px solid ${C.border}`, borderRadius: 22, overflow: "hidden", background: C.surface, marginBottom: 18 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 16px" }}>
+            <Trophy size={30} color={C.gold} style={{ flexShrink: 0 }} />
             <div style={{ minWidth: 0 }}>
-              <div style={{ fontFamily: bodyFont, fontSize: 12, color: C.textFaint, letterSpacing: 0.5, marginBottom: 3 }}>KẾT QUẢ CỦA BẠN</div>
-              <div style={{ fontFamily: displayFont, fontWeight: 700, fontSize: 22, color: C.text, lineHeight: 1.15 }}>{step}</div>
-              <div style={{ fontFamily: monoFont, fontSize: 12, color: C.gold, marginTop: 3 }}>{r.pct}% giống bạn · {fmt(r.count)} người</div>
+              <div style={{ fontFamily: displayFont, fontWeight: 700, fontSize: 18, color: C.text }}>Kết quả của bạn</div>
+              <div style={{ fontFamily: bodyFont, fontSize: 13, color: C.textMuted, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{path.title}</div>
             </div>
           </div>
-        )}
-
-        <ShareResultButton style={{ marginBottom: 14 }} card={() => ({ kicker: "🏁 KẾT QUẢ CỦA TÔI", heading: step, sub: r.comment, title: path.title, image: r.image, emoji: r.emoji, link: `${SHARE_BASE}/path/${path.id}` })} />
-
+          {r.image
+            ? <Pic src={r.image} alt={step} style={{ width: "100%", maxHeight: "min(56vh, 460px)", objectFit: "cover", display: "block", animation: "popIn 0.4s ease" }} />
+            : <div style={{ display: "grid", placeItems: "center", padding: "26px 0 6px", fontSize: 92, lineHeight: 1, animation: "popIn 0.4s ease" }}>{r.emoji || "🏁"}</div>}
+          <div style={{ padding: "18px 18px 20px", textAlign: "center" }}>
+            <div style={{ fontFamily: displayFont, fontWeight: 800, fontSize: 28, lineHeight: 1.15, color: C.text, overflowWrap: "anywhere" }}>{step}</div>
+            {r.comment && !/^Hãy là người đầu tiên bình luận/.test(r.comment) && <div style={{ fontFamily: bodyFont, fontSize: 15, lineHeight: 1.45, color: C.textMuted, marginTop: 8 }}>{r.comment}</div>}
+            {!solo && r.count > 1 && (
+              <div style={{ marginTop: 10, fontFamily: bodyFont, fontSize: 16, fontWeight: 600, color: C.text }}>
+                <span style={{ fontSize: 30, fontWeight: 800, color: C.gold }}>{r.pct}%</span> giống bạn
+              </div>
+            )}
+            {!revealAll && (
+              <div style={{ marginTop: 14, paddingTop: 14, borderTop: `1px solid ${C.border}`, display: "flex", alignItems: "center", justifyContent: "center", gap: 7, fontFamily: bodyFont, fontSize: 14, color: C.textMuted }}>
+                {remaining > 0 || hideCount ? <Lock size={15} /> : <CheckCircle2 size={15} color={C.teal} />}
+                {hideCount ? `Đã mở ${discovered} kết quả, vẫn còn kết quả ẩn` : remaining > 0 ? `Đã mở ${discovered}/${allEndings.length} kết quả` : "Bạn đã mở tất cả kết quả! 🎉"}
+              </div>
+            )}
+            {onLogin && <button onClick={onLogin} style={{ ...primaryButton, width: "100%", marginTop: 16, padding: 15, borderRadius: 999, fontSize: 16 }}>Đăng nhập để lưu kết quả</button>}
+            {(() => {
+              const main = !onLogin && !revealAll && (remaining > 0 || hideCount); // còn kết quả ẩn → chơi lại là việc chính
+              return (
+                <>
+                  <button onClick={reset} style={{ ...primaryButton, width: "100%", marginTop: onLogin ? 10 : 16, padding: 15, borderRadius: 999, fontSize: 16, ...(main ? null : { background: "transparent", border: `1.5px solid ${C.border}`, color: C.text }) }}>{main ? "Chơi lại để mở kết quả khác" : "Chơi lại"}</button>
+                  {!preview && <ShareResultButton label="Chia sẻ" style={{ marginTop: 10, borderRadius: 999, padding: 14, fontSize: 16, ...(main || onLogin ? { background: "transparent", border: `1.5px solid ${C.gold}`, color: C.text } : null) }} card={() => ({ kicker: "🏁 KẾT QUẢ CỦA TÔI", heading: step, sub: r.comment, title: path.title, image: r.image, emoji: r.emoji, link: `${SHARE_BASE}/path/${path.id}` })} />}
+                </>
+              );
+            })()}
+          </div>
+        </div>
+        {!solo && <>
         {/* Companions — tài liệu PATH: ≤5 endings mỗi ending là 1 cộng đồng riêng;
             >5 endings tự chuyển sang cộng đồng chung (global) cho toàn Path. */}
         <PathCompanions path={path} ending={step} useGlobal={allEndings.length > 5} />
-
-        {/* Tiến độ khám phá — cốt lõi của trải nghiệm replay: mỗi lần chơi mở thêm một
-            "thực tại" khác. Ẩn với chủ bài (họ thấy toàn bộ). Khi creator bật ẩn số
-            kết quả (hideCount), không lộ tổng số để giữ bí ẩn "còn bao nhiêu ending". */}
-        {!revealAll && (
-          <div style={{ ...detailBlock, marginBottom: 14, display: "flex", alignItems: "center", gap: 12 }}>
-            <div style={{ flexShrink: 0, position: "relative", width: 44, height: 44 }}>
-              <svg width="44" height="44" viewBox="0 0 44 44">
-                <circle cx="22" cy="22" r="19" fill="none" stroke={C.surfaceRaised} strokeWidth="4" />
-                {!hideCount && (
-                  <circle cx="22" cy="22" r="19" fill="none" stroke={C.gold} strokeWidth="4" strokeLinecap="round"
-                    strokeDasharray={`${(discovered / allEndings.length) * 119.4} 119.4`} transform="rotate(-90 22 22)" />
-                )}
-              </svg>
-              <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", fontFamily: monoFont, fontWeight: 700, fontSize: 12, color: C.gold }}>
-                {hideCount ? discovered : `${discovered}/${allEndings.length}`}
-              </div>
-            </div>
-            <div style={{ minWidth: 0 }}>
-              <div style={{ fontFamily: bodyFont, fontWeight: 700, fontSize: 14, color: C.text }}>
-                {hideCount ? `Đã khám phá ${discovered} kết quả` : `Đã khám phá ${discovered}/${allEndings.length} kết quả`}
-              </div>
-              <div style={{ fontFamily: bodyFont, fontSize: 12, color: C.textMuted, marginTop: 1 }}>
-                {hideCount
-                  ? "Vẫn còn những kết quả bí ẩn đang chờ bạn khám phá"
-                  : (remaining > 0 ? `Còn ${remaining} thực tại khác đang chờ bạn khám phá` : "Bạn đã khám phá tất cả kết quả! 🎉")}
-              </div>
-            </div>
-          </div>
-        )}
 
         <div style={{ ...detailBlock, marginBottom: 16, position: "relative", paddingBottom: 44 }}>
           <div style={{ fontFamily: bodyFont, fontSize: 14, fontWeight: 700, color: C.textMuted, marginBottom: 12 }}>Phân bố kết quả</div>
@@ -8767,7 +8784,7 @@ function PathView({ path = samplePath, startAtIntro = false, onComplete, onPrese
                       <span style={{ color: C.textFaint, fontFamily: monoFont }}>{d.pct}%</span>
                     </div>
                     <div style={{ height: 8, background: C.surfaceRaised, borderRadius: 5, overflow: "hidden" }}>
-                      <div style={{ width: `${d.pct}%`, height: "100%", background: name === step ? C.gold : C.border, borderRadius: 5 }} />
+                      <div style={{ width: `${d.pct}%`, height: "100%", background: name === step ? C.goldFill : C.border, borderRadius: 5 }} />
                     </div>
                   </div>
                 </div>
@@ -8784,10 +8801,6 @@ function PathView({ path = samplePath, startAtIntro = false, onComplete, onPrese
             <span style={{ fontFamily: monoFont, fontWeight: 700, fontSize: 14, color: "#F5F1E6" }}>{fmt(path.participants)}</span>
           </div>
         </div>
-
-        <button onClick={reset} style={{ width: "100%", padding: "13px", borderRadius: 12, background: (remaining > 0 || hideCount) && !revealAll ? C.gold : C.surfaceRaised, border: (remaining > 0 || hideCount) && !revealAll ? "none" : `1px solid ${C.border}`, color: (remaining > 0 || hideCount) && !revealAll ? "#1A1305" : C.text, fontFamily: bodyFont, fontWeight: 700, cursor: "pointer" }}>
-          {revealAll ? "Thử lại" : hideCount ? "Thử lại để khám phá kết quả khác" : remaining > 0 ? `Thử lại để khám phá ${remaining} kết quả còn ẩn` : "Thử lại"}
-        </button>
 
         <div style={{ marginTop: 24 }}>
           <EngagementBar type="path" joined participants={path.participants} comments={path.comments} shares={path.shares || 0} onShareClick={() => setShareSheet(true)} />
@@ -8845,13 +8858,22 @@ function PathView({ path = samplePath, startAtIntro = false, onComplete, onPrese
             </div>
           );
         })()}
+        </>}
       </div>
     );
   }
 
   // QUESTION SCREEN
   const q = path.questions.find((q) => q.id === step);
-  const progress = Math.round((answered / path.questions.length) * 100);
+  // Truyện rẽ nhánh: số câu còn lại tính theo nhánh dài nhất từ câu đang đứng.
+  const byId = Object.fromEntries(path.questions.map((x) => [x.id, x]));
+  const depth = (id, seen) => {
+    const x = byId[id];
+    if (!x || seen.includes(id)) return 0;
+    return 1 + Math.max(0, ...(x.answers || [x.yes, x.no]).filter(Boolean).map((c) => depth(c.next, [...seen, id])));
+  };
+  const totalSteps = path.questions.length > 14 ? path.questions.length : answered + depth(step, []);
+  const now = Math.min(answered + 1, totalSteps);
   // Auto layout theo số lựa chọn (tài liệu PATH): 2 → 2 thẻ lớn cạnh nhau, 3 → 3 thẻ
   // ngang xếp dọc, 4 → lưới 2×2. Ưu tiên vùng đáp án, thu gọn vùng câu hỏi (visual-first).
   const choices = q.answers ? q.answers : [q.yes, q.no];
@@ -8866,23 +8888,31 @@ function PathView({ path = samplePath, startAtIntro = false, onComplete, onPrese
   const interactive = hotspotChoices.length > 0;
 
   return (
-    <div style={{ padding: "16px 20px 24px" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }}>
-        <div style={{ flex: 1, height: 6, background: C.surfaceRaised, borderRadius: 3, overflow: "hidden" }}>
-          <div style={{ width: `${progress}%`, height: "100%", background: C.teal, transition: "width 0.4s ease", borderRadius: 3 }} />
+    <div style={{ padding: "6px 14px 24px" }}>
+     <div style={{ border: `1px solid ${C.border}`, borderRadius: 22, overflow: "hidden", background: C.surface }}>
+      <div style={{ padding: "14px 16px" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <GitBranch size={26} color={C.teal} style={{ flexShrink: 0 }} />
+          <div style={{ minWidth: 0, fontFamily: displayFont, fontWeight: 700, fontSize: 16, lineHeight: 1.25, color: C.text, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{path.title}</div>
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 12 }}>
+          <div style={{ flex: 1, height: 10, background: C.track, borderRadius: 99, overflow: "hidden" }}>
+            <div style={{ width: `${(now / Math.max(1, totalSteps)) * 100}%`, height: "100%", background: C.teal, transition: "width 0.4s ease", borderRadius: 99 }} />
+          </div>
+          <span style={{ fontFamily: bodyFont, fontWeight: 700, fontSize: 14, color: C.text }}>{now}/{totalSteps}</span>
         </div>
       </div>
       {q.sceneImage ? (
         // Cảnh tương tác (Scene): ảnh nền + câu hỏi đè lên (Scene-Based Interaction).
         // Ảnh do người tạo gắn thủ công — không phụ thuộc AI.
-        <div style={{ position: "relative", borderRadius: 16, overflow: "hidden", marginBottom: 16, minHeight: interactive ? 0 : 150 }}>
+        <div style={{ position: "relative", overflow: "hidden", minHeight: interactive ? 0 : 150 }}>
           <Pic src={q.sceneImage} style={interactive
             ? { width: "100%", height: "auto", display: "block" }
             : { width: "100%", display: "block", maxHeight: "min(62vh, 500px)", objectFit: "cover" }} />
           <div style={{ position: "absolute", inset: 0, background: interactive
             ? "linear-gradient(to bottom, rgba(0,0,0,0.72) 0%, rgba(0,0,0,0.1) 30%, rgba(0,0,0,0.35) 100%)"
             : "linear-gradient(to top, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.2) 55%, rgba(0,0,0,0) 100%)" }} />
-          <div style={{ position: "absolute", left: 14, right: 14, ...(interactive ? { top: 12 } : { bottom: 12 }), fontFamily: displayFont, fontWeight: 700, fontSize: 18, color: "#fff", lineHeight: 1.25, textShadow: "0 1px 6px rgba(0,0,0,0.7)", textAlign: interactive ? "center" : "left" }}>
+          <div style={{ position: "absolute", left: 14, right: 14, ...(interactive ? { top: 12 } : { bottom: 12 }), fontFamily: displayFont, fontWeight: 800, fontSize: 22, color: "#fff", lineHeight: 1.25, textShadow: "0 1px 6px rgba(0,0,0,0.7)", textAlign: "center" }}>
             {q.text}
           </div>
           {/* Nút lựa chọn đặt tự do trên ảnh */}
@@ -8898,17 +8928,18 @@ function PathView({ path = samplePath, startAtIntro = false, onComplete, onPrese
           ))}
         </div>
       ) : (
-        <div style={{ fontFamily: displayFont, fontWeight: 600, fontSize: 18, color: C.text, marginBottom: 18, textAlign: "center", lineHeight: 1.3 }}>
+        <div style={{ fontFamily: displayFont, fontWeight: 800, fontSize: 22, color: C.text, padding: "18px 18px 6px", textAlign: "center", lineHeight: 1.3 }}>
           {q.text}
         </div>
       )}
       {flowChoices.length > 0 && (
-        <div style={{ display: "grid", gridTemplateColumns: flowChoices.length === 2 ? "1fr 1fr" : flowChoices.length === 4 ? "1fr 1fr" : "1fr", gap: 12 }}>
+        <div style={{ display: "grid", gridTemplateColumns: flowChoices.length === 2 ? "1fr 1fr" : flowChoices.length === 4 ? "1fr 1fr" : "1fr", gap: 12, padding: 16 }}>
           {flowChoices.map((choice, i) => (
-            <ChoiceButton key={`${q.id}-${i}`} choice={choice} onClick={() => answer(choice)} accent={i % 2 ? C.gold : C.teal} layout={flowChoices.length === 3 ? "row" : "col"} imageSize={choiceImg} />
+            <ChoiceButton key={`${q.id}-${i}`} choice={choice} onClick={() => answer(choice)} accent={CHOICE_COLORS[i % 4]} layout={flowChoices.length === 3 ? "row" : "col"} imageSize={choiceImg} />
           ))}
         </div>
       )}
+     </div>
     </div>
   );
 }
@@ -8950,7 +8981,7 @@ function roundRectPath(ctx, x, y, w, h, r) {
   ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
   ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
 }
-async function renderResultCard({ kicker, heading, sub, title, image, emoji, stat, statBg, accent = "#D4A94A", link }) {
+async function renderResultCard({ kicker, heading, sub, title, image, emoji, stat, statBg, accent = "#F2BC48", link }) {
   const W = 1080, H = 1350, HERO = 780;
   const cv = document.createElement("canvas");
   cv.width = W; cv.height = H;
@@ -9010,13 +9041,13 @@ async function renderResultCard({ kicker, heading, sub, title, image, emoji, sta
     y += 20;
   }
   if (title) {
-    ctx.font = `600 30px ${F}`; ctx.fillStyle = "rgba(212,169,74,.9)";
+    ctx.font = `600 30px ${F}`; ctx.fillStyle = "rgba(242,188,72,.9)";
     for (const l of wrapLines(ctx, title, W - 120, 1)) { y += 44; ctx.fillText(l, 60, y); }
   }
   // chân thẻ: thương hiệu + QR
   const FY = H - 250;
   ctx.fillStyle = "rgba(255,255,255,.12)"; ctx.fillRect(60, FY - 30, W - 120, 2);
-  ctx.font = `800 64px ${F}`; ctx.fillStyle = "#D4A94A"; ctx.fillText("Rankev", 60, FY + 70);
+  ctx.font = `800 64px ${F}`; ctx.fillStyle = "#F2BC48"; ctx.fillText("Rankev", 60, FY + 70);
   ctx.font = `600 32px ${F}`; ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.fillText(qr ? "Bạn thì sao? Quét mã để chơi" : "Bạn thì sao? Vào Rankev để chơi", 60, FY + 128);
   ctx.font = `500 26px ${F}`; ctx.fillStyle = "rgba(255,255,255,.5)"; ctx.fillText(SHARE_HOST, 60, FY + 172);
   if (qr) {
@@ -9026,7 +9057,7 @@ async function renderResultCard({ kicker, heading, sub, title, image, emoji, sta
   return new Promise((res) => cv.toBlob((b) => res(b), "image/png"));
 }
 // Nút "chia sẻ ảnh kết quả": card = hàm trả về thông tin thẻ (để chỉ tính khi bấm).
-function ShareResultButton({ card, compact, style }) {
+function ShareResultButton({ card, compact, style, label = "Chia sẻ kết quả" }) {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState(null);
   const go = async (e) => {
@@ -9052,8 +9083,8 @@ function ShareResultButton({ card, compact, style }) {
     );
   }
   return (
-    <button onClick={go} style={{ width: "100%", padding: 13, borderRadius: 12, border: "none", background: C.gold, color: "#1a1a1a", fontFamily: bodyFont, fontWeight: 800, fontSize: 14, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, ...style }}>
-      <Share2 size={16} /> {busy ? "Đang tạo ảnh…" : note || "Chia sẻ ảnh kết quả"}
+    <button onClick={go} style={{ width: "100%", padding: 13, borderRadius: 12, border: "none", background: C.goldFill, color: "#1a1a1a", fontFamily: bodyFont, fontWeight: 800, fontSize: 14, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, ...style }}>
+      <Share2 size={16} /> {busy ? "Đang tạo ảnh…" : note || label}
     </button>
   );
 }
@@ -9088,7 +9119,7 @@ function PathResultHero({ name, data, discovered, total, hideCount, path }) {
         {total > 0 && (
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 8, fontFamily: bodyFont, fontSize: 12, fontWeight: 700 }}>
             <GitBranch size={13} />
-            {!hideCount && <span style={{ display: "inline-flex", gap: 3 }}>{Array.from({ length: Math.min(total, 12) }).map((_, i) => <span key={i} style={{ width: 7, height: 7, borderRadius: 99, background: i < discovered ? C.gold : "rgba(255,255,255,.35)" }} />)}</span>}
+            {!hideCount && <span style={{ display: "inline-flex", gap: 3 }}>{Array.from({ length: Math.min(total, 12) }).map((_, i) => <span key={i} style={{ width: 7, height: 7, borderRadius: 99, background: i < discovered ? C.goldFill : "rgba(255,255,255,.35)" }} />)}</span>}
             <span>{hideCount ? `Đã mở ${discovered} kết thúc` : `${discovered}/${total} kết thúc`}</span>
           </div>
         )}
@@ -9230,9 +9261,7 @@ function PathCard({ path, onOpen, onOpenAuthor, menuSlot, moreMenu, hideCategory
           <TagPills tags={path.tags} category={path.category} />
         </div>
       )}
-      <div style={{ fontFamily: displayFont, fontWeight: 600, fontSize: 18, color: C.text, marginBottom: 4 }}>
-        {path.title}
-      </div>
+      <PostHead item={path} joined={joined} onOpen={onOpen} />
 
       {myResultData ? (
         // Đã tham gia — ảnh kết quả LỚN + tên + nhận xét + số kết thúc đã mở
@@ -9271,7 +9300,6 @@ function PathCard({ path, onOpen, onOpenAuthor, menuSlot, moreMenu, hideCategory
 
       <EngagementBar
         type="path"
-        cta
         joined={joined}
         participants={path.participants}
         comments={path.comments}
@@ -9411,7 +9439,7 @@ function PathPresenterView({ path, onBack, onSessionEnd }) {
                   <span style={{ color: C.textFaint, fontFamily: monoFont, fontWeight: 700 }}>{d.liveCount} · {d.livePct}%</span>
                 </div>
                 <div style={{ height: 8, borderRadius: 5, background: C.surface, overflow: "hidden" }}>
-                  <div style={{ height: "100%", width: `${d.livePct}%`, background: C.gold, borderRadius: 5 }} />
+                  <div style={{ height: "100%", width: `${d.livePct}%`, background: C.goldFill, borderRadius: 5 }} />
                 </div>
               </div>
             </div>
@@ -9606,7 +9634,7 @@ function DeckQuestion({ q, answer, onAnswer, showResults, graded }) {
                 <div key={o.id} style={{ display: "flex", alignItems: "center", gap: 8, fontFamily: bodyFont, fontSize: 12 }}>
                   <span style={{ width: 54, color: C.text }}>{o.label}</span>
                   <div style={{ flex: 1, height: 8, background: C.surfaceRaised, borderRadius: 5, overflow: "hidden" }}>
-                    <div style={{ width: `${pct}%`, height: "100%", background: C.gold, borderRadius: 5 }} />
+                    <div style={{ width: `${pct}%`, height: "100%", background: C.goldFill, borderRadius: 5 }} />
                   </div>
                   <span style={{ color: C.textMuted, fontFamily: monoFont, width: 40, textAlign: "right" }}>{pct}%</span>
                 </div>
@@ -9682,7 +9710,7 @@ function DeckQuestion({ q, answer, onAnswer, showResults, graded }) {
                 </span>
               )}
               {!graded && multi && (
-                <span style={{ width: 16, height: 16, borderRadius: 4, border: `1.5px solid ${isSel ? C.gold : C.textFaint}`, background: isSel ? C.gold : "transparent", display: "grid", placeItems: "center", flexShrink: 0 }}>
+                <span style={{ width: 16, height: 16, borderRadius: 4, border: `1.5px solid ${isSel ? C.gold : C.textFaint}`, background: isSel ? C.goldFill : "transparent", display: "grid", placeItems: "center", flexShrink: 0 }}>
                   {isSel && <Check size={11} strokeWidth={3} color="#1A1305" />}
                 </span>
               )}
@@ -10115,7 +10143,7 @@ function DeckView({ deck, onPresent, onComplete, onCommentAdded, onShareToProfil
                               {b.count > 0 && (
                                 <div style={{ fontFamily: monoFont, fontSize: 10, fontWeight: 700, color: isMine ? C.gold : C.textMuted, marginBottom: 2 }}>{b.count}</div>
                               )}
-                              <div style={{ width: "100%", height: h, borderRadius: 4, background: isMine ? C.gold : C.border, transition: "height 0.5s ease" }} />
+                              <div style={{ width: "100%", height: h, borderRadius: 4, background: isMine ? C.goldFill : C.border, transition: "height 0.5s ease" }} />
                             </div>
                           );
                         })}
@@ -10329,7 +10357,7 @@ function DeckView({ deck, onPresent, onComplete, onCommentAdded, onShareToProfil
               padding: 14,
               borderRadius: 12,
               border: "none",
-              background: hasAnswer ? C.gold : C.surfaceRaised,
+              background: hasAnswer ? C.goldFill : C.surfaceRaised,
               color: hasAnswer ? "#1A1305" : C.textFaint,
               fontFamily: bodyFont,
               fontWeight: 700,
@@ -10369,7 +10397,7 @@ function DeckView({ deck, onPresent, onComplete, onCommentAdded, onShareToProfil
           padding: 15,
           borderRadius: 12,
           border: "none",
-          background: answeredCount ? C.gold : C.surfaceRaised,
+          background: answeredCount ? C.goldFill : C.surfaceRaised,
           color: answeredCount ? "#1A1305" : C.textFaint,
           fontFamily: bodyFont,
           fontWeight: 700,
@@ -10408,7 +10436,7 @@ function DeckCard({ deck, onOpen, onOpenAuthor, menuSlot, moreMenu, hideCategory
           <TagPills tags={deck.tags} category={deck.category} />
         </div>
       )}
-      <div style={{ fontFamily: displayFont, fontWeight: 600, fontSize: 18, color: C.text, marginBottom: 12 }}>{deck.title}</div>
+      <PostHead item={deck} joined={joined} onOpen={onOpen} />
 
       {myResult?.detail ? (
         // Đã tham gia — khối điểm / đã trả lời trên ảnh bìa + "câu hỏi → bạn chọn"
@@ -10434,7 +10462,6 @@ function DeckCard({ deck, onOpen, onOpenAuthor, menuSlot, moreMenu, hideCategory
       )}
 
       <EngagementBar
-        cta
         type={deck.deckMode === "exam" ? "exam" : "survey"}
         joined={joined}
         participants={deck.participants}
@@ -10680,7 +10707,7 @@ function LiveJoinView({ code: initialCode = "", onExit }) {
                       return (
                         <button key={o.id} onClick={() => (multi ? toggleMulti(q.id, o.id) : setAns(q.id, o.id))}
                           style={{ display: "flex", alignItems: "center", gap: 10, padding: "11px 13px", borderRadius: 10, border: `1.5px solid ${sel ? C.gold : C.border}`, background: sel ? C.goldSoft : C.surfaceRaised, color: C.text, fontFamily: bodyFont, fontSize: 14, cursor: "pointer", textAlign: "left" }}>
-                          <span style={{ width: 20, height: 20, borderRadius: multi ? 5 : 99, border: `2px solid ${sel ? C.gold : C.border}`, background: sel ? C.gold : "transparent", display: "grid", placeItems: "center", flexShrink: 0 }}>{sel && <Check size={12} color="#1A1305" strokeWidth={3} />}</span>
+                          <span style={{ width: 20, height: 20, borderRadius: multi ? 5 : 99, border: `2px solid ${sel ? C.gold : C.border}`, background: sel ? C.goldFill : "transparent", display: "grid", placeItems: "center", flexShrink: 0 }}>{sel && <Check size={12} color="#1A1305" strokeWidth={3} />}</span>
                           <OptLead o={o} />{o.label}
                         </button>
                       );
@@ -10862,7 +10889,7 @@ function LivePresenterView({ deck, onBack, onSessionEnd }) {
         {copied ? "✓ Đã sao chép link" : joinUrl || "…"}
       </button>
       {sess && (
-        <button onClick={() => setProjector(true)} style={{ marginTop: 8, width: "100%", padding: "11px", borderRadius: 10, border: "none", background: C.gold, color: "#1a1a1a", fontFamily: bodyFont, fontSize: 14, fontWeight: 800, cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
+        <button onClick={() => setProjector(true)} style={{ marginTop: 8, width: "100%", padding: "11px", borderRadius: 10, border: "none", background: C.goldFill, color: "#1a1a1a", fontFamily: bodyFont, fontSize: 14, fontWeight: 800, cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
           <Monitor size={16} /> Chiếu toàn màn hình
         </button>
       )}
@@ -11754,7 +11781,7 @@ function DeckPresenterView({ deck, onBack, onShareToProfile, contacts, onSession
         {/* Progress */}
         <div style={{ display: "flex", gap: 4, marginBottom: 14 }}>
           {deck.questions.map((_, i) => (
-            <div key={i} style={{ flex: 1, height: 4, borderRadius: 99, background: i < qIdx ? C.gold : i === qIdx ? C.teal : C.surfaceRaised, transition: "background 0.3s" }} />
+            <div key={i} style={{ flex: 1, height: 4, borderRadius: 99, background: i < qIdx ? C.goldFill : i === qIdx ? C.teal : C.surfaceRaised, transition: "background 0.3s" }} />
           ))}
         </div>
 
@@ -11821,7 +11848,7 @@ function DeckPresenterView({ deck, onBack, onShareToProfile, contacts, onSession
           {qIdx < deck.questions.length - 1 ? (
             <button
               onClick={() => { setQIdx((i) => i + 1); setRevealed(false); }}
-              style={{ padding: "10px 16px", borderRadius: 10, border: "none", background: C.gold, color: "#1A1305", fontFamily: bodyFont, fontWeight: 700, fontSize: 14, cursor: "pointer" }}
+              style={{ padding: "10px 16px", borderRadius: 10, border: "none", background: C.goldFill, color: "#1A1305", fontFamily: bodyFont, fontWeight: 700, fontSize: 14, cursor: "pointer" }}
             >
               Câu tiếp →
             </button>
@@ -12347,7 +12374,7 @@ function SubmitButton({ label, issues, onSubmit }) {
   return (
     <div style={{ marginTop: 8 }}>
       <button onClick={() => { if (ok) onSubmit(); else { setAsked(true); haptic("light"); } }} aria-disabled={!ok}
-        style={{ width: "100%", padding: 15, borderRadius: 12, border: "none", background: ok ? C.gold : C.surfaceRaised, color: ok ? "#1A1305" : C.textMuted, fontFamily: bodyFont, fontWeight: 700, fontSize: 16, cursor: "pointer" }}>
+        style={{ width: "100%", padding: 15, borderRadius: 999, border: "none", background: ok ? C.goldFill : C.surfaceRaised, color: ok ? "#1A1305" : C.textMuted, fontFamily: bodyFont, fontWeight: 700, fontSize: 16, cursor: "pointer" }}>
         {label}
       </button>
       {!ok && (
@@ -12366,7 +12393,7 @@ function RankieComposerPreview({ options, votingType, chartType, setChartType, v
   const versus = kind === "versus";
   // HEX thật (viz nối alpha "${color}cc" / parse hex → KHÔNG dùng biến CSS var được).
   const rankPalette = ["#2E9E7E", "#A9791A", "#CE5238", "#8B7FD1", "#6B4E43", "#5FA8D3"];
-  const versusPalette = ["#E23B3B", "#2F6BFF"]; // đỏ vs xanh (Kamehameha)
+  const versusPalette = DUEL; // đỏ vs xanh (Kamehameha)
   const previewOpts = options.map((o, i) => ({
     id: "p" + i,
     label: (o.label && o.label.trim()) || o.preview?.name || o.preview?.user || `Phương án ${i + 1}`,
@@ -12603,7 +12630,10 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
     ] },
   ]);
   const [pathEmojiPickerFor, setPathEmojiPickerFor] = useState(null); // "ending:<id>" | "answer:<qid>:<aid>"
-  const [showFlowMap, setShowFlowMap] = useState(false); // xem sơ đồ nhánh
+  const [pathStep, setPathStep] = useState(1); // 1 Mở đầu · 2 Câu hỏi · 3 Kết thúc
+  const goPathStep = (n) => { setPathStep(n); setPlacingHotspot(null); setPathPreviewNote(null); window.scrollTo(0, 0); };
+  const [pathPreview, setPathPreview] = useState(null); // bài đang xem thử
+  const [pathPreviewNote, setPathPreviewNote] = useState(null); // xem thử được khi đã đủ nội dung
   const [placingHotspot, setPlacingHotspot] = useState(null); // {qid, aid} đang chờ chạm ảnh để đặt vị trí
   const setAnswerHotspot = (qid, aid, hotspot) => updateAnswer(qid, aid, { hotspot });
 
@@ -12702,8 +12732,7 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
   if (validEndings.length < 2) pathIssues.push("tên cho ít nhất 2 kết quả");
   if (!canSubmitPath && !pathIssues.length) pathIssues.push("kiểm tra lại các câu hỏi");
 
-  const submitPath = () => {
-    if (!canSubmitPath) return;
+  const buildPath = () => {
     // results (endings) từ danh sách ending có tên; chia % đều cho demo.
     const results = {};
     validEndings.forEach((e) => {
@@ -12723,6 +12752,16 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
       }
       return { ...base, answers: valid.map(buildAnswer) };
     });
+    return { questions, results };
+  };
+  const previewPath = () => {
+    if (!canSubmitPath) { setPathPreviewNote(`Xem thử được khi có đủ: ${pathIssues.join(" · ")}`); return; }
+    setPathPreviewNote(null);
+    setPathPreview({ id: "preview", type: "path", title, caption: caption.trim() || null, media, participants: 0, comments: 0, revealMode: pathRevealMode, hideEndingCount: hidePathEndingCount, ...buildPath() });
+  };
+  const submitPath = () => {
+    if (!canSubmitPath) return;
+    const { questions, results } = buildPath();
     emit({
       id: "p" + Date.now(),
       type: "path",
@@ -12919,7 +12958,7 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
       voters: 0,
       // HEX thật (KHÔNG dùng C.teal biến CSS — sẽ lưu "var(--teal)" làm vỡ/crash viz).
       // Đối đầu = đỏ vs xanh; xếp hạng = palette hex.
-      color: rankieKind === "versus" ? ["#E23B3B", "#2F6BFF"][i % 2] : ["#2E9E7E", "#A9791A", "#CE5238", "#8B7FD1", "#6B4E43", "#5FA8D3"][i % 6],
+      color: rankieKind === "versus" ? DUEL[i % 2] : ["#2E9E7E", "#A9791A", "#CE5238", "#8B7FD1", "#6B4E43", "#5FA8D3"][i % 6],
       // Option "Lưu vào Rankie" — giữ tham chiếu + ảnh chụp preview (hiện ngay trong phiên).
       ...(o.refType ? { refType: o.refType, refId: o.refId, preview: o.preview } : {}),
     }));
@@ -13137,7 +13176,7 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
                     <div style={{ fontFamily: bodyFont, fontSize: 12, fontWeight: 700, color: C.textFaint, letterSpacing: 0.3 }}>{DRAFT_TYPE_LABEL[d.contentType] || "Rankie"}</div>
                     <div style={{ fontFamily: displayFont, fontSize: 16, fontWeight: 600, color: C.text, ...ellip }}>{(d.title || "").trim() || "Chưa có tiêu đề"}</div>
                   </div>
-                  <button onClick={() => (d.contentType === "tournament" ? onResumeTournamentDraft?.(d) : resumeDraft(d))} style={{ flexShrink: 0, padding: "8px 14px", borderRadius: 999, border: "none", background: C.gold, color: "#1A1305", fontFamily: bodyFont, fontSize: 14, fontWeight: 700, cursor: "pointer" }}>Tiếp tục</button>
+                  <button onClick={() => (d.contentType === "tournament" ? onResumeTournamentDraft?.(d) : resumeDraft(d))} style={{ flexShrink: 0, padding: "8px 14px", borderRadius: 999, border: "none", background: C.goldFill, color: "#1A1305", fontFamily: bodyFont, fontSize: 14, fontWeight: 700, cursor: "pointer" }}>Tiếp tục</button>
                   <button onClick={() => { deleteDraft(d.id); setDraftTick((t) => t + 1); }} title="Xoá nháp" style={{ flexShrink: 0, background: "none", border: "none", color: C.textFaint, cursor: "pointer", display: "grid", placeItems: "center", padding: 4 }}><Trash2 size={16} /></button>
                 </div>
               ))}
@@ -13154,6 +13193,7 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
               setRankieKind(chart === "head_to_head" ? "versus" : "ranking");
               if (chart === "head_to_head") setOpts([{ label: "", emoji: null, image: null }, { label: "", emoji: null, image: null }]); // Đối đầu = đúng 2
             }
+            setPathStep(1);
             setBuilding(true);
           }}
         />
@@ -13161,17 +13201,27 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
     );
   }
 
+  const accents = [C.teal, C.coral, C.gold, "#7FA8E8"]; // màu từng lựa chọn, khớp thứ tự màu lúc chơi
+  const isPath = contentType === "path";
   return (
     <div style={{ padding: 16 }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 6, position: "sticky", top: 0, zIndex: 20, background: C.bg, margin: "-16px -16px 0", padding: "14px 16px 12px" /* thanh tiêu đề + nút back luôn dính trên cùng */ }}>
-        <button onClick={() => (editing ? onBack?.() : setBuilding(false))} aria-label="Quay lại" style={{ background: "none", border: "none", cursor: "pointer", display: "grid", placeItems: "center", color: C.text, padding: 4, marginLeft: -4 }}>
+      {pathPreview && createPortal(
+        <div role="dialog" aria-label="Xem thử Path" style={{ position: "fixed", inset: 0, zIndex: 90, background: C.frame, overflowY: "auto", display: "flex", justifyContent: "center", paddingTop: "env(safe-area-inset-top)" }}>
+          <div style={{ width: "100%", maxWidth: 420, minHeight: "100%", background: C.bg }}>
+            <TopBar title="Xem thử" onBack={() => setPathPreview(null)} right={<button onClick={() => setPathPreview(null)} style={headerPill}>Đóng</button>} />
+            <PathView path={pathPreview} startAtIntro preview />
+          </div>
+        </div>, document.body)}
+      <div style={{ display: "flex", alignItems: "center", gap: 10, position: "sticky", top: 0, zIndex: 20, background: C.bg, margin: "-16px -16px 0", padding: "10px 14px 12px" /* thanh tiêu đề + nút back luôn dính trên cùng */ }}>
+        <button onClick={() => (editing ? onBack?.() : setBuilding(false))} aria-label="Quay lại" style={roundIconBtn}>
           <ChevronLeft size={22} />
         </button>
-        <span style={{ fontFamily: displayFont, fontWeight: 600, fontSize: 20, color: C.text }}>
+        <span style={{ fontFamily: displayFont, fontWeight: 700, fontSize: 20, color: C.text, whiteSpace: "nowrap" }}>
           {editing ? "Chỉnh sửa" : contentType === "rankie" ? (rankieKind === "versus" ? "Tạo đối đầu" : "Tạo xếp hạng") : `Tạo ${({ path: "Path", deck: "Survey", exam: "Exam" })[contentType] || "bài đăng"}`}
         </span>
         {(
-          <div ref={headerMenuRef} style={{ marginLeft: "auto", position: "relative" }}>
+          <div ref={headerMenuRef} style={{ marginLeft: "auto", position: "relative", display: "flex", alignItems: "center", gap: 4 }}>
+            {isPath && <button onClick={previewPath} style={headerPill}><Eye size={18} /> Xem thử</button>}
             <button onClick={() => setHeaderMenuOpen((v) => !v)} aria-label="Tùy chọn" title="Tùy chọn" style={{ background: headerMenuOpen ? C.goldSoft : "none", border: "none", cursor: "pointer", display: "grid", placeItems: "center", color: C.text, padding: 6, borderRadius: 8 }}>
               <MoreVertical size={20} />
             </button>
@@ -13199,12 +13249,34 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
             <button onClick={clearDraft} style={{ background: "none", border: "none", color: C.gold, fontFamily: bodyFont, fontSize: 12, fontWeight: 700, cursor: "pointer", textDecoration: "underline" }}>Bỏ nháp</button>
           </div>
         )}
+        {isPath && (
+          <nav aria-label="Các bước tạo Path" style={{ display: "flex", margin: "4px 0 18px" }}>
+            {[["Mở đầu", !!title.trim()], ["Câu hỏi", !pathIssues.some((x) => x.startsWith("Câu"))], ["Kết thúc", validEndings.length >= 2]].map(([name, done], i) => {
+              const on = pathStep === i + 1;
+              return (
+                <button key={name} onClick={() => goPathStep(i + 1)} aria-current={on ? "step" : undefined} style={{ flex: 1, position: "relative", display: "flex", flexDirection: "column", alignItems: "center", gap: 6, background: "none", border: "none", padding: 0, cursor: "pointer", color: on ? C.gold : C.textMuted, fontFamily: bodyFont, fontWeight: on ? 700 : 600, fontSize: 14 }}>
+                  {i > 0 && <span aria-hidden style={{ position: "absolute", top: 17, right: "calc(50% + 24px)", width: "calc(100% - 48px)", height: 2, background: C.border }} />}
+                  <span style={{ width: 36, height: 36, borderRadius: 99, display: "grid", placeItems: "center", fontSize: 16, fontWeight: 700, background: on ? C.goldFill : C.surfaceRaised, border: on ? "none" : `1px solid ${done ? C.teal : C.border}`, color: on ? "#1A1305" : done ? C.teal : C.textMuted }}>{done && !on ? <Check size={18} /> : i + 1}</span>
+                  {name}
+                </button>
+              );
+            })}
+          </nav>
+        )}
+        {isPath && pathPreviewNote && <div role="status" style={{ ...field, padding: "11px 14px", borderRadius: 14, background: C.goldSoft, color: C.gold, fontFamily: bodyFont, fontSize: 14, lineHeight: 1.45 }}>{pathPreviewNote}</div>}
+        {/* Path: phần dùng chung này là bước 1 */}
+        <div style={{ display: isPath && pathStep !== 1 ? "none" : "block" }}>
+        {isPath && !media && (
+          <button onClick={() => setOpenTool("media")} style={{ width: "100%", aspectRatio: "16 / 8", marginBottom: 14, borderRadius: 20, border: `2px dashed ${C.border}`, background: C.surface, color: C.textMuted, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8, cursor: "pointer", fontFamily: bodyFont, fontWeight: 600, fontSize: 15 }}>
+            <ImagePlus size={30} color={C.teal} /> Thêm ảnh bìa
+          </button>
+        )}
         {/* KHUNG SOẠN THẢO HỢP NHẤT: câu hỏi + mô tả + media + hashtag trong 1 khối */}
         <div style={{ ...field, background: C.surface, border: `1px solid ${C.border}`, borderRadius: 14, padding: "14px 14px 12px", position: "relative" }}>
           <textarea
             rows={1}
             style={{ width: "100%", border: "none", background: "transparent", outline: "none", resize: "none", color: C.text, fontFamily: displayFont, fontWeight: 600, fontSize: 20, lineHeight: 1.3, padding: 0, display: "block", overflow: "hidden" }}
-            placeholder={contentType === "path" ? "VD: Con đường sự nghiệp nào hợp với bạn?" : contentType === "deck" ? "VD: Khảo sát mức độ hài lòng" : contentType === "exam" ? "VD: Bài thi Kiến thức Công nghệ" : "VD: Bộ phim hay nhất 2026?"}
+            placeholder={contentType === "path" ? "VD: Con đường sự nghiệp của bạn?" : contentType === "deck" ? "VD: Khảo sát mức độ hài lòng" : contentType === "exam" ? "VD: Bài thi Kiến thức Công nghệ" : "VD: Bộ phim hay nhất 2026?"}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             onInput={(e) => { e.target.style.height = "auto"; e.target.style.height = e.target.scrollHeight + "px"; }}
@@ -13309,7 +13381,7 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
                 {rankieKind === "versus" ? (
                   <button onClick={() => setVotingType(votingType === "unlimited" ? "single" : "unlimited")} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, width: "100%", padding: "10px 12px", borderRadius: 10, background: C.surfaceRaised, border: `1px solid ${votingType === "unlimited" ? C.gold : C.border}`, cursor: "pointer", fontFamily: bodyFont }}>
                     <span style={{ display: "flex", alignItems: "center", gap: 8, color: C.text, fontSize: 14, fontWeight: 600 }}><Flame size={15} color={votingType === "unlimited" ? C.gold : C.textMuted} /> Bình chọn không giới hạn</span>
-                    <span style={{ width: 40, height: 22, borderRadius: 999, background: votingType === "unlimited" ? C.gold : C.border, position: "relative", flexShrink: 0, transition: "background .2s" }}><span style={{ position: "absolute", top: 2, left: votingType === "unlimited" ? 20 : 2, width: 18, height: 18, borderRadius: 999, background: "#fff", transition: "left .2s" }} /></span>
+                    <span style={{ width: 40, height: 22, borderRadius: 999, background: votingType === "unlimited" ? C.goldFill : C.border, position: "relative", flexShrink: 0, transition: "background .2s" }}><span style={{ position: "absolute", top: 2, left: votingType === "unlimited" ? 20 : 2, width: 18, height: 18, borderRadius: 999, background: "#fff", transition: "left .2s" }} /></span>
                   </button>
                 ) : (
                   <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -13329,7 +13401,7 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
               <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
                 <button onClick={() => setAllowGuestPresent((v) => !v)} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, width: "100%", padding: "10px 12px", borderRadius: 10, background: C.surfaceRaised, border: `1px solid ${allowGuestPresent ? C.gold : C.border}`, cursor: "pointer", fontFamily: bodyFont }}>
                   <span style={{ display: "flex", alignItems: "center", gap: 8, color: C.text, fontSize: 14, fontWeight: 600 }}><Monitor size={15} color={allowGuestPresent ? C.gold : C.textMuted} /> Cho phép người khác trình chiếu</span>
-                  <span style={{ width: 40, height: 22, borderRadius: 999, background: allowGuestPresent ? C.gold : C.border, position: "relative", flexShrink: 0, transition: "background .2s" }}><span style={{ position: "absolute", top: 2, left: allowGuestPresent ? 20 : 2, width: 18, height: 18, borderRadius: 999, background: "#fff", transition: "left .2s" }} /></span>
+                  <span style={{ width: 40, height: 22, borderRadius: 999, background: allowGuestPresent ? C.goldFill : C.border, position: "relative", flexShrink: 0, transition: "background .2s" }}><span style={{ position: "absolute", top: 2, left: allowGuestPresent ? 20 : 2, width: 18, height: 18, borderRadius: 999, background: "#fff", transition: "left .2s" }} /></span>
                 </button>
                 <div>
                   <span style={label}>Series (Chapter)</span>
@@ -13347,6 +13419,7 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
           </div>
         )}
         </div>
+        </div>
         </>
         {/* ===== HẾT PHẦN DÙNG CHUNG — bên dưới là riêng của Rankie ===== */}
 
@@ -13360,7 +13433,7 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
             <div style={{ position: "relative", display: "flex", alignItems: "stretch", justifyContent: "center", gap: 18, padding: "0 26px" }}>
               {[0, 1].map((i) => {
                 const o = opts[i] || { label: "", image: null };
-                const col = ["#E23B3B", "#2F6BFF"][i];
+                const col = DUEL[i];
                 return (
                   <div key={i} style={{ position: "relative", flex: 1, minWidth: 0, minHeight: 190, borderRadius: 14, overflow: "hidden", background: `linear-gradient(160deg, ${col}, ${col}cc)`, boxShadow: `0 8px 20px ${col}44`, clipPath: "polygon(0 0, 100% 0, 100% 100%, 50% 92%, 0 100%)", display: "flex", flexDirection: "column" }}>
                     {o.image && (isNoBg(o.image)
@@ -13470,21 +13543,24 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
 
         {contentType === "path" && (
         <>
-        <div style={field}>
-          <span style={label}>Các câu hỏi</span>
-          <div style={{ fontFamily: bodyFont, fontSize: 12, color: C.textFaint, marginBottom: 12, lineHeight: 1.4 }}>
-            Với mỗi lựa chọn, chọn <b style={{ color: C.textMuted }}>Kết thúc</b> (dẫn tới một kết quả) hoặc <b style={{ color: C.textMuted }}>Đi tiếp</b> (tới câu hỏi khác). Không cần vẽ sơ đồ — cứ trả lời "sau lựa chọn này, điều gì xảy ra?".
+        <div style={{ ...field, display: pathStep === 2 ? "block" : "none" }}>
+          <div style={{ fontFamily: bodyFont, fontSize: 14, color: C.textMuted, marginBottom: 14, lineHeight: 1.5 }}>
+            Viết câu hỏi, rồi ở mỗi lựa chọn mở <b style={{ color: C.text }}>Sau đó</b> để chọn: đi tới câu khác hay kết thúc truyện.
           </div>
           {pathQuestions.map((q, qi) => (
-            <div key={q.id} style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 14, padding: 14, marginBottom: 12 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-                <span style={{ fontFamily: monoFont, fontWeight: 700, fontSize: 12, color: C.gold }}>CÂU {qi + 1}</span>
+            <div key={q.id} style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 20, padding: 14, marginBottom: 14 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10 }}>
+                <span style={{ width: 32, height: 32, borderRadius: 99, display: "grid", placeItems: "center", background: C.teal, color: "#0A1C14", fontFamily: bodyFont, fontWeight: 700, fontSize: 15 }}>{qi + 1}</span>
+                <span style={{ flex: 1, fontFamily: bodyFont, fontWeight: 700, fontSize: 16, color: C.text }}>{qi ? `Câu ${qi + 1}` : "Câu hỏi đầu tiên"}</span>
                 {pathQuestions.length > 1 && (
-                  <button onClick={() => removeQuestion(q.id)} style={{ background: "none", border: "none", color: C.textFaint, cursor: "pointer", display: "grid", placeItems: "center", padding: 2 }} title="Xoá câu hỏi">
-                    <X size={16} />
+                  <button onClick={() => removeQuestion(q.id)} style={{ background: "none", border: "none", color: C.textFaint, cursor: "pointer", display: "grid", placeItems: "center", padding: 8 }} title="Xoá câu hỏi" aria-label={`Xoá câu ${qi + 1}`}>
+                    <Trash2 size={18} />
                   </button>
                 )}
               </div>
+              {qi > 0 && !pathQuestions.some((o) => o.id !== q.id && o.answers.some((a) => a.target.type === "question" && a.target.id === q.id)) && (
+                <div style={{ marginBottom: 8, fontFamily: bodyFont, fontSize: 13, lineHeight: 1.4, color: C.gold }}>Chưa có lựa chọn nào dẫn tới câu này. Mở "Sau đó" ở một câu khác và chọn "Câu {qi + 1}".</div>
+              )}
               <input style={input} placeholder={`Nội dung câu hỏi ${qi + 1}`} value={q.text} onChange={(e) => updateQuestion(q.id, { text: e.target.value })} />
               {/* Ảnh cảnh (Visual Scene) — thủ công, tuỳ chọn. Có thể đặt nút lựa chọn
                   ngay trên ảnh bằng cách chạm (Choice Areas / Hotspot). */}
@@ -13546,30 +13622,31 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
                   </div>
                 </div>
               ) : (
-                <button onClick={() => mockUploadScene(q.id)} style={{ marginTop: 8, display: "flex", alignItems: "center", gap: 6, padding: "7px 11px", borderRadius: 9, border: `1px dashed ${C.border}`, background: "transparent", color: C.textMuted, fontFamily: bodyFont, fontSize: 12, cursor: "pointer" }}>
-                  <ImagePlus size={14} /> Thêm ảnh cảnh (tuỳ chọn)
+                <button onClick={() => mockUploadScene(q.id)} style={{ marginTop: 8, width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, padding: "12px", borderRadius: 14, border: `1.5px dashed ${C.border}`, background: "transparent", color: C.textMuted, fontFamily: bodyFont, fontSize: 14, cursor: "pointer" }}>
+                  <ImagePlus size={18} color={C.teal} /> Thêm ảnh cho câu hỏi
                 </button>
               )}
-              <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 8 }}>
+              <div style={{ marginTop: 12, display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10 }}>
                 {q.answers.map((a, ai) => (
-                  <div key={a.id}>
-                    <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                      <button onClick={() => setPathEmojiPickerFor(pathEmojiPickerFor === `a:${q.id}:${a.id}` ? null : `a:${q.id}:${a.id}`)} style={{ padding: 0, border: "none", background: "none", cursor: "pointer", flexShrink: 0 }}>
-                        {a.emoji || a.image ? <Illustration emoji={a.emoji} image={a.image} size={38} radius={9} /> : <div style={{ width: 38, height: 38, borderRadius: 9, border: `1.5px dashed ${C.border}`, display: "grid", placeItems: "center", color: C.textFaint }}><ImagePlus size={16} /></div>}
+                  <div key={a.id} style={{ position: "relative", border: `2px solid ${accents[ai % 4]}`, borderRadius: 18, padding: 8, display: "flex", flexDirection: "column", gap: 8 }}>
+                    <button onClick={() => setPathEmojiPickerFor(pathEmojiPickerFor === `a:${q.id}:${a.id}` ? null : `a:${q.id}:${a.id}`)} aria-label={`Ảnh cho lựa chọn ${ai + 1}`} style={{ width: "100%", height: 84, padding: 0, border: "none", borderRadius: 12, overflow: "hidden", background: C.surfaceRaised, color: C.textMuted, cursor: "pointer", display: "grid", placeItems: "center", fontFamily: bodyFont, fontSize: 13 }}>
+                      {a.image ? <Pic src={a.image} alt="" style={{ width: "100%", height: 84, objectFit: "cover", display: "block" }} />
+                        : a.emoji ? <span style={{ fontSize: 40, lineHeight: 1 }}>{a.emoji}</span>
+                        : <span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}><ImagePlus size={20} color={accents[ai % 4]} />Ảnh / emoji</span>}
+                    </button>
+                    {q.answers.length > 2 && (
+                      <button onClick={() => removeAnswer(q.id, a.id)} style={{ position: "absolute", top: 12, right: 12, width: 28, height: 28, borderRadius: 99, display: "grid", placeItems: "center", background: "rgba(0,0,0,.6)", border: "none", color: "#fff", cursor: "pointer", padding: 0 }} title="Xoá lựa chọn" aria-label={`Xoá lựa chọn ${ai + 1}`}>
+                        <X size={15} />
                       </button>
-                      <input style={{ ...input, flex: 1 }} placeholder={`Lựa chọn ${ai + 1}`} value={a.label} onChange={(e) => updateAnswer(q.id, a.id, { label: e.target.value })} />
-                      {q.answers.length > 2 && (
-                        <button onClick={() => removeAnswer(q.id, a.id)} style={{ background: "none", border: "none", color: C.textFaint, cursor: "pointer", padding: 4 }} title="Xoá lựa chọn">
-                          <X size={15} />
-                        </button>
-                      )}
-                    </div>
-                    <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 6, marginLeft: 46 }}>
-                      <span style={{ fontFamily: bodyFont, fontSize: 12, color: C.textFaint, flexShrink: 0 }}>Sau đó →</span>
+                    )}
+                    <input style={{ ...input, marginTop: 0, padding: "10px 10px", minWidth: 0 }} placeholder={`Lựa chọn ${ai + 1}`} value={a.label} onChange={(e) => updateAnswer(q.id, a.id, { label: e.target.value })} />
+                    <label style={{ position: "relative", display: "block" }}>
+                      <span style={{ display: "block", marginBottom: 4, fontFamily: bodyFont, fontSize: 13, fontWeight: 600, color: C.textMuted }}>Sau đó</span>
+                      <ChevronDown size={16} color="#1A1305" style={{ position: "absolute", right: 10, bottom: 12, pointerEvents: "none" }} />
                       <select
                         value={`${a.target.type}:${a.target.id}`}
                         onChange={(e) => setAnswerTarget(q.id, a.id, e.target.value)}
-                        style={{ flex: 1, padding: "7px 9px", borderRadius: 9, border: `1px solid ${C.border}`, background: C.surfaceRaised, color: C.text, fontFamily: bodyFont, fontSize: 14, cursor: "pointer" }}
+                        style={{ width: "100%", height: 40, padding: "0 28px 0 12px", borderRadius: 999, border: "none", background: C.goldFill, color: "#1A1305", fontFamily: bodyFont, fontWeight: 700, cursor: "pointer", appearance: "none", WebkitAppearance: "none", textOverflow: "ellipsis" }}
                       >
                         <optgroup label="🏁 Kết thúc tại kết quả">
                           {pathEndings.map((e, ei) => (
@@ -13584,7 +13661,7 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
                           <option value="__newq__">➕ Tạo câu hỏi mới…</option>
                         </optgroup>
                       </select>
-                    </div>
+                    </label>
                     {pathEmojiPickerFor === `a:${q.id}:${a.id}` && (
                       <MediaPickerSheet
                         title={`Đính kèm · ${a.label.trim() || "Lựa chọn"}`}
@@ -13600,37 +13677,39 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
               </div>
               {q.answers.length < 4 && (
                 <button onClick={() => addAnswer(q.id)} style={{ marginTop: 10, background: "none", border: "none", color: C.teal, fontFamily: bodyFont, fontSize: 14, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 4 }}>
-                  <PlusCircle size={14} /> Thêm lựa chọn
+                  <PlusCircle size={16} /> Thêm lựa chọn
                 </button>
               )}
             </div>
           ))}
+          <button onClick={() => setPathQuestions((prev) => [...prev, { id: nextPathId("q"), text: "", answers: [0, 1].map((k) => ({ id: nextPathId("a"), label: "", emoji: null, image: null, target: { type: "ending", id: (pathEndings[k] || pathEndings[0])?.id } })) }])}
+            style={{ width: "100%", padding: 14, borderRadius: 999, background: "transparent", border: `1.5px solid ${C.teal}`, color: C.teal, fontFamily: bodyFont, fontWeight: 700, fontSize: 15, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
+            <PlusCircle size={18} /> Thêm câu hỏi
+          </button>
         </div>
 
+        <div style={{ display: pathStep === 3 ? "block" : "none" }}>
         <div style={field}>
-          <span style={label}>Các kết quả · {validEndings.length} kết quả</span>
+          <span style={{ ...label, display: "flex", alignItems: "center", gap: 8, fontSize: 16, color: C.text }}><Flag size={18} color={C.gold} /> Các kết thúc ({pathEndings.length})</span>
           <div style={{ fontFamily: bodyFont, fontSize: 12, color: validEndings.length >= 2 && validEndings.length <= 5 ? C.textFaint : C.gold, marginBottom: 10, lineHeight: 1.4 }}>
             {validEndings.length > 5
-              ? "Trên 5 kết quả: bình luận & cộng đồng sẽ chuyển sang dạng chung cho cả Path."
-              : "Khuyến nghị 2–5 kết quả. Nhiều lựa chọn có thể dẫn về cùng một kết quả."}
+              ? "Trên 5 kết thúc: bình luận sẽ gộp chung cho cả Path."
+              : "Nên có 2–5 kết thúc. Nhiều lựa chọn có thể dẫn về cùng một kết thúc."}
           </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10 }}>
             {pathEndings.map((e, ei) => (
-              <div key={e.id}>
-                <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                  <button onClick={() => setPathEmojiPickerFor(pathEmojiPickerFor === `e:${e.id}` ? null : `e:${e.id}`)} style={{ padding: 0, border: "none", background: "none", cursor: "pointer", flexShrink: 0 }}>
-                    {e.emoji || e.image ? <Illustration emoji={e.emoji} image={e.image} size={44} radius={10} /> : <div style={{ width: 44, height: 44, borderRadius: 10, border: `1.5px dashed ${C.border}`, display: "grid", placeItems: "center", color: C.textFaint }}><ImagePlus size={18} /></div>}
+              <div key={e.id} style={{ position: "relative", background: C.surface, border: `1px solid ${C.border}`, borderRadius: 18, padding: 8 }}>
+                <button onClick={() => setPathEmojiPickerFor(pathEmojiPickerFor === `e:${e.id}` ? null : `e:${e.id}`)} aria-label={`Ảnh cho kết thúc ${ei + 1}`} style={{ width: "100%", height: 96, padding: 0, border: "none", borderRadius: 12, overflow: "hidden", background: C.surfaceRaised, color: C.textMuted, cursor: "pointer", display: "grid", placeItems: "center", fontFamily: bodyFont, fontSize: 13 }}>
+                  {e.image ? <Pic src={e.image} alt="" style={{ width: "100%", height: 96, objectFit: "cover", display: "block" }} />
+                    : e.emoji ? <span style={{ fontSize: 44, lineHeight: 1 }}>{e.emoji}</span>
+                    : <span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}><ImagePlus size={20} color={C.gold} />Ảnh / emoji</span>}
+                </button>
+                {pathEndings.length > 2 && (
+                  <button onClick={() => removeEnding(e.id)} style={{ position: "absolute", top: 12, right: 12, width: 28, height: 28, borderRadius: 99, display: "grid", placeItems: "center", background: "rgba(0,0,0,.6)", border: "none", color: "#fff", cursor: "pointer", padding: 0 }} title="Xoá kết quả" aria-label={`Xoá kết thúc ${ei + 1}`}>
+                    <X size={15} />
                   </button>
-                  <input style={{ ...input, flex: 1 }} placeholder={`Kết quả ${ei + 1} (VD: Nhà quản lý)`} value={e.name} onChange={(ev) => updateEnding(e.id, { name: ev.target.value })} />
-                  <button onClick={() => setPathEmojiPickerFor(`e:${e.id}`)} title="Đính kèm emoji / ảnh / video / GIF" style={{ padding: 10, borderRadius: 10, border: `1px solid ${C.border}`, background: C.surface, color: e.image || e.emoji ? C.gold : C.textMuted, cursor: "pointer", display: "grid", placeItems: "center" }}>
-                    <Paperclip size={16} />
-                  </button>
-                  {pathEndings.length > 2 && (
-                    <button onClick={() => removeEnding(e.id)} style={{ background: "none", border: "none", color: C.textFaint, cursor: "pointer", padding: 4 }} title="Xoá kết quả">
-                      <X size={15} />
-                    </button>
-                  )}
-                </div>
+                )}
+                <input style={{ ...input, marginTop: 8, padding: "10px 10px", minWidth: 0 }} placeholder={`Kết quả ${ei + 1} (VD: Nhà quản lý)`} value={e.name} onChange={(ev) => updateEnding(e.id, { name: ev.target.value })} />
                 {pathEmojiPickerFor === `e:${e.id}` && (
                   <MediaPickerSheet
                     title={`Đính kèm · ${e.name.trim() || `Kết quả ${ei + 1}`}`}
@@ -13646,55 +13725,35 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
           </div>
           {pathEndings.length < 8 && (
             <button onClick={addEnding} style={{ marginTop: 10, background: "none", border: "none", color: C.teal, fontFamily: bodyFont, fontSize: 14, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 4 }}>
-              <PlusCircle size={14} /> Thêm kết quả
+              <PlusCircle size={16} /> Thêm kết thúc
             </button>
           )}
         </div>
 
-        {/* Sơ đồ nhánh — xem tổng quan luồng đi (tài liệu Builder: branch map). Dạng cây
-            văn bản gọn cho mobile, không cần kéo-thả. */}
-        <div style={field}>
-          <button onClick={() => setShowFlowMap((v) => !v)} style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "11px 12px", borderRadius: 12, background: C.surfaceRaised, border: `1px solid ${C.border}`, cursor: "pointer" }}>
-            <span style={{ display: "flex", alignItems: "center", gap: 8, fontFamily: bodyFont, fontSize: 14, fontWeight: 600, color: C.text }}>
-              <GitBranch size={15} color={C.text} /> Sơ đồ nhánh Path
-            </span>
-            <ChevronDown size={16} color={C.textFaint} style={{ transform: showFlowMap ? "rotate(180deg)" : "none", transition: "transform 0.15s" }} />
-          </button>
-          {showFlowMap && (
-            <div style={{ marginTop: 10, background: C.surface, border: `1px solid ${C.border}`, borderRadius: 12, padding: 14, display: "flex", flexDirection: "column", gap: 14 }}>
-              {pathQuestions.map((q, qi) => (
-                <div key={q.id}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 7, marginBottom: 7 }}>
-                    <span style={{ fontFamily: monoFont, fontWeight: 700, fontSize: 12, color: "#1A1305", background: C.gold, padding: "2px 7px", borderRadius: 6 }}>CÂU {qi + 1}</span>
-                    <span style={{ fontFamily: bodyFont, fontSize: 14, color: C.text, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{q.text.trim() || "(chưa có nội dung)"}</span>
-                  </div>
-                  <div style={{ display: "flex", flexDirection: "column", gap: 5, paddingLeft: 12, borderLeft: `2px solid ${C.border}`, marginLeft: 6 }}>
-                    {q.answers.filter((a) => a.label.trim() || a.target).map((a) => {
-                      const toQ = a.target.type === "question";
-                      const qIdx = toQ ? pathQuestions.findIndex((x) => x.id === a.target.id) : -1;
-                      const endName = !toQ ? endingName(a.target.id) : "";
-                      return (
-                        <div key={a.id} style={{ display: "flex", alignItems: "center", gap: 6, fontFamily: bodyFont, fontSize: 12 }}>
-                          <span style={{ color: C.textMuted }}>{a.label.trim() || "(lựa chọn)"}</span>
-                          <ChevronRight size={13} color={C.textFaint} />
-                          {toQ ? (
-                            <span style={{ color: C.teal, fontWeight: 600 }}>Câu {qIdx + 1}</span>
-                          ) : (
-                            <span style={{ color: C.gold, fontWeight: 600 }}>🏁 {endName || "(kết quả)"}</span>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
+        {/* Sơ đồ nhánh: mỗi câu → từng lựa chọn → câu tiếp hoặc kết thúc */}
+        <div style={{ ...field, background: C.surface, border: `1px solid ${C.border}`, borderRadius: 20, padding: 14 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, fontFamily: bodyFont, fontSize: 16, fontWeight: 700, color: C.text, marginBottom: 12 }}><GitBranch size={18} color={C.teal} /> Sơ đồ câu chuyện</div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+            {pathQuestions.map((q, qi) => (
+              <div key={q.id} style={{ display: "flex", alignItems: "center" }}>
+                <span title={q.text} style={{ width: 34, height: 34, flexShrink: 0, borderRadius: 10, display: "grid", placeItems: "center", background: C.teal, color: "#0A1C14", fontFamily: bodyFont, fontWeight: 700, fontSize: 15 }}>{qi + 1}</span>
+                <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 6, marginLeft: 10, paddingLeft: 10, borderLeft: `2px solid ${C.border}` }}>
+                  {q.answers.map((a, ai) => {
+                    const toQ = a.target.type === "question";
+                    const k = (toQ ? pathQuestions : pathEndings).findIndex((x) => x.id === a.target.id);
+                    const cell = { minWidth: 0, padding: "7px 10px", borderRadius: 999, fontFamily: bodyFont, fontSize: 13, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" };
+                    return (
+                      <div key={a.id} style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 16px minmax(0,1fr)", alignItems: "center", gap: 4 }}>
+                        <span style={{ ...cell, border: `1px solid ${accents[ai % 4]}`, color: a.label.trim() ? C.text : C.textFaint }}>{a.label.trim() || `Lựa chọn ${ai + 1}`}</span>
+                        <ChevronRight size={16} color={C.textMuted} />
+                        <span style={{ ...cell, background: toQ ? C.surfaceRaised : C.goldSoft, color: toQ ? C.teal : C.gold }}>{toQ ? `Câu ${k + 1}` : `🏁 ${endingName(a.target.id) || `Kết quả ${k + 1}`}`}</span>
+                      </div>
+                    );
+                  })}
                 </div>
-              ))}
-              <div style={{ borderTop: `1px solid ${C.border}`, paddingTop: 10, display: "flex", flexWrap: "wrap", gap: 6 }}>
-                {validEndings.map((e) => (
-                  <span key={e.id} style={{ display: "inline-flex", alignItems: "center", gap: 4, fontFamily: bodyFont, fontSize: 12, color: C.gold, background: C.goldSoft, padding: "3px 9px", borderRadius: 999 }}>{e.emoji} {e.name.trim()}</span>
-                ))}
               </div>
-            </div>
-          )}
+            ))}
+          </div>
         </div>
 
         <details style={field}>
@@ -13714,7 +13773,7 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
                 return (
                   <button key={m.id} onClick={() => setPathRevealMode(m.id)} style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", borderRadius: 12, background: active ? C.goldSoft : C.surfaceRaised, border: `1px solid ${active ? C.gold : C.border}`, cursor: "pointer", textAlign: "left" }}>
                     <div style={{ width: 18, height: 18, borderRadius: "50%", border: `2px solid ${active ? C.gold : C.border}`, display: "grid", placeItems: "center", flexShrink: 0 }}>
-                      {active && <div style={{ width: 9, height: 9, borderRadius: "50%", background: C.gold }} />}
+                      {active && <div style={{ width: 9, height: 9, borderRadius: "50%", background: C.goldFill }} />}
                     </div>
                     <div style={{ minWidth: 0 }}>
                       <div style={{ fontFamily: bodyFont, fontSize: 14, fontWeight: 600, color: C.text }}>{m.label}</div>
@@ -13733,7 +13792,7 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
               onClick={() => setHidePathEndingCount((v) => !v)}
               style={{ marginTop: 10, width: "100%", display: "flex", alignItems: "center", gap: 10, padding: "11px 12px", borderRadius: 12, background: hidePathEndingCount ? C.goldSoft : C.surfaceRaised, border: `1px solid ${hidePathEndingCount ? C.gold : C.border}`, cursor: "pointer", textAlign: "left" }}
             >
-              <div style={{ width: 34, height: 20, borderRadius: 999, background: hidePathEndingCount ? C.gold : C.border, position: "relative", flexShrink: 0, transition: "background 0.15s" }}>
+              <div style={{ width: 34, height: 20, borderRadius: 999, background: hidePathEndingCount ? C.goldFill : C.border, position: "relative", flexShrink: 0, transition: "background 0.15s" }}>
                 <div style={{ position: "absolute", top: 2, left: hidePathEndingCount ? 16 : 2, width: 16, height: 16, borderRadius: 999, background: "#fff", transition: "left 0.15s" }} />
               </div>
               <div style={{ minWidth: 0 }}>
@@ -13744,7 +13803,17 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
           )}
         </details>
 
-        <SubmitButton label={editing ? "Lưu thay đổi" : "Đăng"} issues={pathIssues} onSubmit={submitPath} />
+        </div>
+        <div style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
+          {pathStep > 1 && (
+            <button onClick={() => goPathStep(pathStep - 1)} style={{ flex: "0 0 38%", marginTop: 8, padding: 15, borderRadius: 999, background: "transparent", border: `1.5px solid ${C.teal}`, color: C.text, fontFamily: bodyFont, fontWeight: 700, fontSize: 16, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 4 }}><ChevronLeft size={18} /> Quay lại</button>
+          )}
+          <div style={{ flex: 1, minWidth: 0 }}>
+            {pathStep < 3
+              ? <button onClick={() => goPathStep(pathStep + 1)} style={{ ...primaryButton, width: "100%", marginTop: 8, padding: 15, borderRadius: 999, fontSize: 16, display: "flex", alignItems: "center", justifyContent: "center", gap: 4 }}>Tiếp theo <ChevronRight size={18} /></button>
+              : <SubmitButton label={editing ? "Lưu thay đổi" : "Đăng"} issues={pathIssues} onSubmit={submitPath} />}
+          </div>
+        </div>
         </>
         )}
 
@@ -14201,7 +14270,7 @@ function ChatShareCard({ msg, onOpenShare }) {
                   <VoteStat votes={o.votes || 0} total={total} style={{ fontSize: 12, color: C.textFaint, flexShrink: 0 }} />
                 </div>
                 <div style={{ height: 5, background: C.surfaceRaised, borderRadius: 3, overflow: "hidden" }}>
-                  <div style={{ width: `${pct}%`, height: "100%", background: i === 0 && total > 0 ? C.gold : C.teal, borderRadius: 3 }} />
+                  <div style={{ width: `${pct}%`, height: "100%", background: i === 0 && total > 0 ? C.goldFill : C.teal, borderRadius: 3 }} />
                 </div>
               </div>
             );
@@ -14286,7 +14355,7 @@ function ChatPollComposer({ onCreate, onCancel }) {
       ))}
       <div style={{ display: "flex", gap: 8 }}>
         {opts.length < 6 && <button onClick={() => setOpts((p) => [...p, ""])} style={{ flex: 1, padding: 9, borderRadius: 9, background: C.surfaceRaised, border: `1px solid ${C.border}`, color: C.teal, fontFamily: bodyFont, fontWeight: 600, fontSize: 14, cursor: "pointer" }}>+ Lựa chọn</button>}
-        <button disabled={!canMake} onClick={() => onCreate({ question: q.trim(), options: opts.filter((o) => o.trim()).map((o) => ({ label: o.trim() })) })} style={{ flex: 2, padding: 9, borderRadius: 9, background: canMake ? C.gold : C.surfaceRaised, border: "none", color: canMake ? "#231a05" : C.textFaint, fontFamily: bodyFont, fontWeight: 700, fontSize: 14, cursor: canMake ? "pointer" : "default" }}>Gửi bình chọn</button>
+        <button disabled={!canMake} onClick={() => onCreate({ question: q.trim(), options: opts.filter((o) => o.trim()).map((o) => ({ label: o.trim() })) })} style={{ flex: 2, padding: 9, borderRadius: 9, background: canMake ? C.goldFill : C.surfaceRaised, border: "none", color: canMake ? "#231a05" : C.textFaint, fontFamily: bodyFont, fontWeight: 700, fontSize: 14, cursor: canMake ? "pointer" : "default" }}>Gửi bình chọn</button>
       </div>
     </div>
   );
@@ -14401,7 +14470,7 @@ function ChatDetailView({ conversation, currentUserId, onOpenShare, onAfterSend,
   };
   const handle = author.handle ? (String(author.handle).startsWith("@") ? author.handle : "@" + author.handle) : "";
   const canOpenProfile = !!(onOpenAuthor && author.id && !conversation.isGroup);
-  const bubble = (msg, isMe, r) => ({ padding: "9px 14px", borderRadius: r, background: isMe ? C.gold : C.surfaceRaised, color: isMe ? "#1A1305" : C.text, fontFamily: bodyFont, fontSize: 16, lineHeight: 1.4, wordBreak: "break-word", whiteSpace: "pre-wrap" });
+  const bubble = (msg, isMe, r) => ({ padding: "9px 14px", borderRadius: r, background: isMe ? C.goldFill : C.surfaceRaised, color: isMe ? "#1A1305" : C.text, fontFamily: bodyFont, fontSize: 16, lineHeight: 1.4, wordBreak: "break-word", whiteSpace: "pre-wrap" });
   const lastMine = [...messages].reverse().find((m) => m.senderId === currentUserId);
 
   return (
@@ -14488,7 +14557,7 @@ function ChatDetailView({ conversation, currentUserId, onOpenShare, onAfterSend,
               <button onClick={() => { setEmojiOpen((v) => !v); inputRef.current?.blur(); }} title="Emoji" aria-label="Emoji" style={{ width: 32, height: 32, borderRadius: 99, display: "grid", placeItems: "center", background: "none", border: "none", color: emojiOpen ? C.gold : C.textMuted, cursor: "pointer", flexShrink: 0 }}><Smile size={21} /></button>
             </div>
             {text.trim() && (
-              <button onClick={handleSend} aria-label="Gửi" style={{ width: 38, height: 38, borderRadius: 999, background: C.gold, border: "none", display: "grid", placeItems: "center", cursor: "pointer", flexShrink: 0, animation: "popIn .15s ease" }}>
+              <button onClick={handleSend} aria-label="Gửi" style={{ width: 38, height: 38, borderRadius: 999, background: C.goldFill, border: "none", display: "grid", placeItems: "center", cursor: "pointer", flexShrink: 0, animation: "popIn .15s ease" }}>
                 <Send size={17} color="#1A1305" />
               </button>
             )}
@@ -14533,7 +14602,7 @@ function BottomNav({ active, setView, chatUnread = 0 }) {
         display: "flex",
         borderTop: `1px solid ${C.border}`,
         background: C.bg,
-        padding: "8px 4px",
+        padding: "6px 4px",
         position: "sticky",
         bottom: 0,
         // z-index cao hơn nội dung có z-index trong thẻ (lá cờ VS z5, khung lửa) để nav
@@ -14559,15 +14628,16 @@ function BottomNav({ active, setView, chatUnread = 0 }) {
               gap: 3,
               background: "none",
               border: "none",
-              color: isActive ? C.gold : C.textFaint,
-              padding: "6px 0",
+              color: isActive ? C.gold : C.textMuted,
+              padding: "6px 0 7px",
+              position: "relative",
               cursor: "pointer",
               fontFamily: bodyFont,
             }}
           >
             <div style={{ position: "relative" }}>
               {/* Tạo mới đang chọn: đĩa vàng + dấu cộng màu nền (trước tô cùng màu → mất dấu cộng) */}
-              <Icon size={isActive && it.id === "create" ? 22 : 20} fill={isActive && it.id === "create" ? C.gold : "none"} color={isActive && it.id === "create" ? C.bg : undefined} />
+              <Icon size={24} fill={isActive ? C.gold : "none"} color={isActive && it.id === "create" ? C.bg : undefined} />
               {it.badge > 0 && (
                 <div style={{
                   position: "absolute", top: -4, right: -6,
@@ -14581,7 +14651,8 @@ function BottomNav({ active, setView, chatUnread = 0 }) {
                 </div>
               )}
             </div>
-            <span style={{ fontSize: 10, fontWeight: 600 }}>{it.label}</span>
+            <span style={{ fontSize: 12, fontWeight: 600 }}>{it.label}</span>
+            {isActive && <span aria-hidden style={{ position: "absolute", left: "22%", right: "22%", bottom: 0, height: 3, borderRadius: 3, background: C.goldFill }} />}
           </button>
         );
       })}
@@ -14755,7 +14826,7 @@ function TournamentView({ tournamentId, onBack, onOpenRankie, currentUserId, sho
                           <textarea value={descDraft} onChange={(e) => setDescDraft(e.target.value)} placeholder="Mô tả đấu thủ…" rows={2} style={{ width: "100%", background: C.surfaceRaised, border: `1px solid ${C.border}`, borderRadius: 8, padding: "8px 10px", color: C.text, fontFamily: bodyFont, fontSize: 14, outline: "none", resize: "vertical", textAlign: "left" }} />
                           <div style={{ display: "flex", gap: 8, marginTop: 6, justifyContent: left ? "flex-start" : "flex-end" }}>
                             <button onClick={() => setEditDescName(null)} style={{ padding: "6px 12px", borderRadius: 8, background: "transparent", border: `1px solid ${C.border}`, color: C.textMuted, fontFamily: bodyFont, fontSize: 12, fontWeight: 700, cursor: "pointer" }}>Huỷ</button>
-                            <button onClick={() => saveContestantDesc(c.name, descDraft)} style={{ padding: "6px 14px", borderRadius: 8, background: C.gold, border: "none", color: "#231a05", fontFamily: bodyFont, fontSize: 12, fontWeight: 700, cursor: "pointer" }}>Lưu</button>
+                            <button onClick={() => saveContestantDesc(c.name, descDraft)} style={{ padding: "6px 14px", borderRadius: 8, background: C.goldFill, border: "none", color: "#231a05", fontFamily: bodyFont, fontSize: 12, fontWeight: 700, cursor: "pointer" }}>Lưu</button>
                           </div>
                         </div>
                       ) : c.desc ? (
@@ -15031,7 +15102,7 @@ function MatchSheet({ match: m, roundName, isOwner, isPrediction, onClose, onCus
                 <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
                   <button onClick={isOwner ? () => uploadFor(setImg, ref) : undefined} title={isOwner ? "Đổi ảnh" : undefined} style={{ border: "none", background: "none", cursor: isOwner ? "pointer" : "default", padding: 0, position: "relative" }}>
                     {flagAv(ref, img, 74)}
-                    {isOwner && <span style={{ position: "absolute", right: -2, bottom: 4, width: 22, height: 22, borderRadius: 99, background: C.gold, display: "grid", placeItems: "center", border: `2px solid ${C.surface}` }}><ImagePlus size={12} color="#231a05" /></span>}
+                    {isOwner && <span style={{ position: "absolute", right: -2, bottom: 4, width: 22, height: 22, borderRadius: 99, background: C.goldFill, display: "grid", placeItems: "center", border: `2px solid ${C.surface}` }}><ImagePlus size={12} color="#231a05" /></span>}
                   </button>
                   {isOwner ? (
                     <input value={name} onChange={(e) => setName(e.target.value)} placeholder={`Đấu thủ ${side.toUpperCase()}`} style={{ ...inp, textAlign: "center", fontWeight: 700 }} />
@@ -15050,7 +15121,7 @@ function MatchSheet({ match: m, roundName, isOwner, isPrediction, onClose, onCus
             </div>
           )}
           {isOwner && dirty && (
-            <button onClick={saveCustom} disabled={saving} style={{ width: "100%", padding: "10px", borderRadius: 10, background: C.gold, border: "none", color: "#231a05", fontFamily: bodyFont, fontWeight: 700, fontSize: 14, cursor: "pointer", marginBottom: 16, opacity: saving ? 0.6 : 1 }}>{saving ? "Đang lưu…" : "Lưu thay đổi"}</button>
+            <button onClick={saveCustom} disabled={saving} style={{ width: "100%", padding: "10px", borderRadius: 10, background: C.goldFill, border: "none", color: "#231a05", fontFamily: bodyFont, fontWeight: 700, fontSize: 14, cursor: "pointer", marginBottom: 16, opacity: saving ? 0.6 : 1 }}>{saving ? "Đang lưu…" : "Lưu thay đổi"}</button>
           )}
 
           {/* Bước ĐỆM: đặt thời lượng + lên sóng / hẹn giờ (chỉ khi chưa lên sóng) */}
@@ -15450,7 +15521,7 @@ function CreateTournamentView({ initialContestants = [], initialDraft = null, on
             <div style={{ ...field, background: C.surface, border: `1px solid ${C.border}`, borderRadius: 12, padding: 14 }}>
               <button onClick={() => setAllowGuestPresent((v) => !v)} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, width: "100%", padding: "10px 12px", borderRadius: 10, background: C.surfaceRaised, border: `1px solid ${allowGuestPresent ? C.gold : C.border}`, cursor: "pointer", fontFamily: bodyFont }}>
                 <span style={{ display: "flex", alignItems: "center", gap: 8, color: C.text, fontSize: 14, fontWeight: 600 }}><Monitor size={15} color={allowGuestPresent ? C.gold : C.textMuted} /> Cho phép người khác trình chiếu</span>
-                <span style={{ width: 40, height: 22, borderRadius: 999, background: allowGuestPresent ? C.gold : C.border, position: "relative", flexShrink: 0, transition: "background .2s" }}><span style={{ position: "absolute", top: 2, left: allowGuestPresent ? 20 : 2, width: 18, height: 18, borderRadius: 999, background: "#fff", transition: "left .2s" }} /></span>
+                <span style={{ width: 40, height: 22, borderRadius: 999, background: allowGuestPresent ? C.goldFill : C.border, position: "relative", flexShrink: 0, transition: "background .2s" }}><span style={{ position: "absolute", top: 2, left: allowGuestPresent ? 20 : 2, width: 18, height: 18, borderRadius: 999, background: "#fff", transition: "left .2s" }} /></span>
               </button>
             </div>
           )}
@@ -15471,7 +15542,7 @@ function CreateTournamentView({ initialContestants = [], initialDraft = null, on
                   >
                     {c.image ? <Pic src={c.image} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} /> : <span style={{ fontSize: c.emoji ? 30 : 24, fontFamily: bodyFont, fontWeight: 700, color: C.text }}>{c.emoji || initialOf(c.name)}</span>}
                     {!c.refType && (
-                      <span style={{ position: "absolute", right: 4, bottom: 4, width: 20, height: 20, borderRadius: 99, background: C.gold, display: "grid", placeItems: "center", border: `2px solid ${C.surface}` }}><ImagePlus size={11} color="#231a05" /></span>
+                      <span style={{ position: "absolute", right: 4, bottom: 4, width: 20, height: 20, borderRadius: 99, background: C.goldFill, display: "grid", placeItems: "center", border: `2px solid ${C.surface}` }}><ImagePlus size={11} color="#231a05" /></span>
                     )}
                   </button>
                   <button onClick={() => { setContestants((p) => p.filter((_, idx) => idx !== i)); if (picking) setEmojiPickerFor(null); }} aria-label="Bỏ đấu thủ" title="Bỏ" style={{ position: "absolute", top: -6, right: -6, width: 22, height: 22, borderRadius: 99, background: C.surface, border: `1px solid ${C.border}`, color: C.textMuted, cursor: "pointer", display: "grid", placeItems: "center", padding: 0 }}><X size={12} /></button>
@@ -15669,11 +15740,11 @@ function ProfileGridTile({ item, onOpen, onLongPress }) {
   if (cover) {
     art = (<>
       <Pic src={cover} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
-      <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to top, rgba(0,0,0,.78), rgba(0,0,0,0) 58%)" }} />
+      <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to top, rgba(6,20,14,.9), rgba(6,20,14,.55) 45%, rgba(6,20,14,0) 80%)" }} />
     </>);
   } else if (opts.length === 2) {
     art = (
-      <div style={{ position: "absolute", inset: "18px 0 30px", display: "flex", alignItems: "center", justifyContent: "center", gap: 4 }}>
+      <div style={{ position: "absolute", inset: "34px 0 58px", display: "flex", alignItems: "center", justifyContent: "center", gap: 4 }}>
         {pic(opts[0], 34)}<span style={{ fontFamily: logoFont, fontWeight: 700, fontSize: 10, color: C.gold }}>VS</span>{pic(opts[1], 34)}
       </div>
     );
@@ -15681,7 +15752,7 @@ function ProfileGridTile({ item, onOpen, onLongPress }) {
     const top = [...opts].sort((a, b) => (b.votes || 0) - (a.votes || 0)).slice(0, 3);
     const max = Math.max(1, ...top.map((o) => o.votes || 0));
     art = (
-      <div style={{ position: "absolute", top: 30, left: 7, right: 7, display: "flex", flexDirection: "column", gap: 5 }}>
+      <div style={{ position: "absolute", top: 44, left: 9, right: 9, display: "flex", flexDirection: "column", gap: 5 }}>
         {top.map((o, i) => (
           <div key={i} style={{ display: "flex", alignItems: "center", gap: 4 }}>
             {(o.image || o.emoji) && pic(o, 13)}
@@ -15693,38 +15764,46 @@ function ProfileGridTile({ item, onOpen, onLongPress }) {
       </div>
     );
   } else if (!isShare && item.media?.emoji) {
-    art = <div style={{ position: "absolute", inset: "14px 0 28px", display: "grid", placeItems: "center", fontSize: 34 }}>{item.media.emoji}</div>;
+    art = <div style={{ position: "absolute", inset: "34px 0 58px", display: "grid", placeItems: "center", fontSize: 34 }}>{item.media.emoji}</div>;
   } else if (!isShare && item.type === "path") {
     const ends = item.endingsPreview?.length ? item.endingsPreview : Object.entries(item.results || {}).slice(0, 3).map(([name, r]) => ({ name, emoji: r.emoji, imageUrl: r.image }));
     art = ends.length ? (
-      <div style={{ position: "absolute", inset: "18px 0 30px", display: "flex", alignItems: "center", justifyContent: "center", gap: 3 }}>
+      <div style={{ position: "absolute", inset: "34px 0 58px", display: "flex", alignItems: "center", justifyContent: "center", gap: 3 }}>
         {ends.map((e, i) => <div key={i}>{pic({ ...e, color: C.surfaceRaised }, 24)}</div>)}
       </div>
     ) : null;
   } else if (!isShare && item.type === "tournament") {
     // Giải đấu: có vô địch → 👑 + ảnh/emoji vô địch; chưa có → cúp vàng rõ nét (trước: cúp xám mờ)
     art = item.championRef ? (
-      <div style={{ position: "absolute", inset: "12px 0 28px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2 }}>
-        <span style={{ fontSize: 16, lineHeight: 1 }}>👑</span>{pic({ ...item.championRef, color: hexColor(item.championRef.color, "#D4A94A") }, 44)}
+      <div style={{ position: "absolute", inset: "34px 0 58px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2 }}>
+        <span style={{ fontSize: 16, lineHeight: 1 }}>👑</span>{pic({ ...item.championRef, color: hexColor(item.championRef.color, "#F2BC48") }, 44)}
       </div>
-    ) : <div style={{ position: "absolute", inset: "14px 0 28px", display: "grid", placeItems: "center" }}><Trophy size={34} color={C.gold} /></div>;
+    ) : <div style={{ position: "absolute", inset: "34px 0 58px", display: "grid", placeItems: "center" }}><Trophy size={34} color={C.gold} /></div>;
   }
-  if (!art) art = <div style={{ position: "absolute", inset: "14px 0 28px", display: "grid", placeItems: "center", opacity: 0.35 }}><TypeIcon size={30} color={meta.color} /></div>;
+  if (!art) art = <div style={{ position: "absolute", inset: "34px 0 58px", display: "grid", placeItems: "center", opacity: 0.35 }}><TypeIcon size={30} color={meta.color} /></div>;
 
   const bg = cover ? C.surface
     : !isShare && item.media?.color && !opts.length ? `linear-gradient(160deg, ${item.media.color}, var(--surface))`
     : `linear-gradient(160deg, color-mix(in srgb, var(--text) 9%, var(--surface)), var(--surface))`;
   return (
-    <button {...(onLongPress ? lp : {})} onClick={onOpen} title={title} style={{ position: "relative", aspectRatio: "1 / 1", overflow: "hidden", border: "none", padding: 0, cursor: "pointer", background: bg, textAlign: "left", opacity: item.hidden ? 0.55 : 1, WebkitTouchCallout: "none", userSelect: "none" }}>
+    <button {...(onLongPress ? lp : {})} onClick={onOpen} title={title} style={{ position: "relative", aspectRatio: "3 / 4", overflow: "hidden", borderRadius: 16, border: `1px solid ${C.border}`, padding: 0, cursor: "pointer", background: bg, textAlign: "left", opacity: item.hidden ? 0.55 : 1, WebkitTouchCallout: "none", userSelect: "none" }}>
       {art}
       {!cover && <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "46%", background: "linear-gradient(to top, rgba(0,0,0,.62), rgba(0,0,0,0))", pointerEvents: "none" }} />}
-      <span title={meta.label} style={{ position: "absolute", top: 5, left: 5, width: 20, height: 20, borderRadius: 6, background: "color-mix(in srgb, var(--surface) 88%, transparent)", display: "grid", placeItems: "center" }}><TypeIcon size={12} color={C.text} /></span>
-      <span style={{ position: "absolute", top: 6, right: 6, display: "flex", alignItems: "center", gap: 4 }}>
+      <span style={{ position: "absolute", top: 7, left: 7, display: "inline-flex", alignItems: "center", gap: 4, padding: "4px 8px", borderRadius: 99, background: "rgba(8,26,18,.82)", color: "#F6F3EA", fontFamily: bodyFont, fontWeight: 700, fontSize: 11 }}><TypeIcon size={12} color="#F2BC48" /> {meta.label}</span>
+      <span style={{ position: "absolute", top: 12, right: 8, display: "flex", alignItems: "center", gap: 4 }}>
         {item.hidden && <EyeOff size={12} color="#fff" />}
         {item.pinned && <Pin size={12} color={C.gold} fill={C.gold} />}
         {live && <span style={{ width: 7, height: 7, borderRadius: 99, background: C.teal, boxShadow: `0 0 0 2px rgba(0,0,0,.4)` }} title="LIVE" />}
       </span>
-      <div style={{ position: "absolute", left: 6, right: 6, bottom: 5, fontFamily: bodyFont, fontWeight: 700, fontSize: 12, lineHeight: 1.25, color: "#F5F1E6", textShadow: "0 1px 3px rgba(0,0,0,.7)", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{title}</div>
+      <div style={{ position: "absolute", left: 9, right: 8, bottom: 8, fontFamily: bodyFont, color: "#F6F3EA", textShadow: "0 1px 3px rgba(0,0,0,.7)" }}>
+        <div style={{ fontWeight: 700, fontSize: 13, lineHeight: 1.25, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{title}</div>
+        {!isShare && (
+          <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 5, fontSize: 12, fontWeight: 600 }}>
+            <span title="Lượt tham gia" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><Users size={13} /> {fmtCompact(item.participants || item.totalVotes || 0)}</span>
+            <span title="Bình luận" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><MessageCircle size={13} /> {fmtCompact(Math.max(Array.isArray(item.comments) ? item.comments.length : item.comments || 0, item.commentCount || 0))}</span>
+          </div>
+        )}
+      </div>
     </button>
   );
 }
@@ -15748,7 +15827,7 @@ class ScreenBoundary extends React.Component {
         <div style={{ fontSize: 14, color: C.textMuted, marginTop: 6, lineHeight: 1.5 }}>Có thể bài đã bị xoá hoặc chưa tải xong. Thử lại sau nhé.</div>
         <div style={{ display: "flex", gap: 10, justifyContent: "center", marginTop: 18 }}>
           <button onClick={() => { this.setState({ err: null }); this.props.onBack?.(); }} style={{ padding: "10px 18px", borderRadius: 10, background: C.surfaceRaised, border: `1px solid ${C.border}`, color: C.text, fontFamily: bodyFont, fontWeight: 700, cursor: "pointer" }}>Quay lại</button>
-          <button onClick={() => this.setState({ err: null })} style={{ padding: "10px 18px", borderRadius: 10, background: C.gold, border: "none", color: "#231a05", fontFamily: bodyFont, fontWeight: 700, cursor: "pointer" }}>Thử lại</button>
+          <button onClick={() => this.setState({ err: null })} style={{ padding: "10px 18px", borderRadius: 10, background: C.goldFill, border: "none", color: "#231a05", fontFamily: bodyFont, fontWeight: 700, cursor: "pointer" }}>Thử lại</button>
         </div>
       </div>
     );
@@ -16126,18 +16205,12 @@ function ProfileView({
       />
     ) : null;
 
-  // ---- Thiết kế hồ sơ kiểu Instagram (2026-10): đầu trang gọn, chỉ số = SỐ + ICON (không chữ),
+  // ---- Hồ sơ: ảnh + tên, thẻ ba chỉ số, hàng nút có chữ, tab, lọc theo loại, lưới bài;
   // radar chuyển vào bảng Thống kê, Series/Giải thành hàng vòng tròn nổi bật, bài viết dạng LƯỚI.
-  const statBtn = (n, label, title) => (
-    <button onClick={() => setShowStatsDetail(true)} title={title} aria-label={title}
-      style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2, background: "none", border: "none", padding: "4px 2px", cursor: "pointer", color: C.text, fontFamily: bodyFont, fontWeight: 700, fontSize: 18, fontVariantNumeric: "tabular-nums" }}>
-      {fmtCompact(n || 0)}<span style={{ fontWeight: 400, fontSize: 12, color: C.textMuted }}>{label}</span>
-    </button>
-  );
-  const iconPill = (IconEl, label, onClick, active) => (
-    <button onClick={onClick} aria-label={label} title={label}
-      style={{ width: 34, height: 34, borderRadius: 99, display: "grid", placeItems: "center", flexShrink: 0, background: active ? C.goldSoft : C.surfaceRaised, border: `1px solid ${active ? C.gold : C.border}`, color: active ? C.gold : C.textMuted, cursor: "pointer" }}>
-      <IconEl size={15} />
+  const statBtn = (Ic, color, n, label, title) => (
+    <button key={label} onClick={() => setShowStatsDetail(true)} title={title} aria-label={title}
+      style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 3, background: "none", border: "none", borderLeft: label === "Bài viết" ? "none" : `1px solid ${C.border}`, padding: "4px 2px", cursor: "pointer", color: C.text, fontFamily: bodyFont, fontWeight: 800, fontSize: 20, lineHeight: 1.15 }}>
+      <Ic size={20} color={color} />{fmtCompact(n || 0)}<span style={{ fontWeight: 400, fontSize: 13, color: C.textMuted }}>{label}</span>
     </button>
   );
   const shareProfile = () => {
@@ -16170,45 +16243,40 @@ function ProfileView({
           (someone else's wall always has one; "my profile" gets one too once
           the root app wires a back target for its bottom-nav tab). */}
       {onBack && (
-        <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "14px 16px", borderBottom: `1px solid ${C.border}`, position: "sticky", top: 0, background: C.bg, zIndex: 10 }}>
-          <button aria-label="Quay lại" onClick={onBack} style={{ ...iconButton, color: C.text, flexShrink: 0 }}>
-            <ChevronLeft size={20} />
+        <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 14px", position: "sticky", top: 0, background: C.bg, zIndex: 10 }}>
+          <button aria-label="Quay lại" onClick={onBack} style={roundIconBtn}>
+            <ChevronLeft size={22} />
           </button>
         </div>
       )}
 
       <div style={{ padding: "14px 16px 0" }}>
-        {/* Hàng 1: ảnh đại diện + 3 chỉ số (bài · người RankUp · lượt xem) — chạm để xem Thống kê */}
-        <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-          <div
+        {canManage && (
+          <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: -30 }}>
+            <button onClick={() => setShowSearch((v) => !v)} aria-label="Tìm trong hồ sơ" title="Tìm trong hồ sơ" style={{ ...roundIconBtn, color: showSearch ? C.gold : C.text, position: "relative", zIndex: 1 }}><Search size={20} /></button>
+          </div>
+        )}
+        <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
+          <button
             onClick={() => (isMe ? setAvatarMenu(true) : setAvatarView(true))}
-            title={isMe ? "Ảnh đại diện" : "Xem ảnh đại diện"}
-            style={{ width: 82, height: 82, borderRadius: 99, background: author.avatarColor || C.surfaceRaised, boxShadow: `0 0 0 2px ${C.bg}, 0 0 0 4px ${C.gold}`, display: "grid", placeItems: "center", fontSize: 38, flexShrink: 0, overflow: "hidden", position: "relative", cursor: "pointer", margin: 4 }}
+            title={isMe ? "Ảnh đại diện" : "Xem ảnh đại diện"} aria-label={isMe ? "Ảnh đại diện" : "Xem ảnh đại diện"}
+            style={{ position: "relative", flexShrink: 0, border: "none", padding: 0, background: "none", cursor: "pointer" }}
           >
-            {author.avatarUrl ? <img src={author.avatarUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : (author.avatarEmoji || <User size={28} color={C.gold} />)}
-          </div>
-          <div style={{ flex: 1, display: "flex", justifyContent: "space-around", alignItems: "center" }}>
-            {statBtn(theirPostsAll.filter((p) => !p.deletedAt).length + tournaments.length, "bài viết", "Bài viết")}
-            {/* Tổng số người RankUp (mọi tầng) — cùng icon với nút RankUp; chạm để xem từng tầng */}
-            {statBtn(rankCounts.total, "RankUp", "Người đã RankUp (chạm để xem từng tầng)")}
-            {statBtn(totalReach, "tương tác", "Lượt tương tác")}
+            <div style={{ width: 104, height: 104, borderRadius: 99, background: author.avatarColor || C.surfaceRaised, border: `3px solid ${C.teal}`, display: "grid", placeItems: "center", fontSize: 50, overflow: "hidden" }}>
+              {author.avatarUrl ? <img src={author.avatarUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : (author.avatarEmoji || <User size={36} color={C.gold} />)}
+            </div>
+            {isMe && onChangeAvatar && <span style={{ position: "absolute", right: 0, bottom: 2, width: 32, height: 32, borderRadius: 99, display: "grid", placeItems: "center", background: C.surfaceRaised, border: `2px solid ${C.bg}`, color: C.text }}><Edit3 size={14} /></span>}
+          </button>
+          <div style={{ flex: 1, minWidth: 0, paddingRight: canManage ? 46 : 0 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
+              <span style={{ fontFamily: displayFont, fontWeight: 800, fontSize: 24, lineHeight: 1.2, color: C.text, overflowWrap: "anywhere" }}>{isMe ? currentUser.name : author.name}</span>
+              {SHOW_VERIFIED && author.verified && (
+                <span style={{ width: 16, height: 16, borderRadius: 99, background: C.teal, display: "grid", placeItems: "center", flexShrink: 0 }}><Check size={9} color={C.bg} strokeWidth={3} /></span>
+              )}
+            </div>
+            <div style={{ fontFamily: bodyFont, fontSize: 15, color: C.textMuted, marginTop: 2 }}>{author.handle}</div>
           </div>
         </div>
-
-        {/* Hàng 2: tên + RP · nút nhanh (hồ sơ mình) */}
-        <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 10 }}>
-          <div style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 7 }}>
-            <span style={{ fontFamily: bodyFont, fontWeight: 700, fontSize: 16, color: C.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{isMe ? currentUser.name : author.name}</span>
-            {SHOW_VERIFIED && author.verified && (
-              <span style={{ width: 16, height: 16, borderRadius: 99, background: C.teal, display: "grid", placeItems: "center", flexShrink: 0 }}><Check size={9} color={C.bg} strokeWidth={3} /></span>
-            )}
-
-          </div>
-          {isMe && iconPill(copiedLink ? Check : Share2, copiedLink ? "Đã chép link hồ sơ" : "Chia sẻ hồ sơ", shareProfile, copiedLink)}
-          {canManage && iconPill(Search, "Tìm trong hồ sơ", () => setShowSearch((v) => !v), showSearch)}
-          {isMe && iconPill(Settings, "Cài đặt", () => setSettingsOpen(true))}
-        </div>
-        <div style={{ fontFamily: bodyFont, fontSize: 14, color: C.textFaint, marginTop: 1 }}>{author.handle}</div>
         {author.bio && <div style={{ fontFamily: bodyFont, fontSize: 14, color: C.text, marginTop: 6, lineHeight: 1.45, whiteSpace: "pre-wrap" }}>{author.bio}</div>}
         {demoLine && (
           <div style={{ display: "flex", alignItems: "center", gap: 4, fontFamily: bodyFont, fontSize: 12, color: C.textFaint, marginTop: 4 }}>
@@ -16260,10 +16328,21 @@ function ProfileView({
             </div>
           </BottomSheet>
         )}
+        {/* Ba chỉ số — chạm để xem Thống kê */}
+        <div style={{ display: "flex", marginTop: 16, padding: "10px 0", background: C.surface, border: `1px solid ${C.border}`, borderRadius: 20 }}>
+          {statBtn(FileText, C.teal, theirPostsAll.filter((p) => !p.deletedAt).length + tournaments.length, "Bài viết", "Bài viết")}
+          {statBtn(TrendingUp, C.gold, rankCounts.total, "RankUp", "Người đã RankUp (chạm để xem từng tầng)")}
+          {statBtn(Users, C.coral, totalReach, "Tương tác", "Lượt tương tác")}
+        </div>
+        {isMe && (
+          <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
+            {[[Edit3, "Sửa hồ sơ", () => setEditOpen(true), true], [copiedLink ? Check : Share2, copiedLink ? "Đã chép" : "Chia sẻ", shareProfile], [Settings, "Cài đặt", () => setSettingsOpen(true)]].map(([Ic, text, go, main]) => (
+              <button key={text} onClick={go} title={text} style={{ flex: main ? 1.25 : 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 7, height: 46, padding: "0 6px", borderRadius: 999, whiteSpace: "nowrap", cursor: "pointer", background: main ? C.goldFill : C.surface, border: main ? "none" : `1px solid ${C.border}`, color: main ? "#1A1305" : C.text, fontFamily: bodyFont, fontWeight: 700, fontSize: 14 }}><Ic size={17} /> {text}</button>
+            ))}
+          </div>
+        )}
         {editOpen && <EditProfileSheet onClose={() => setEditOpen(false)} onChangeAvatar={onChangeAvatar} onSaved={() => setProfileV((v) => v + 1)} />}
 
-        {/* Hàng hành động */}
-        {/* Sửa hồ sơ → trong ⚙ Cài đặt; Chia sẻ hồ sơ → icon cạnh tìm kiếm. */}
         {avatarMenu && (
           <BottomSheet onClose={() => setAvatarMenu(false)}>
             <SheetRow icon={Eye} label="Xem ảnh đại diện" onClick={() => { setAvatarMenu(false); setAvatarView(true); }} />
@@ -16281,12 +16360,12 @@ function ProfileView({
                 <Ban size={16} /> Bỏ chặn
               </button>
             ) : onMessage && (
-              <button onClick={() => onMessage(author.id, author)} style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, height: 38, borderRadius: 11, background: C.gold, border: "none", color: "#231a05", fontFamily: bodyFont, fontWeight: 700, fontSize: 14, cursor: "pointer" }}>
+              <button onClick={() => onMessage(author.id, author)} style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, height: 44, borderRadius: 999, background: C.goldFill, border: "none", color: "#231a05", fontFamily: bodyFont, fontWeight: 700, fontSize: 14, cursor: "pointer" }}>
                 <MessageCircle size={16} /> Nhắn tin
               </button>
             )}
             {mod && (
-              <button aria-label="Tuỳ chọn" onClick={() => setUserSheet(true)} style={{ width: 38, height: 38, borderRadius: 11, flexShrink: 0, display: "grid", placeItems: "center", background: C.surfaceRaised, border: `1px solid ${C.border}`, color: C.text, cursor: "pointer" }}>
+              <button aria-label="Tuỳ chọn" onClick={() => setUserSheet(true)} style={{ width: 44, height: 44, borderRadius: 11, flexShrink: 0, display: "grid", placeItems: "center", background: C.surfaceRaised, border: `1px solid ${C.border}`, color: C.text, cursor: "pointer" }}>
                 <MoreHorizontal size={18} />
               </button>
             )}
@@ -16343,8 +16422,8 @@ function ProfileView({
             const IconEl = t.icon;
             return (
               <button key={t.id} onClick={() => setMainTab(t.id)} title={t.label} aria-label={t.label}
-                style={{ flex: 1, padding: "9px 0 8px", display: "flex", flexDirection: "column", alignItems: "center", gap: 4, fontFamily: bodyFont, fontSize: 12, fontWeight: 600, color: active ? C.text : C.textMuted, background: "none", border: "none", cursor: "pointer", borderBottom: `2px solid ${active ? C.text : "transparent"}` }}>
-                {IconEl ? <IconEl size={21} color={active ? C.text : C.textFaint} /> : <IconBookmark filled={active} size={21} />}
+                style={{ flex: 1, padding: "9px 0 8px", display: "flex", flexDirection: "column", alignItems: "center", gap: 4, fontFamily: bodyFont, fontSize: 12.5, fontWeight: 600, whiteSpace: "nowrap", color: active ? C.gold : C.textMuted, background: "none", border: "none", cursor: "pointer", borderBottom: `3px solid ${active ? C.gold : "transparent"}` }}>
+                {IconEl ? <IconEl size={22} /> : <IconBookmark filled={active} size={21} />}
                 {t.short}
               </button>
             );
@@ -16355,7 +16434,7 @@ function ProfileView({
       {/* Bộ lọc loại bài: hàng chip CHỈ ICON (màu theo loại) + nút đổi lưới/danh sách */}
       {mainTab === "posts" && (
       <>
-      <div style={{ display: "flex", alignItems: "center", gap: 6, overflowX: "auto", scrollbarWidth: "none", padding: "10px 16px", borderBottom: `1px solid ${C.border}`, marginTop: canManage ? 0 : 10, borderTop: canManage ? "none" : `1px solid ${C.border}` }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 6, overflowX: "auto", scrollbarWidth: "none", padding: "12px 16px 10px", marginTop: canManage ? 0 : 6 }}>
         {filterOptions.map((o) => {
           const active = tab === o.id;
           const IconEl = o.icon;
@@ -16363,7 +16442,7 @@ function ProfileView({
           if (o.id !== "posts" && o.id !== "trash" && !o.count) return null; // ẩn loại không có bài
           return (
             <button key={o.id} onClick={() => setTab(o.id)} title={`${o.label} (${o.count})`} aria-label={o.label}
-              style={{ height: 34, flexShrink: 0, whiteSpace: "nowrap", padding: "0 12px", borderRadius: 99, display: "flex", alignItems: "center", justifyContent: "center", gap: 4, cursor: "pointer", background: active ? C.text : "transparent", border: `1px solid ${active ? C.text : C.border}`, color: active ? C.bg : color, fontFamily: bodyFont, fontWeight: 700, fontSize: 12, fontVariantNumeric: "tabular-nums" }}>
+              style={{ height: 38, flexShrink: 0, whiteSpace: "nowrap", padding: "0 14px", borderRadius: 99, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, cursor: "pointer", background: active ? C.goldSoft : "transparent", border: `1px solid ${active ? C.gold : C.border}`, color: active ? C.gold : color, fontFamily: bodyFont, fontWeight: 700, fontSize: 13, fontVariantNumeric: "tabular-nums" }}>
               <IconEl size={15} /> {o.label}
             </button>
           );
@@ -16377,7 +16456,7 @@ function ProfileView({
       {tab !== "trash" && visibleGrouped.length > 0 && (
         // LƯỚI 3 cột kiểu Instagram — ô tự dựng hình từ nội dung thật (ảnh bìa → ảnh lựa chọn →
         // thanh phiếu → emoji bìa → kết quả Path → icon loại). Quản lý bài (ghim/ẩn/xoá…) = NHẤN GIỮ ô.
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 2 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8, padding: "2px 12px 12px" }}>
           {visibleGrouped.map((item) => (
             <ProfileGridTile
               key={item.id}
@@ -16572,7 +16651,7 @@ function ProfileView({
                   <div style={{ flex: 1 }} />
                   {pool.length >= 2 && onCreateTournament && (
                     <button onClick={() => onCreateTournament(pool)} title={`Tạo giải đấu từ ${pool.length} mục đã lưu`} aria-label="Tạo giải đấu"
-                      style={{ height: 32, padding: "0 11px", borderRadius: 99, display: "flex", alignItems: "center", gap: 5, cursor: "pointer", background: C.gold, border: "none", color: "#231a05", fontFamily: bodyFont, fontWeight: 700, fontSize: 12 }}>
+                      style={{ height: 32, padding: "0 11px", borderRadius: 99, display: "flex", alignItems: "center", gap: 5, cursor: "pointer", background: C.goldFill, border: "none", color: "#231a05", fontFamily: bodyFont, fontWeight: 700, fontSize: 12 }}>
                       {pool.length}<Trophy size={15} />
                     </button>
                   )}
@@ -16710,6 +16789,8 @@ function apiCommentToProto(c) {
   };
 }
 
+// Bài hai phương án: cặp màu đối đầu chung (kể cả bài cũ lưu đỏ/xanh dương mặc định hoặc chưa có màu).
+const optColor = (c, i, n) => (n === 2 && (!c || /^#(E23B3B|2F6BFF)$/i.test(c)) ? DUEL[i] : hexColor(c, OPT_FALLBACK[i % OPT_FALLBACK.length]));
 function apiSummaryToProto(s) {
   const base = {
     id: s.id,
@@ -16738,9 +16819,9 @@ function apiSummaryToProto(s) {
     const opts = (s.options || []).map((o, i) => ({
       // id thật (feed mới) → chạm là vote ngay, không phải nạp cả bài để tìm id
       id: o.id || "opt" + i, label: o.label || "", emoji: o.emoji || undefined, image: o.imageUrl || undefined,
-      votes: o.votes || 0, color: hexColor(o.color, OPT_FALLBACK[i % OPT_FALLBACK.length]),
+      votes: o.votes || 0, color: optColor(o.color, i, (s.options || []).length),
     }));
-    return { ...base, type: "rankie", votingType: s.votingType || "single", chartType: s.chartType || (opts.length === 2 ? "head_to_head" : "bar"), live: !!s.live, closesAt: s.closesAt ? Date.parse(s.closesAt) : null, voteMarker: s.voteMarker || null, options: opts, comments: [] };
+    return { ...base, type: "rankie", votingType: s.votingType || "single", chartType: s.chartType || (opts.length === 2 ? "head_to_head" : "bar"), live: !!s.live, closesAt: s.closesAt ? Date.parse(s.closesAt) : null, voteMarker: s.voteMarker || null, options: opts, comments: [], commentCount: s.commentsCount || 0 };
   }
   if (s.type === "path") {
     return { ...base, type: "path", subtitle: `${s.size} kết quả`, resultCount: s.size || 0, questions: [], results: {}, comments: s.commentsCount || 0, endingsPreview: s.endings || [] };
@@ -16764,7 +16845,7 @@ function apiRankieToProto(r) {
   const opts = (r.options || []).map((o, i) => ({
     id: o.id, label: o.label || "", emoji: o.emoji || undefined, flag: o.flag || undefined,
     image: o.imageUrl || undefined, votes: o.votes || 0, voters: o.voters || 0,
-    color: hexColor(o.color, OPT_FALLBACK[i % OPT_FALLBACK.length]),
+    color: optColor(o.color, i, (r.options || []).length),
     // "Lưu vào Rankie": trỏ tới thực thể. preview đầy đủ chỉ có trong phiên tạo; khi nạp lại
     // từ API chỉ còn refType/refId + label (client tự dựng preview tối giản từ label).
     refType: o.refType || undefined, refId: o.refId || undefined,
@@ -17139,6 +17220,60 @@ function ForgotPasswordSheet({ initialEmail = "", onDone, onClose }) {
   );
 }
 
+// Mở link bài khi chưa đăng nhập: xem được bài, chơi được Path; bình chọn/làm bài/bình luận thì mời đăng nhập.
+const LINK_POST_RE = /\/(vote|post|path|deck|exam)\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i;
+function GuestPostView({ url, onLogin }) {
+  const id = String(url).match(LINK_POST_RE)[2];
+  const [post, setPost] = useState(null);
+  const [state, setState] = useState("loading"); // loading | ok | gone | error
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    setState("loading");
+    api.posts.get(id).then((p) => {
+      if (!alive) return;
+      const sum = (k) => (p[k] || []).reduce((t, e) => t + (e.count || 0), 0);
+      setPost(p.type === "path" ? { ...apiPathToProto(p), participants: sum("endings") } : p.type === "deck" ? { ...apiDeckToProto(p), questionCount: (p.questions || []).length } : apiRankieToProto(p));
+      setState("ok");
+    }).catch((e) => { if (alive) setState(e?.status === 404 || e?.status === 403 ? "gone" : "error"); });
+    return () => { alive = false; };
+  }, [id, tick]);
+  const Card = post?.type === "deck" ? DeckCard : RankieCard;
+  return (
+    <div style={{ display: "flex", justifyContent: "center", background: C.frame, minHeight: "100vh", fontFamily: bodyFont }}>
+      {FONT_IMPORT}
+      <div style={{ width: "100%", maxWidth: 420, minHeight: "100vh", background: C.bg, display: "flex", flexDirection: "column" }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 16px" }}>
+          <BrandLogo height={42} />
+          <button onClick={onLogin} style={headerPill}>Đăng nhập</button>
+        </div>
+        <div style={{ flex: 1, paddingTop: 6 }}>
+          {state === "ok" ? (
+            post.type === "path"
+              ? <PathView path={post} startAtIntro onLogin={onLogin} />
+              : <Card {...{ [post.type]: post }} onOpen={onLogin} onOpenAuthor={onLogin} onVote={onLogin} onShare={() => {
+                  const link = `${SHARE_BASE}/${post.type === "deck" ? "deck" : "vote"}/${post.id}`;
+                  if (navigator.share) navigator.share({ title: post.title, url: link }).catch(() => {}); else navigator.clipboard?.writeText(link).catch(() => {});
+                }} onToggleBookmark={onLogin} />
+          ) : (
+            <div role="status" style={{ padding: "70px 24px", textAlign: "center", fontSize: 15, lineHeight: 1.5, color: C.textMuted }}>
+              {state === "loading" ? "Đang tải bài…" : state === "gone" ? "Bài này không còn nữa hoặc tác giả đã ẩn." : "Chưa tải được bài. Kiểm tra mạng rồi thử lại."}
+              {state === "error" && <div><button onClick={() => setTick((t) => t + 1)} style={{ ...primaryButton, marginTop: 16, padding: "12px 24px", borderRadius: 999 }}>Thử lại</button></div>}
+            </div>
+          )}
+        </div>
+        {/* Path chơi được luôn nên lời mời đăng nhập nằm ở màn kết quả */}
+        {state !== "loading" && post?.type !== "path" && (
+          <div style={{ position: "sticky", bottom: 0, padding: "12px 16px", background: C.bg, borderTop: `1px solid ${C.border}`, display: "flex", alignItems: "center", gap: 12, zIndex: 6 }}>
+            <div style={{ flex: 1, fontSize: 14, lineHeight: 1.4, color: C.textMuted }}>{state !== "ok" ? "Vào Rankev để xem bài khác" : post.type === "deck" ? "Đăng nhập để làm và xem kết quả" : "Đăng nhập để bình chọn và bình luận"}</div>
+            <button onClick={onLogin} style={{ ...primaryButton, borderRadius: 999, padding: "13px 20px", whiteSpace: "nowrap" }}>Đăng nhập</button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function AuthGate({ onAuthed }) {
   const [mode, setMode] = useState("login"); // login | register
   const [legalDoc, setLegalDoc] = useState(null); // xem Điều khoản / Quyền riêng tư
@@ -17435,7 +17570,7 @@ function RankieSaveOverlay({ pending, onConfirm, onCancel, basket, basketOpen, s
             </div>
             <div style={{ display: "flex", gap: 10 }}>
               <button onClick={onCancel} style={{ flex: 1, padding: 12, borderRadius: 12, background: "transparent", border: `1px solid ${C.border}`, color: C.textMuted, fontFamily: bodyFont, fontWeight: 600, fontSize: 14, cursor: "pointer" }}>Hủy</button>
-              <button onClick={onConfirm} style={{ flex: 2, padding: 12, borderRadius: 12, background: C.gold, border: "none", color: "#231a05", fontFamily: bodyFont, fontWeight: 700, fontSize: 14, cursor: "pointer" }}>🔖 Lưu</button>
+              <button onClick={onConfirm} style={{ flex: 2, padding: 12, borderRadius: 12, background: C.goldFill, border: "none", color: "#231a05", fontFamily: bodyFont, fontWeight: 700, fontSize: 14, cursor: "pointer" }}>🔖 Lưu</button>
             </div>
           </div>
         </div>
@@ -17481,7 +17616,7 @@ function RankieSaveOverlay({ pending, onConfirm, onCancel, basket, basketOpen, s
               </>
             )}
             {basket.length >= 2 && onCreateTournament && (
-              <button onClick={() => onCreateTournament(basket)} style={{ width: "100%", marginTop: 6, padding: 12, borderRadius: 12, background: C.gold, border: "none", color: "#231a05", fontFamily: bodyFont, fontWeight: 700, fontSize: 14, cursor: "pointer" }}>🏆 Tạo giải đấu ({basket.length} đấu thủ)</button>
+              <button onClick={() => onCreateTournament(basket)} style={{ width: "100%", marginTop: 6, padding: 12, borderRadius: 12, background: C.goldFill, border: "none", color: "#231a05", fontFamily: bodyFont, fontWeight: 700, fontSize: 14, cursor: "pointer" }}>🏆 Tạo giải đấu ({basket.length} đấu thủ)</button>
             )}
             <div style={{ fontFamily: bodyFont, fontSize: 12, color: C.textFaint, textAlign: "center", marginTop: 14 }}>Khi tạo Rankie mới, bạn chọn các mục này làm lựa chọn.</div>
           </div>
@@ -17530,7 +17665,7 @@ function BasketPickerModal({ basket, onClose, onAdd }) {
                     const on = sel.has(k);
                     return (
                       <button key={k} onClick={() => toggle(k)} style={{ display: "flex", alignItems: "center", gap: 10, background: on ? C.goldSoft : C.surfaceRaised, border: `1px solid ${on ? C.gold : C.border}`, borderRadius: 12, padding: "10px 12px", cursor: "pointer", textAlign: "left" }}>
-                        <span style={{ width: 20, height: 20, borderRadius: 6, flexShrink: 0, display: "grid", placeItems: "center", background: on ? C.gold : "transparent", border: `1.5px solid ${on ? C.gold : C.border}` }}>{on && <Check size={13} color="#231a05" strokeWidth={3} />}</span>
+                        <span style={{ width: 20, height: 20, borderRadius: 6, flexShrink: 0, display: "grid", placeItems: "center", background: on ? C.goldFill : "transparent", border: `1.5px solid ${on ? C.gold : C.border}` }}>{on && <Check size={13} color="#231a05" strokeWidth={3} />}</span>
                         <span style={{ flex: 1, minWidth: 0 }}><RankieRefPreview item={it} /></span>
                       </button>
                     );
@@ -17541,7 +17676,7 @@ function BasketPickerModal({ basket, onClose, onAdd }) {
           })}
           {filtered.length === 0 && <div style={{ fontFamily: bodyFont, fontSize: 14, color: C.textFaint, textAlign: "center", padding: "18px 0" }}>Không tìm thấy mục nào.</div>}
         </div>
-        <button onClick={() => onAdd(selectedItems)} disabled={selectedItems.length === 0} style={{ width: "100%", marginTop: 12, padding: 12, borderRadius: 12, background: selectedItems.length ? C.gold : C.surfaceRaised, border: "none", color: selectedItems.length ? "#231a05" : C.textFaint, fontFamily: bodyFont, fontWeight: 700, fontSize: 14, cursor: selectedItems.length ? "pointer" : "default" }}>Thêm {selectedItems.length || ""} mục làm lựa chọn</button>
+        <button onClick={() => onAdd(selectedItems)} disabled={selectedItems.length === 0} style={{ width: "100%", marginTop: 12, padding: 12, borderRadius: 12, background: selectedItems.length ? C.goldFill : C.surfaceRaised, border: "none", color: selectedItems.length ? "#231a05" : C.textFaint, fontFamily: bodyFont, fontWeight: 700, fontSize: 14, cursor: selectedItems.length ? "pointer" : "default" }}>Thêm {selectedItems.length || ""} mục làm lựa chọn</button>
       </div>
     </div>
   );
@@ -17556,7 +17691,7 @@ function OnbResultRow({ label, count, total, mine }) {
         <span style={{ color: C.textMuted, fontVariantNumeric: "tabular-nums", fontSize: 12 }}>{pct}% · {count} người</span>
       </div>
       <div style={{ height: 8, borderRadius: 99, background: C.surfaceRaised, overflow: "hidden" }}>
-        <div style={{ height: "100%", width: pct + "%", borderRadius: 99, background: mine ? C.gold : "color-mix(in srgb, var(--teal) 65%, transparent)", transition: "width .5s cubic-bezier(.2,.7,.2,1)" }} />
+        <div style={{ height: "100%", width: pct + "%", borderRadius: 99, background: mine ? C.goldFill : "color-mix(in srgb, var(--teal) 65%, transparent)", transition: "width .5s cubic-bezier(.2,.7,.2,1)" }} />
       </div>
     </div>
   );
@@ -17757,7 +17892,7 @@ function EmailVerifyBanner() {
       <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 12, padding: "10px 12px", borderRadius: 12, background: C.goldSoft, border: `1px solid ${C.gold}` }}>
         <Mail size={18} color={C.gold} style={{ flexShrink: 0 }} />
         <div style={{ flex: 1, minWidth: 0, fontFamily: bodyFont, fontSize: 13, color: C.text, lineHeight: 1.4 }}>Xác minh email để lấy lại được tài khoản khi quên mật khẩu.</div>
-        <button onClick={() => { setOpen(true); setMsg(""); }} style={{ flexShrink: 0, height: 32, padding: "0 12px", borderRadius: 99, border: "none", background: C.gold, color: "#1A1305", fontFamily: bodyFont, fontWeight: 700, fontSize: 13, cursor: "pointer" }}>Xác minh</button>
+        <button onClick={() => { setOpen(true); setMsg(""); }} style={{ flexShrink: 0, height: 32, padding: "0 12px", borderRadius: 99, border: "none", background: C.goldFill, color: "#1A1305", fontFamily: bodyFont, fontWeight: 700, fontSize: 13, cursor: "pointer" }}>Xác minh</button>
       </div>
       {open && (
         <BottomSheet onClose={() => !busy && setOpen(false)}>
@@ -17821,7 +17956,7 @@ function OnbH2H({ stats, revealed, busy, onPick, mine }) {
             <button key={o.id} disabled={busy || revealed} onClick={() => onPick(o.id)}
               style={{ flex: 1, position: "relative", aspectRatio: "3 / 4", borderRadius: 20, border: `3px solid ${on ? C.gold : o.color}`, cursor: revealed ? "default" : "pointer", overflow: "hidden",
                 background: `linear-gradient(160deg, ${o.color}, ${o.color}99)`, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6,
-                boxShadow: on ? "0 0 22px rgba(212,169,74,.55)" : "none", animation: on ? "onbWin .5s ease forwards" : "none", opacity: revealed && !on ? 0.6 : 1, filter: revealed && !on ? "grayscale(.4)" : "none", transition: "opacity .3s, filter .3s" }}>
+                boxShadow: on ? "0 0 22px rgba(242,188,72,.55)" : "none", animation: on ? "onbWin .5s ease forwards" : "none", opacity: revealed && !on ? 0.6 : 1, filter: revealed && !on ? "grayscale(.4)" : "none", transition: "opacity .3s, filter .3s" }}>
               <span style={{ fontSize: 64, animation: revealed ? "none" : "onbFloat 2.4s ease-in-out infinite" }}>{o.emoji}</span>
               <span style={{ fontFamily: bodyFont, fontWeight: 800, fontSize: 20, color: "#fff", textShadow: "0 2px 6px rgba(0,0,0,.35)" }}>{o.label}</span>
               {pct != null && <span style={{ fontFamily: bodyFont, fontWeight: 800, fontSize: 26, color: "#fff", textShadow: "0 2px 6px rgba(0,0,0,.35)", animation: "popIn .35s ease" }}>{pct}%</span>}
@@ -17924,7 +18059,7 @@ function DuelMini({ d }) {
   );
   return (
     <div style={{ position: "relative", height: 112, borderRadius: 16, overflow: "hidden", background: "#111" }}>
-      {face(a, hexColor(a.color, "#E23B3B"), 0)}{face(b, hexColor(b.color, "#2F6BFF"), 1)}
+      {face(a, hexColor(a.color, DUEL[0]), 0)}{face(b, hexColor(b.color, DUEL[1]), 1)}
       <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to top, rgba(0,0,0,.78), rgba(0,0,0,0) 62%)" }} />
       <div style={{ position: "absolute", left: 12, bottom: 8, color: "#fff", textAlign: "left" }}>
         <div style={{ fontFamily: bodyFont, fontWeight: 700, fontSize: 12, opacity: 0.9 }}>{a.label}</div>
@@ -18035,7 +18170,7 @@ function IntroDeck({ onStart }) {
         </div>
       </div>
       <div style={{ display: "flex", justifyContent: "center", gap: 6, margin: "14px 0 0" }}>
-        {Array.from({ length: N }).map((_, k) => <button key={k} onClick={() => go(k)} aria-label={`Slide ${k + 1}`} style={{ width: k === i ? 20 : 7, height: 7, borderRadius: 99, border: "none", padding: 0, background: k === i ? C.gold : C.border, transition: "width .2s", cursor: "pointer" }} />)}
+        {Array.from({ length: N }).map((_, k) => <button key={k} onClick={() => go(k)} aria-label={`Slide ${k + 1}`} style={{ width: k === i ? 20 : 7, height: 7, borderRadius: 99, border: "none", padding: 0, background: k === i ? C.goldFill : C.border, transition: "width .2s", cursor: "pointer" }} />)}
       </div>
       <button onClick={() => (i < N - 1 ? go(i + 1) : onStart())} style={{ ...primaryButton, width: "100%", marginTop: 16, display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
         {i < N - 1 ? "Tiếp" : "Chơi thử"} <ChevronRight size={18} />
@@ -18094,7 +18229,7 @@ function OnboardingFlow({ onDone, theme, setTheme }) {
             <button key={o.id} disabled={busy || revealed[key]} onClick={() => { setChoice((c) => ({ ...c, [key]: o.id })); submitVote(key, [o.id]); }}
               style={{ position: "relative", overflow: "hidden", display: "flex", alignItems: "center", gap: 12, padding: "14px 14px", borderRadius: 14, textAlign: "left", cursor: revealed[key] ? "default" : "pointer", border: `1.5px solid ${on ? C.gold : C.border}`, background: C.surface }}>
               {pct != null && <div style={{ position: "absolute", inset: 0, width: pct + "%", background: on ? C.goldSoft : "color-mix(in srgb, var(--teal) 14%, transparent)", transition: "width .5s cubic-bezier(.2,.7,.2,1)" }} />}
-              <span style={{ position: "relative", width: 30, height: 30, borderRadius: 99, flexShrink: 0, display: "grid", placeItems: "center", background: on ? C.gold : C.surfaceRaised, color: on ? C.bg : C.text, fontFamily: bodyFont, fontWeight: 700, fontSize: 14 }}>{o.tag}</span>
+              <span style={{ position: "relative", width: 30, height: 30, borderRadius: 99, flexShrink: 0, display: "grid", placeItems: "center", background: on ? C.goldFill : C.surfaceRaised, color: on ? C.bg : C.text, fontFamily: bodyFont, fontWeight: 700, fontSize: 14 }}>{o.tag}</span>
               <span style={{ position: "relative", flex: 1, fontFamily: bodyFont, fontWeight: 600, fontSize: 16, color: C.text }}>{o.label}</span>
               {pct != null && <span style={{ position: "relative", fontFamily: bodyFont, fontWeight: 700, fontSize: 14, color: on ? C.gold : C.textMuted }}>{pct}%</span>}
             </button>
@@ -18125,7 +18260,7 @@ function OnboardingFlow({ onDone, theme, setTheme }) {
             <button onClick={back} title="Quay lại" style={{ background: "none", border: "none", padding: 0, cursor: "pointer", display: "grid", placeItems: "center", color: C.textMuted }}><ChevronLeft size={20} /></button>
           )}
           <div style={{ flex: 1, display: "flex", gap: 5 }}>
-            {steps.map((_, i) => <div key={i} style={{ flex: 1, height: 4, borderRadius: 99, background: i <= step ? C.gold : C.border, transition: "background .2s" }} />)}
+            {steps.map((_, i) => <div key={i} style={{ flex: 1, height: 4, borderRadius: 99, background: i <= step ? C.goldFill : C.border, transition: "background .2s" }} />)}
           </div>
           <button onClick={() => onDone()} style={{ background: "none", border: "none", color: C.textFaint, fontFamily: bodyFont, fontSize: 14, fontWeight: 600, cursor: "pointer" }}>Bỏ qua</button>
         </div>
@@ -18859,7 +18994,7 @@ export default function RankevApp() {
     if (!postId) return;
     patchPostEverywhere(postId, (x) =>
       Array.isArray(x.comments)
-        ? { ...x, comments: [...x.comments, { id: "local_" + Date.now() }] }
+        ? { ...x, comments: [...x.comments, { id: "local_" + Date.now() }], commentCount: (x.commentCount || 0) + 1 }
         : { ...x, comments: (x.comments || 0) + 1 },
     );
   };
@@ -20034,7 +20169,8 @@ export default function RankevApp() {
   };
   // App điện thoại: khởi động cầu nối native 1 lần; link mở app (kể cả trước khi đăng nhập) → chờ rồi mở.
   const [linkTick, setLinkTick] = useState(0);
-  useEffect(() => { initNative({ onOpenUrl: (u) => { pendingLinkRef.current = u; setLinkTick((t) => t + 1); } }); }, []);
+  const [guestLogin, setGuestLogin] = useState(false); // khách đang xem bài từ link đã bấm Đăng nhập
+  useEffect(() => { initNative({ onOpenUrl: (u) => { pendingLinkRef.current = u; setGuestLogin(false); setLinkTick((t) => t + 1); } }); }, []);
   useEffect(() => {
     if (!authed || !pendingLinkRef.current) return;
     const u = pendingLinkRef.current; pendingLinkRef.current = null;
@@ -20092,6 +20228,7 @@ export default function RankevApp() {
     );
   }
   if (!authed) {
+    if (!guestLogin && LINK_POST_RE.test(pendingLinkRef.current || "")) return <GuestPostView url={pendingLinkRef.current} onLogin={() => { setGuestLogin(true); window.scrollTo(0, 0); }} />;
     return <AuthGate onAuthed={handleAuthed} />;
   }
   if (needHandle) {
@@ -20121,7 +20258,7 @@ export default function RankevApp() {
       <div className="rk-statusbar-shield" />
       <RankieSaveOverlay pending={pendingSave} onConfirm={confirmSaveToRankie} onCancel={() => setPendingSave(null)} basket={rankieBasket} basketOpen={basketOpen} setBasketOpen={setBasketOpen} basketHidden={basketHidden} setBasketHidden={setBasketHidden} onRemove={removeFromBasket} onOpenRef={openRef} onCreateTournament={(items) => startCreateTournament(items.map((it) => ({ name: it.label, emoji: it.refType === "user" ? "👤" : it.refType === "post" ? "📊" : it.refType === "comment" ? "💬" : undefined, refType: it.refType, refId: it.refId })))} />
       {pageSession.active() && (
-        <div style={{ position: "fixed", bottom: "calc(env(safe-area-inset-bottom, 0px) + 74px)", left: "50%", transform: "translateX(-50%)", zIndex: 80, display: "flex", alignItems: "center", gap: 8, padding: "5px 6px 5px 12px", borderRadius: 99, background: C.gold, color: "#1A1305", boxShadow: "0 6px 18px rgba(0,0,0,.3)", fontFamily: bodyFont, fontSize: 12, fontWeight: 700, whiteSpace: "nowrap" }}>
+        <div style={{ position: "fixed", bottom: "calc(env(safe-area-inset-bottom, 0px) + 74px)", left: "50%", transform: "translateX(-50%)", zIndex: 80, display: "flex", alignItems: "center", gap: 8, padding: "5px 6px 5px 12px", borderRadius: 99, background: C.goldFill, color: "#1A1305", boxShadow: "0 6px 18px rgba(0,0,0,.3)", fontFamily: bodyFont, fontSize: 12, fontWeight: 700, whiteSpace: "nowrap" }}>
           <BadgeCheck size={15} /> Đang dùng Rankev
           <button onClick={() => { pageSession.switchBack(); window.location.reload(); }} style={{ border: "none", borderRadius: 99, padding: "4px 10px", background: "#1A1305", color: C.gold, fontFamily: bodyFont, fontWeight: 700, fontSize: 12, cursor: "pointer" }}>Quay về</button>
         </div>

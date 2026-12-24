@@ -44,12 +44,14 @@ Chủ dự án (24/12/2026): Claude tự thử hết, họ chỉ kiểm tra khi 
 - Mở bài từ link/hồ sơ/thông báo/lịch sử không còn rơi về bài mẫu số liệu giả (`postStub`, `pathFor`, `deckFor`); bài đã xoá thì báo rõ.
 - Phòng thi: điểm quy về thang 10 (trước 2/2 câu đúng hiện "2/10, Chưa đạt"); máy dự thi hỏi máy chủ thưa hơn để lớp đông chung Wi-Fi không bị chặn.
 - Chơi xong Path tải được bình luận ngay; chạm tên tác giả trong bài mở được hồ sơ.
-- Chờ ảnh mẫu 5 màn: Bảng tin, Kết quả đối đầu, Tạo Path, Chơi Path, Hồ sơ → chưa đổi bố cục các màn này.
+
+Trên nhánh `claude/adoring-allen-do8lm4`, CHƯA gộp `main` (chờ chủ dự án duyệt):
+- Dựng giao diện theo ảnh mẫu chủ dự án gửi (5 màn): thẻ bo góc, nền xanh đậm, nút vàng; đối đầu có nút "Chọn" từng bên, giấu tỉ lệ tới khi chọn; Path có thanh tiến độ và màn "Kết quả của bạn"; hồ sơ có nút Sửa/Chia sẻ/Cài đặt.
+- Tạo Path thành 3 bước (Mở đầu, Câu hỏi, Kết thúc), có Xem thử và sơ đồ câu chuyện.
+- Khách mở link bài xem được ngay (`GuestPostView`), chơi được Path; bình chọn/làm bài/bình luận mới cần đăng nhập. Giải đấu vẫn cần đăng nhập.
+- Màu: chữ vàng dùng `C.gold`, nền nút vàng dùng `C.goldFill`; bài hai phương án dùng cặp màu `DUEL`.
 
 Đề xuất, chờ chủ dự án chọn:
 1. Trước khi ra mắt: nâng gói máy chủ Render (gói miễn phí ngủ khi vắng khách, lần mở đầu chậm).
 2. Cho người quét QR tham gia trình chiếu Path/Rankie mà không cần đăng nhập (cần sửa backend).
 3. Lưu lịch sử trình chiếu Path/Rankie lên máy chủ (hiện mất khi tải lại trang).
-4. Gọn lại trình soạn Path.
-5. Chủ dự án nhờ ChatGPT vẽ ảnh mẫu giao diện (chỉ ảnh, không sửa code); nhận ảnh thì dựng theo.
-6. Cho xem bài từ link chia sẻ mà chưa cần đăng nhập (hiện người nhận link gặp màn đăng nhập trước).
