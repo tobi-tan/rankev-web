@@ -36,7 +36,7 @@ Chủ dự án (24/12/2026): Claude tự thử hết, họ chỉ kiểm tra khi 
 - Thẻ Path/Survey/Exam có nút Chơi/Trả lời/Làm bài; ảnh bìa bài bình chọn tối đa khung vuông.
 - Sửa bài lỗi mạng không mất nội dung; bỏ bình luận mẫu ở Path thật; bỏ bước chấm sao trong phần giới thiệu.
 
-Trên nhánh `claude/adoring-allen-do8lm4`, CHƯA lên `main`:
+Đã lên `main` (`a33b4e6`), chủ dự án duyệt gộp 24/12/2026:
 - Nộp bài Survey/Exam lỗi thì giữ câu trả lời để nộp lại; không còn điểm/thứ hạng tự bịa.
 - Bình luận: gửi lỗi không mất chữ, chặn gửi hai lần, đính ảnh thật (trước chỉ là ô màu), tải lỗi có nút Thử lại.
 - Tin nhắn, đánh dấu, RankUp, kết thúc phiên thi: lỗi thì báo và hoàn lại, không im lặng.
