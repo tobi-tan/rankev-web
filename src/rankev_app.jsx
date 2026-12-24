@@ -1877,8 +1877,10 @@ function RankUpControl({ tier = 0, onSetTier, fanCount = 0, fanRequired = 10, va
 // instead of the card itself, so it stops the click from bubbling up.
 // `meta`: dòng thông tin dưới tên (PostMeta) — thẻ bài dùng thay cho dòng RP. Không có `meta`
 // (vd. bình luận, hồ sơ) thì vẫn hiện RP như cũ.
-function AuthorRow({ author, onOpenAuthor, size = 30, rightSlot, rankTier = 0, onSetRank, fanCount = 0, trailing, meta }) {
+function AuthorRow({ author, onOpenAuthor: openAuthorProp, size = 30, rightSlot, rankTier = 0, onSetRank, fanCount = 0, trailing, meta }) {
   const rk = useRankieSave();
+  // Màn chi tiết không truyền hàm riêng → vẫn mở được hồ sơ tác giả.
+  const onOpenAuthor = openAuthorProp || (rk?.openRef && isUuid(author?.id) ? (id) => { AUTHORS[id] = AUTHORS[id] || author; rk.openRef({ refType: "user", refId: id }); } : undefined);
   // Số từ server đã gồm (hoặc chưa gồm) phiếu của mình lúc tải → chỉnh theo thay đổi tại chỗ.
   const initialTierRef = useRef(rankTier);
   const rankUpCount = Math.max(0, (author?.rankUps || 0) + (rankTier > 0 ? 1 : 0) - (initialTierRef.current > 0 ? 1 : 0));
@@ -8479,6 +8481,7 @@ function PathView({ path = samplePath, startAtIntro = false, onComplete, onPrese
   // Nếu mở thẳng vào kết quả đã có sẵn (đã tham gia trước đó), không coi đó là một
   // lượt tham gia MỚI — chỉ ghi vào lịch sử khi thật sự đi hết các câu hỏi lần này.
   const reportedResultRef = useRef(initialResultStep || null);
+  const [savedStep, setSavedStep] = useState(initialResultStep || null); // kết quả đã ghi xong lên máy chủ
 
   // Record participation the first time a result is reached in this session — guarded
   // by a ref so re-renders don't create duplicate history entries. Computed and hooked
@@ -8490,7 +8493,9 @@ function PathView({ path = samplePath, startAtIntro = false, onComplete, onPrese
   useEffect(() => {
     if (isResultStep && reportedResultRef.current !== step) {
       reportedResultRef.current = step;
-      onComplete?.({ type: "path", itemId: path.id, title: path.title, category: path.category, detail: step });
+      // Bình luận chỉ mở cho người đã chơi xong → chờ máy chủ ghi kết quả rồi mới tải bình luận.
+      const saved = onComplete?.({ type: "path", itemId: path.id, title: path.title, category: path.category, detail: step });
+      Promise.resolve(saved).finally(() => setSavedStep(step));
     }
   }, [isResultStep, step]);
 
@@ -8793,6 +8798,7 @@ function PathView({ path = samplePath, startAtIntro = false, onComplete, onPrese
             thread ending đã mở, chuyển qua lại); >5 endings tự chuyển sang bình luận
             chung (global), tắt kênh theo ending. */}
         {(() => {
+          if (savedStep !== step) return <div style={{ textAlign: "left", marginTop: 14, fontFamily: bodyFont, fontSize: 14, color: C.textFaint }}>Đang tải bình luận…</div>;
           const useGlobal = allEndings.length > 5;
           if (useGlobal) {
             return (
@@ -10540,17 +10546,18 @@ function LiveJoinView({ code: initialCode = "", onExit }) {
       .finally(() => setBusy(false));
   };
 
-  // Sau khi join: theo dõi trạng thái phiên realtime (WS) + poll dự phòng 4s.
+  // Sau khi join: theo dõi trạng thái phiên realtime (WS) + poll dự phòng: 20s, hoặc 4s khi mất kết nối trực tiếp (cả lớp chung một Wi-Fi: hỏi dày hơn sẽ chạm giới hạn 300 lượt/phút của máy chủ).
   useEffect(() => {
     if (!participantId || !session) return;
     let alive = true;
     const apply = (st) => { if (!alive || !st) return; setLivePhase(st.phase); setLiveEndsAt(st.endsAt ?? null); };
     const unsub = api.subscribeLiveState(session.sessionId, apply);
     const poll = () => api.live.participantResult(session.sessionId, participantId)
-      .then((r) => { if (!alive) return; setLivePhase(r.phase); setLiveEndsAt(r.endsAt ?? null); if (r.revealed) setResult(r); })
+      .then((r) => { if (!alive) return; setLivePhase(r.phase); setLiveEndsAt(r.endsAt ?? null); if (r.revealed) setResult({ ...r, score: liveScore10(r.score, session.post?.questions) }); })
       .catch(() => {});
     poll();
-    const t = setInterval(poll, 4000);
+    let tick = 0;
+    const t = setInterval(() => { if (!api.isRealtimeUp() || ++tick % 5 === 0) poll(); }, 4000);
     return () => { alive = false; if (unsub) unsub(); clearInterval(t); };
   }, [participantId, session]);
 
@@ -10560,7 +10567,7 @@ function LiveJoinView({ code: initialCode = "", onExit }) {
     if (livePhase === "live" && phase === "waiting") setPhase("answer");
     if (livePhase === "ended" && phase !== "result") {
       api.live.participantResult(session.sessionId, participantId)
-        .then((r) => { setResult(r); setPhase("result"); })
+        .then((r) => { setResult({ ...r, score: liveScore10(r.score, session.post?.questions) }); setPhase("result"); })
         .catch(() => setPhase("result"));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -10712,7 +10719,7 @@ function LiveJoinView({ code: initialCode = "", onExit }) {
                       <span style={{ fontFamily: bodyFont, fontWeight: 700, fontSize: 14, color: passed ? C.teal : C.coral }}>{passed ? "Đạt" : "Chưa đạt"}</span>
                     </div>
                     <div style={{ fontFamily: bodyFont, fontSize: 14, color: C.textMuted, marginTop: 10 }}>
-                      {result.correctCount}/{result.totalGradable} câu đúng <span style={{ color: C.textFaint }}>(cần ≥{passing} để đạt)</span>
+                      {result.correctCount}/{result.totalGradable} câu đúng <span style={{ color: C.textFaint }}>(cần từ {passing} điểm để đạt)</span>
                     </div>
                   </>
                 );
@@ -10755,9 +10762,20 @@ function QrImg({ text, size = 180, style }) {
   );
 }
 
+// Máy chủ trả điểm THÔ của phiên thi (vd 2/2 điểm) → quy về thang 10 như mọi màn khác.
+const liveScore10 = (score, questions) => {
+  const max = (questions || []).reduce((t, q) => t + (Number(q.points) > 0 ? Number(q.points) : 0), 0);
+  return score == null || !max ? score : Math.round((score / max) * 100) / 10;
+};
 function LivePresenterView({ deck, onBack, onSessionEnd }) {
   const [sess, setSess] = useState(null); // { id, code }
-  const [results, setResults] = useState(null);
+  const [results, setRawResults] = useState(null);
+  const setResults = (r) => {
+    if (!r) return;
+    const participants = (r.participants || []).map((p) => ({ ...p, score: liveScore10(p.score, deck.questions) }));
+    const done = participants.filter((p) => p.submitted && p.score != null);
+    setRawResults({ ...r, participants, avgScore: done.length ? Math.round((done.reduce((t, p) => t + p.score, 0) / done.length) * 10) / 10 : null });
+  };
   const [err, setErr] = useState(null);
   const [copied, setCopied] = useState(false);
   const [duration, setDuration] = useState(deck.examDurationMinutes ?? null); // null = không giới hạn; mặc định = chủ bài đã set
@@ -16827,6 +16845,9 @@ function apiPathToProto(p) {
 
 // Bộ nhớ đệm nội dung đầy đủ của Path (câu hỏi + kết quả + ending đã mở khoá). Thẻ Path
 // trong feed nạp trước khi vừa hiện/được chạm → bấm vào mở ra đủ ngay, không phải chờ.
+// Khung chờ khi mở bài chưa có sẵn trên máy (link, hồ sơ, thông báo…): màn chi tiết hiện "Đang tải"
+// rồi tự nạp bản đầy đủ. KHÔNG bao giờ thay bằng bài mẫu.
+const postStub = (id, type) => ({ id, type, title: "", questions: [], results: {}, participants: 0, _api: true, _stub: true });
 const pathFullCache = new Map(); // id → { proto, unlocked }
 const pathFullInflight = new Map(); // id → Promise
 function prefetchPath(id) {
@@ -16841,7 +16862,7 @@ function prefetchPath(id) {
       pathFullCache.set(id, entry);
       return entry;
     })
-    .catch(() => null)
+    .catch((e) => (e?.status === 404 || e?.status === 403 ? { missing: true } : null))
     .finally(() => pathFullInflight.delete(id));
   pathFullInflight.set(id, p);
   return p;
@@ -16850,6 +16871,7 @@ function prefetchPath(id) {
 function withCachedPath(p) {
   const c = p && pathFullCache.get(p.id);
   if (!c || (p.questions && p.questions.length)) return p;
+  if (p._stub) return { ...c.proto, participants: Object.values(c.proto.results).reduce((t, x) => t + (x.count || 0), 0) };
   return { ...p, questions: c.proto.questions, results: c.proto.results, seriesId: p.seriesId ?? c.proto.seriesId, seriesName: p.seriesName ?? c.proto.seriesName };
 }
 
@@ -18279,8 +18301,8 @@ export default function RankevApp() {
     return () => { cancelled = true; clearInterval(iv); window.removeEventListener("wheel", stop); window.removeEventListener("touchmove", stop); };
   }, [view]);
   const [selectedId, setSelectedId] = useState(null);
-  const [selectedPath, setSelectedPath] = useState(samplePath);
-  const [selectedDeck, setSelectedDeck] = useState(sampleDeck);
+  const [selectedPath, setSelectedPath] = useState(() => postStub("", "path"));
+  const [selectedDeck, setSelectedDeck] = useState(() => postStub("", "deck"));
   const [prevAfterPath, setPrevAfterPath] = useState("feed"); // where "back" returns to from path detail
   const [prevAfterDetail, setPrevAfterDetail] = useState("feed"); // where "back" returns to from rankie detail
   const [prevAfterDeck, setPrevAfterDeck] = useState("feed"); // where "back" returns to from deck detail
@@ -18966,18 +18988,30 @@ export default function RankevApp() {
             setLiveOptions((prev) => ({ ...prev, [id]: proto.options }));
           }
         })
-        .catch(() => {});
+        .catch((e) => { if (e?.status === 404 || e?.status === 403) setMissingId(id); else showToast("Chưa tải được bài, kiểm tra mạng rồi mở lại nhé."); });
     }
   };
 
+  const findPost = (list, id, type) => list.find((p) => p.id === id) || extraAuthorPosts.find((p) => p.id === id && p.type === type);
+  const pathFor = (id, item) => withCachedPath(findPost(allPaths, id, "path") || item || postStub(id, "path"));
+  const deckFor = (id, item) => findPost(allDecks, id, "deck") || item || postStub(id, "deck");
+  const [missingId, setMissingId] = useState(null); // bài đã xoá / không được xem
+  const stubScreen = (id, back) => (
+    <div>
+      <TopBar onBack={back} />
+      <div style={{ padding: "64px 24px", textAlign: "center", fontFamily: bodyFont, fontSize: 16, color: C.textMuted, lineHeight: 1.5 }}>
+        {missingId === id ? "Bài này không còn nữa hoặc tác giả đã ẩn." : "Đang tải bài…"}
+      </div>
+    </div>
+  );
   const openPathFromFeed = (id) => {
-    setSelectedPath(withCachedPath(allPaths.find((p) => p.id === id)) || samplePath);
+    setSelectedPath(pathFor(id));
     setPrevAfterPath("feed");
     setView("pathDetail");
   };
 
   const openPathFromProfile = (id) => {
-    setSelectedPath(withCachedPath(allPaths.find((p) => p.id === id)) || samplePath);
+    setSelectedPath(pathFor(id));
     setPrevAfterPath(view === "authorProfile" ? "authorProfile" : "profile");
     setView("pathDetail");
   };
@@ -18985,43 +19019,43 @@ export default function RankevApp() {
   // Kết quả tìm kiếm có thể là bài chưa tải về máy → dùng chính thẻ kết quả làm khung tạm
   // (màn chi tiết tự nạp bản đầy đủ) thay vì rơi về bài mẫu.
   const openPathFromSearch = (id, item) => {
-    setSelectedPath(withCachedPath(allPaths.find((p) => p.id === id) || item) || samplePath);
+    setSelectedPath(pathFor(id, item));
     setPrevAfterPath("search");
     setView("pathDetail");
   };
 
   const openPathFromHistory = (id) => {
-    setSelectedPath(withCachedPath(allPaths.find((p) => p.id === id)) || samplePath);
+    setSelectedPath(pathFor(id));
     setPrevAfterPath("history");
     setView("pathDetail");
   };
 
   const openDeckFromFeed = (id) => {
-    setSelectedDeck(allDecks.find((d) => d.id === id) || sampleDeck);
+    setSelectedDeck(deckFor(id));
     setPrevAfterDeck("feed");
     setView("deckDetail");
   };
 
   const openDeckFromProfile = (id) => {
-    setSelectedDeck(allDecks.find((d) => d.id === id) || sampleDeck);
+    setSelectedDeck(deckFor(id));
     setPrevAfterDeck(view === "authorProfile" ? "authorProfile" : "profile");
     setView("deckDetail");
   };
 
   const openDeckFromSearch = (id, item) => {
-    setSelectedDeck(allDecks.find((d) => d.id === id) || item || sampleDeck);
+    setSelectedDeck(deckFor(id, item));
     setPrevAfterDeck("search");
     setView("deckDetail");
   };
 
   const openDeckFromHistory = (id) => {
-    setSelectedDeck(allDecks.find((d) => d.id === id) || sampleDeck);
+    setSelectedDeck(deckFor(id));
     setPrevAfterDeck("history");
     setView("deckDetail");
   };
 
   const openDeckFromPresentationHistory = (id) => {
-    setSelectedDeck(allDecks.find((d) => d.id === id) || sampleDeck);
+    setSelectedDeck(deckFor(id));
     setPrevAfterDeck("presentationHistory");
     setView("deckDetail");
   };
@@ -19050,7 +19084,7 @@ export default function RankevApp() {
   const [selectedSeriesId2, setSelectedSeriesId2] = useState(null);
 
   const openPathFromPresentationHistory = (id) => {
-    setSelectedPath(withCachedPath(allPaths.find((p) => p.id === id)) || samplePath);
+    setSelectedPath(pathFor(id));
     setPrevAfterPath("presentationHistory");
     setView("pathDetail");
   };
@@ -19093,18 +19127,18 @@ export default function RankevApp() {
   const openPostForSession = (entry) => {
     if (!entry) return;
     if (entry.type === "rankie") { setSelectedId(entry.itemId); setPrevAfterDetail("sessionDetail"); setView("detail"); }
-    else if (entry.type === "path") { setSelectedPath(allPaths.find((p) => p.id === entry.itemId) || samplePath); setPrevAfterPath("sessionDetail"); setView("pathDetail"); }
-    else { setSelectedDeck(allDecks.find((d) => d.id === entry.itemId) || sampleDeck); setPrevAfterDeck("sessionDetail"); setView("deckDetail"); }
+    else if (entry.type === "path") { setSelectedPath(pathFor(entry.itemId)); setPrevAfterPath("sessionDetail"); setView("pathDetail"); }
+    else { setSelectedDeck(deckFor(entry.itemId)); setPrevAfterDeck("sessionDetail"); setView("deckDetail"); }
   };
 
   const openPathFromBookmarks = (id) => {
-    setSelectedPath(withCachedPath(allPaths.find((p) => p.id === id)) || samplePath);
+    setSelectedPath(pathFor(id));
     setPrevAfterPath("bookmarks");
     setView("pathDetail");
   };
 
   const openDeckFromBookmarks = (id) => {
-    setSelectedDeck(allDecks.find((d) => d.id === id) || sampleDeck);
+    setSelectedDeck(deckFor(id));
     setPrevAfterDeck("bookmarks");
     setView("deckDetail");
   };
@@ -19163,14 +19197,14 @@ export default function RankevApp() {
     // trước (hoặc stub id thật) thay vì rơi về bài MẪU; màn chi tiết tự nạp bản đầy đủ. Nút quay
     // lại trở về đúng màn đang đứng (vd. khung chat).
     const summary = opt.preview?.summary;
-    const stubFor = (type) => (summary ? apiSummaryToProto(summary) : isUuid(id) ? { id, type, title: "", questions: [], results: {}, _api: true } : null);
+    const stubFor = (type) => (summary ? apiSummaryToProto(summary) : isUuid(id) ? postStub(id, type) : null);
     if (t === "tournament") openTournament(id);
     else if (t === "path") {
-      const p = allPaths.find((x) => x.id === id) || stubFor("path");
+      const p = findPost(allPaths, id, "path") || stubFor("path");
       if (!p) return openPathFromProfile(id);
       setSelectedPath(withCachedPath(p)); setPrevAfterPath(view); setView("pathDetail");
     } else if (t === "deck") {
-      const d = allDecks.find((x) => x.id === id) || stubFor("deck");
+      const d = findPost(allDecks, id, "deck") || stubFor("deck");
       if (!d) return openDeckFromProfile(id);
       setSelectedDeck(d); setPrevAfterDeck(view); setView("deckDetail");
     } else openRankie(id);
@@ -19795,8 +19829,10 @@ export default function RankevApp() {
         const proto = { ...apiDeckToProto(full), participants: selectedDeck.participants || 0 };
         setSelectedDeck(proto);
         setApiPosts((prev) => prev.map((p) => (p.id === proto.id ? proto : p)));
+        // Mở từ link/khung chờ: chưa có bản tóm tắt nên hỏi riêng số người đã làm.
+        if (selectedDeck._stub) api.decks.stats(proto.id).then((st) => setSelectedDeck((cur) => (cur?.id === proto.id ? { ...cur, participants: st?.participants || 0 } : cur))).catch(() => {});
       })
-      .catch(() => { if (alive) retryDetail(); });
+      .catch((e) => { if (!alive) return; if (e?.status === 404 || e?.status === 403) setMissingId(selectedDeck.id); else retryDetail(); });
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view, selectedDeck, detailRetry]);
@@ -19832,6 +19868,7 @@ export default function RankevApp() {
       // ending đã mở khoá của người xem.
       prefetchPath(p.id).then((entry) => {
         if (!alive) return;
+        if (entry?.missing) { setMissingId(p.id); return; }
         if (!entry) { if (needFull) retryDetail(); return; }
         if (pathUnlocks[p.id] === undefined) {
           if (entry.unlocked) setPathUnlocks((prev) => (prev[p.id] === undefined ? { ...prev, [p.id]: entry.unlocked } : prev));
@@ -20188,6 +20225,7 @@ export default function RankevApp() {
               onBack={() => goBack("feed")}
             />
           )}
+          {view === "detail" && !selected && stubScreen(selectedId, () => goBack(prevAfterDetail))}
           {view === "detail" && selected && (
             <RankieDetailWithSwipe selected={selected} exit={{ label: chapterExitLabel, onExit: () => goBack(prevAfterDetail), snapshot: chapterExitSnapshot }} allSeries={allSeries} navigateChapter={navigateChapter} participatedKeys={participatedKeys} resultData={chapterResultData} onOpenSeries={openSeriesDetail}>
             <RankieDetailView
@@ -20223,7 +20261,8 @@ export default function RankevApp() {
               }}
             />
           )}
-          {view === "pathDetail" && (
+          {view === "pathDetail" && selectedPath?._stub && stubScreen(selectedPath.id, () => goBack(prevAfterPath))}
+          {view === "pathDetail" && !selectedPath?._stub && (
             <PathDetailWithSwipe selectedPath={selectedPath} exit={{ label: chapterExitLabel, onExit: () => goBack(prevAfterPath), snapshot: chapterExitSnapshot }} allSeries={allSeries} navigateChapter={navigateChapter} participatedKeys={participatedKeys} resultData={chapterResultData} onOpenSeries={openSeriesDetail}>
               <TopBar
                 onBack={() => goBack(prevAfterPath)}
@@ -20274,16 +20313,16 @@ export default function RankevApp() {
                     }
                     if (isApiId(e.itemId)) {
                       pathFullCache.delete(e.itemId); // số liệu phân bố kết quả vừa đổi
-                      api.paths
+                      return api.paths
                         .complete(e.itemId, e.detail)
                         .then((r) => {
                           if (r && r.unlockedEndings) setPathUnlocks((prev) => ({ ...prev, [e.itemId]: r.unlockedEndings }));
                           // đồng bộ lại số liệu thật (người khác có thể vừa chơi cùng lúc)
-                          return api.posts.get(e.itemId).then((full) => {
+                          api.posts.get(e.itemId).then((full) => {
                             if (!full || full.type !== "path") return;
                             const fresh = apiPathToProto(full);
                             setSelectedPath((cur) => (cur && cur.id === e.itemId ? { ...cur, results: fresh.results } : cur));
-                          });
+                          }).catch(() => {});
                         })
                         .catch((err) => showToast(err?.message || "Lưu kết quả thất bại"));
                     }
@@ -20302,7 +20341,8 @@ export default function RankevApp() {
               onSessionEnd={(session) => savePathSession({ ...session, pathId: selectedPath.id, pathTitle: selectedPath.title })}
             />
           )}
-          {view === "deckDetail" && (
+          {view === "deckDetail" && selectedDeck?._stub && stubScreen(selectedDeck.id, () => goBack(prevAfterDeck))}
+          {view === "deckDetail" && !selectedDeck?._stub && (
             <DeckDetailWithSwipe selectedDeck={selectedDeck} exit={{ label: chapterExitLabel, onExit: () => goBack(prevAfterDeck), snapshot: chapterExitSnapshot }} allSeries={allSeries} navigateChapter={navigateChapter} participatedKeys={participatedKeys} resultData={chapterResultData} onOpenSeries={openSeriesDetail}>
               <TopBar
                 onBack={() => goBack(prevAfterDeck)}

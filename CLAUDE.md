@@ -25,7 +25,8 @@ Mạng xã hội bình chọn/xếp hạng: Rankie (bình chọn, đối đầu,
 - Thứ người xem không dùng được thì ẩn, không hiện dạng khoá đỏ.
 
 ## Trạng thái (24/12/2026)
-Mới thử với máy chủ giả lập, chưa thử trên điện thoại thật.
+Đã thử với bản sao máy chủ thật chạy tại chỗ (Postgres + `rankev-backend`, dữ liệu mẫu) và máy giả lập; chưa thử trên điện thoại thật.
+Chủ dự án (24/12/2026): Claude tự thử hết, họ chỉ kiểm tra khi sản phẩm hoàn thiện; chưa ra mắt nên giữ máy chủ gói miễn phí, không phát sinh chi phí.
 
 Đã lên `main` (`925783c`): bảng tin tải thêm khi cuộn; giữ phiên khi mất mạng; bình chọn lỗi thì hoàn lại; tự lưu bản nháp; đăng xuất sạch dữ liệu; trình chiếu dùng QR và số liệu thật.
 
@@ -40,12 +41,15 @@ Trên nhánh `claude/adoring-allen-do8lm4`, CHƯA lên `main`:
 - Bình luận: gửi lỗi không mất chữ, chặn gửi hai lần, đính ảnh thật (trước chỉ là ô màu), tải lỗi có nút Thử lại.
 - Tin nhắn, đánh dấu, RankUp, kết thúc phiên thi: lỗi thì báo và hoàn lại, không im lặng.
 - Phần giới thiệu còn 6 bước; ngày sinh/giới tính/nghề gộp một màn không bắt buộc.
-- Đã xem giải đấu, tìm kiếm, thông báo, chế độ sáng (vài màn) bằng máy chủ giả lập.
+- Mở bài từ link/hồ sơ/thông báo/lịch sử không còn rơi về bài mẫu số liệu giả (`postStub`, `pathFor`, `deckFor`); bài đã xoá thì báo rõ.
+- Phòng thi: điểm quy về thang 10 (trước 2/2 câu đúng hiện "2/10, Chưa đạt"); máy dự thi hỏi máy chủ thưa hơn để lớp đông chung Wi-Fi không bị chặn.
+- Chơi xong Path tải được bình luận ngay; chạm tên tác giả trong bài mở được hồ sơ.
 - Chờ ảnh mẫu 5 màn: Bảng tin, Kết quả đối đầu, Tạo Path, Chơi Path, Hồ sơ → chưa đổi bố cục các màn này.
 
 Đề xuất, chờ chủ dự án chọn:
-1. Nâng gói máy chủ Render nếu còn dùng gói miễn phí (loại này ngủ khi vắng khách, lần mở đầu chậm).
+1. Trước khi ra mắt: nâng gói máy chủ Render (gói miễn phí ngủ khi vắng khách, lần mở đầu chậm).
 2. Cho người quét QR tham gia trình chiếu Path/Rankie mà không cần đăng nhập (cần sửa backend).
 3. Lưu lịch sử trình chiếu Path/Rankie lên máy chủ (hiện mất khi tải lại trang).
 4. Gọn lại trình soạn Path.
 5. Chủ dự án nhờ ChatGPT vẽ ảnh mẫu giao diện (chỉ ảnh, không sửa code); nhận ảnh thì dựng theo.
+6. Cho xem bài từ link chia sẻ mà chưa cần đăng nhập (hiện người nhận link gặp màn đăng nhập trước).

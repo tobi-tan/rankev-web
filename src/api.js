@@ -457,6 +457,8 @@ let wsTimer = null;
 let wsDropped = false; // vừa bị đứt → nối lại xong thì báo các màn nạp phần đã lỡ
 const reconnectHandlers = new Set();
 /** Gọi fn sau khi kết nối realtime được NỐI LẠI (để nạp lại phần đã lỡ). Trả về hàm huỷ. */
+/** Kết nối trực tiếp đang mở? (để chỉ hỏi máy chủ dày khi mất kết nối) */
+export const isRealtimeUp = () => !!ws && ws.readyState === 1;
 export function onReconnect(fn) { reconnectHandlers.add(fn); return () => reconnectHandlers.delete(fn); }
 const wsNeeded = () => roomHandlers.size + liveHandlers.size + liveStateHandlers.size + chatHandlers.size > 0;
 function tokenExpired(t) {
@@ -609,5 +611,5 @@ export default {
   stats, push,
   BASE_URL, WS_URL, apiFetch, isLoggedIn, getAccessToken, clearTokens, setAuthLostHandler,
   auth, admin, posts, rankies, tournaments, messaging, moderation, search, paths, decks, comments, bookmarks, saves, social, series, sessions, live, tags, notifications, onboarding,
-  uploadImage, uploadVideo, subscribeRankie, subscribeLive, subscribeLiveState, subscribeChat, onReconnect, voteRealtime, ApiError,
+  uploadImage, uploadVideo, subscribeRankie, subscribeLive, subscribeLiveState, subscribeChat, onReconnect, isRealtimeUp, voteRealtime, ApiError,
 };
