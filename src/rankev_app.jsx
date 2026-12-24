@@ -9143,7 +9143,7 @@ const tallyFor = (statsQuestions, qid) => {
   return t ? { answered: t.answered, counts: Object.fromEntries((t.options || []).map((o) => [o.id, o.count])) } : null;
 };
 
-function DeckQuestion({ q, answer, onAnswer, showResults, graded }) {
+function DeckQuestion({ q, answer, onAnswer, showResults, graded, hue = TYPE_HUE.survey }) {
   const total = q.options.reduce((s, o) => s + o.votes, 0) || 1;
 
   if (q.votingType === "text") {
@@ -9220,8 +9220,8 @@ function DeckQuestion({ q, answer, onAnswer, showResults, graded }) {
   };
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-      {q.options.map((o) => {
+    <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+      {q.options.map((o, oi) => {
         const isSel = multi ? selected.includes(o.id) : selected === o.id;
         const pct = Math.round((o.votes / total) * 1000) / 10;
         const isCorrect = graded && o.correct;
@@ -9237,14 +9237,16 @@ function DeckQuestion({ q, answer, onAnswer, showResults, graded }) {
             style={{
               position: "relative",
               overflow: "hidden",
-              padding: "12px 14px",
-              borderRadius: 11,
-              border: `1px solid ${showResults ? resultBorder : isSel ? C.gold : C.border}`,
-              background: showResults ? resultBg : isSel ? C.goldSoft : C.surfaceRaised,
+              padding: "10px 14px 10px 11px",
+              minHeight: 58,
+              borderRadius: 16,
+              border: `2px solid ${showResults ? resultBorder : isSel ? hue : C.border}`,
+              background: showResults ? resultBg : isSel ? `color-mix(in srgb, ${hue} 14%, var(--surface))` : C.surface,
               color: C.text,
               fontFamily: bodyFont,
               fontWeight: 600,
-              fontSize: 14,
+              fontSize: 16,
+              lineHeight: 1.35,
               textAlign: "left",
               cursor: showResults ? "default" : "pointer",
               display: "flex",
@@ -9256,7 +9258,7 @@ function DeckQuestion({ q, answer, onAnswer, showResults, graded }) {
             {showResults && !graded && (
               <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${pct}%`, background: `color-mix(in srgb, var(--gold) 9%, transparent)`, zIndex: 0 }} />
             )}
-            <span style={{ zIndex: 1, display: "flex", alignItems: "center", gap: 8, flex: 1, minWidth: 0 }}>
+            <span style={{ zIndex: 1, display: "flex", alignItems: "center", gap: 12, flex: 1, minWidth: 0 }}>
               {/* Leading status icon — standard quiz convention: green check = correct, red cross = your wrong pick */}
               {graded && showResults && (
                 <span style={{
@@ -9269,9 +9271,10 @@ function DeckQuestion({ q, answer, onAnswer, showResults, graded }) {
                   {isWrongPick && <X size={13} strokeWidth={3} color="#fff" />}
                 </span>
               )}
-              {!graded && multi && (
-                <span style={{ width: 16, height: 16, borderRadius: 4, border: `1.5px solid ${isSel ? C.gold : C.textFaint}`, background: isSel ? C.goldFill : "transparent", display: "grid", placeItems: "center", flexShrink: 0 }}>
-                  {isSel && <Check size={11} strokeWidth={3} color="#1A1305" />}
+              {/* Ô chữ cái: tròn = chọn một, vuông = chọn nhiều */}
+              {!(graded && showResults) && (
+                <span aria-hidden style={{ width: 34, height: 34, borderRadius: multi ? 10 : 99, flexShrink: 0, display: "grid", placeItems: "center", fontWeight: 800, fontSize: 15, background: isSel ? hue : `color-mix(in srgb, ${hue} 14%, transparent)`, color: isSel ? "#fff" : `color-mix(in srgb, ${hue} 72%, var(--text))` }}>
+                  {isSel ? <Check size={18} strokeWidth={3} /> : String.fromCharCode(65 + oi)}
                 </span>
               )}
               {o.image && <Pic src={o.image} style={{ width: 44, height: 44, borderRadius: 8, objectFit: "cover", flexShrink: 0 }} />}
@@ -9638,47 +9641,50 @@ function DeckView({ deck, onPresent, onComplete, onCommentAdded, contacts = [], 
           {deck.deckMode === "exam" ? (
             <>
               {/* SECTION 1 — Kết quả chính: điểm nổi bật + Top % + số người vượt qua */}
-              <div style={{ textAlign: "center", padding: "8px 0 4px" }}>
-                <div style={{ animation: "popIn 0.4s ease", fontFamily: monoFont, fontWeight: 700, fontSize: 56, color: C.gold, lineHeight: 1 }}>
-                  {score10}<span style={{ fontSize: 22, color: C.textFaint, fontWeight: 400 }}>/10</span>
+              <div style={{ textAlign: "center", padding: "24px 14px 22px", borderRadius: 22, background: `radial-gradient(circle at 90% 0%, rgba(255,255,255,.2), transparent 45%), ${hueFill("exam")}`, color: "#fff" }}>
+                <div style={{ fontFamily: bodyFont, fontWeight: 700, fontSize: 15, marginBottom: 6 }}>Điểm của bạn</div>
+                <div style={{ animation: "popIn 0.4s ease", fontFamily: bodyFont, fontWeight: 800, fontSize: 68, lineHeight: 1 }}>
+                  {score10}<span style={{ fontSize: 26, fontWeight: 600, opacity: 0.85 }}>/10</span>
                 </div>
                 {/* Chip gọn: TOP % · ĐẠT/CHƯA ĐẠT · số câu đúng — không câu chữ giải thích */}
                 <div style={{ display: "flex", justifyContent: "center", flexWrap: "wrap", gap: 8, marginTop: 12 }}>
                   {sr?.practice && (
-                    <span title="Làm lại = luyện tập. Điểm chính thức là lần làm đầu tiên." style={{ display: "inline-flex", alignItems: "center", gap: 5, padding: "5px 12px", borderRadius: 999, background: C.surfaceRaised, border: `1px dashed ${C.border}`, fontFamily: bodyFont, fontWeight: 600, fontSize: 14, color: C.textMuted }}>
+                    <span title="Làm lại = luyện tập. Điểm chính thức là lần làm đầu tiên." style={{ display: "inline-flex", alignItems: "center", gap: 5, padding: "5px 12px", borderRadius: 999, background: "rgba(255,255,255,.18)", fontFamily: bodyFont, fontWeight: 600, fontSize: 14, color: "#fff" }}>
                       <ArchiveRestore size={14} /> Luyện tập · chính thức {sr.official?.score10 ?? "—"}/10
                     </span>
                   )}
-                  {topPct != null && !sr?.practice && (
-                    <span title={beatPct != null ? `Hơn ${beatPct}% người tham gia` : undefined} style={{ padding: "5px 12px", borderRadius: 999, background: C.goldSoft, border: `1px solid ${C.gold}`, fontFamily: bodyFont, fontWeight: 700, fontSize: 14, color: C.gold }}>TOP {topPct}%</span>
+                  {topPct != null && topPct <= 50 && !sr?.practice && (
+                    <span title={beatPct != null ? `Hơn ${beatPct}% người tham gia` : undefined} style={{ padding: "5px 12px", borderRadius: 999, background: "#F2BC48", fontFamily: bodyFont, fontWeight: 700, fontSize: 14, color: "#1A1305" }}>Top {topPct}%</span>
                   )}
                   {deck.passingScore != null && (
-                    <span title={`Điểm đạt ≥ ${deck.passingScore}`} style={{ display: "inline-flex", alignItems: "center", gap: 5, padding: "5px 12px", borderRadius: 999, border: `1px solid ${score10 >= deck.passingScore ? C.teal : C.coral}`, fontFamily: bodyFont, fontWeight: 700, fontSize: 14, color: score10 >= deck.passingScore ? C.teal : C.coral }}>
-                      {score10 >= deck.passingScore ? <Check size={14} strokeWidth={3} /> : <X size={14} strokeWidth={3} />}{score10 >= deck.passingScore ? "ĐẠT" : "CHƯA ĐẠT"}
+                    <span title={`Điểm đạt ≥ ${deck.passingScore}`} style={{ display: "inline-flex", alignItems: "center", gap: 5, padding: "5px 12px", borderRadius: 999, background: "#fff", fontFamily: bodyFont, fontWeight: 700, fontSize: 14, color: score10 >= deck.passingScore ? "#1F7A5E" : "#B8432B" }}>
+                      {score10 >= deck.passingScore ? <Check size={14} strokeWidth={3} /> : <X size={14} strokeWidth={3} />}{score10 >= deck.passingScore ? "Đạt" : "Chưa đạt"}
                     </span>
                   )}
-                  <span title="Số câu đúng" style={{ display: "inline-flex", alignItems: "center", gap: 5, padding: "5px 12px", borderRadius: 999, border: `1px solid ${C.border}`, fontFamily: bodyFont, fontWeight: 600, fontSize: 14, color: C.text }}>
-                    {correctCount}/{gradableCount} <CheckCircle2 size={14} color={C.teal} />
+                  <span title="Số câu đúng" style={{ display: "inline-flex", alignItems: "center", gap: 5, padding: "5px 12px", borderRadius: 999, background: "rgba(255,255,255,.18)", fontFamily: bodyFont, fontWeight: 700, fontSize: 14, color: "#fff" }}>
+                    Đúng {correctCount}/{gradableCount} câu
                   </span>
                 </div>
               </div>
 
-              {/* SECTION 2 — So sánh cộng đồng: một hàng số + icon (nghĩa ở tooltip) */}
-              <div style={{ ...detailBlock, marginTop: 16, display: "flex", alignItems: "center" }}>
-                <div title="Điểm trung bình cộng đồng (thang 10)" style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
-                  <span style={{ fontFamily: bodyFont, fontWeight: 600, fontSize: 12, color: C.textFaint }}>TB</span>
-                  <span style={{ fontFamily: bodyFont, fontWeight: 700, fontSize: 20, color: C.text }}>{communityAvg}</span>
+              {/* SECTION 2 — So sánh cộng đồng: chỉ có nghĩa khi đã có người khác làm */}
+              {allScores.length > 1 && (
+                <div style={{ marginTop: 14, display: "flex", padding: "12px 0", borderRadius: 18, border: `1px solid ${C.border}`, background: C.surface, fontFamily: bodyFont }}>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontWeight: 800, fontSize: 22, color: C.text }}>{communityAvg}</div>
+                    <div style={{ fontSize: 13, color: C.textMuted, marginTop: 2 }}>Điểm trung bình</div>
+                  </div>
+                  <div style={{ flex: 1, borderLeft: `1px solid ${C.border}` }}>
+                    <div style={{ fontWeight: 800, fontSize: 22, color: diffFromAvg > 0 ? C.teal : diffFromAvg < 0 ? C.coral : C.text }}>{diffFromAvg === 0 ? "Bằng" : `${diffFromAvg > 0 ? "+" : ""}${diffFromAvg}`}</div>
+                    <div style={{ fontSize: 13, color: C.textMuted, marginTop: 2 }}>{diffFromAvg === 0 ? "mức trung bình" : "So với trung bình"}</div>
+                  </div>
                 </div>
-                <div title="Chênh lệch so với trung bình" style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
-                  <span style={{ fontFamily: bodyFont, fontWeight: 700, fontSize: 20, color: diffFromAvg >= 0 ? C.teal : C.coral }}>{diffFromAvg >= 0 ? "+" : ""}{diffFromAvg}</span>
-                  {diffFromAvg >= 0 ? <TrendingUp size={18} color={C.teal} /> : <TrendingDown size={18} color={C.coral} />}
-                </div>
-              </div>
+              )}
 
               {/* SECTION 3 — Histogram phân bố điểm + vị trí của bạn (thay xếp loại A–F) */}
               <div style={{ ...detailBlock, marginTop: 16, textAlign: "left" }}>
                 <div title="Phân bố điểm 0–10" style={{ display: "flex", alignItems: "center", gap: 6, fontFamily: bodyFont, fontSize: 14, fontWeight: 600, color: C.textMuted, marginBottom: 14 }}>
-                  <BarChart3 size={16} /> <span style={{ marginLeft: "auto" }}>{fmt(allScores.length)}</span> <Users size={14} />
+                  <BarChart3 size={16} /> Phân bố điểm <span style={{ marginLeft: "auto" }}>{fmt(allScores.length)} người thi</span>
                 </div>
                 {(() => {
                   const maxCount = Math.max(...scoreDistribution.map((b) => b.count), 1);
@@ -9881,23 +9887,28 @@ function DeckView({ deck, onPresent, onComplete, onCommentAdded, contacts = [], 
     })();
     const progress = Math.round(((stepIdx + (hasAnswer ? 1 : 0)) / deck.questions.length) * 100);
     return (
-      <div style={{ padding: 20 }}>
-        <div style={{ height: 6, background: C.surfaceRaised, borderRadius: 3, marginBottom: 8, overflow: "hidden" }}>
-          <div style={{ width: `${progress}%`, height: "100%", background: C.teal, transition: "width 0.3s ease", borderRadius: 3 }} />
+      <div style={{ padding: "6px 14px 24px" }}>
+       <div style={{ border: `1px solid ${C.border}`, borderRadius: 22, background: C.surface, padding: 16 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          {React.createElement(POST_TYPE_META[postTypeKey(deck)].icon, { size: 24, color: TYPE_HUE[postTypeKey(deck)], style: { flexShrink: 0 } })}
+          <div style={{ minWidth: 0, fontFamily: displayFont, fontWeight: 700, fontSize: 16, lineHeight: 1.25, color: C.text, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{deck.title}</div>
         </div>
-        <div style={{ fontFamily: bodyFont, fontSize: 12, color: C.textFaint, marginBottom: 18 }}>
-          Câu {stepIdx + 1} / {deck.questions.length}
+        <div style={{ display: "flex", alignItems: "center", gap: 12, margin: "12px 0 20px" }}>
+          <div style={{ flex: 1, height: 10, background: C.track, borderRadius: 99, overflow: "hidden" }}>
+            <div style={{ width: `${progress}%`, height: "100%", background: TYPE_HUE[postTypeKey(deck)], transition: "width 0.3s ease", borderRadius: 99 }} />
+          </div>
+          <span aria-label={`Câu ${stepIdx + 1} trên ${deck.questions.length}`} style={{ fontFamily: bodyFont, fontWeight: 700, fontSize: 14, color: C.text }}>{stepIdx + 1}/{deck.questions.length}</span>
         </div>
         {q.image && <Pic src={q.image} style={{ display: "block", width: "100%", maxHeight: 260, objectFit: "cover", borderRadius: 14, marginBottom: 14, background: C.surfaceRaised }} />}
-        <div style={{ fontFamily: displayFont, fontWeight: 600, fontSize: 20, color: C.text, marginBottom: 20, lineHeight: 1.3 }}>
+        <div style={{ fontFamily: displayFont, fontWeight: 800, fontSize: 22, color: C.text, marginBottom: 18, lineHeight: 1.3 }}>
           {q.text}
         </div>
-        <DeckQuestion q={q} answer={answers[q.id]} onAnswer={(v) => setAnswer(q.id, v)} />
+        <DeckQuestion q={q} answer={answers[q.id]} onAnswer={(v) => setAnswer(q.id, v)} hue={TYPE_HUE[postTypeKey(deck)]} />
         <div style={{ display: "flex", gap: 10, marginTop: 24 }}>
           {stepIdx > 0 && (
             <button
               onClick={() => setStepIdx((s) => s - 1)}
-              style={{ flex: 1, padding: 14, borderRadius: 12, background: C.surfaceRaised, border: `1px solid ${C.border}`, color: C.text, fontFamily: bodyFont, fontWeight: 600, cursor: "pointer" }}
+              style={{ flex: 1, padding: 15, borderRadius: 999, fontSize: 15, background: C.surfaceRaised, border: `1px solid ${C.border}`, color: C.text, fontFamily: bodyFont, fontWeight: 600, cursor: "pointer" }}
             >
               Quay lại
             </button>
@@ -9907,8 +9918,9 @@ function DeckView({ deck, onPresent, onComplete, onCommentAdded, contacts = [], 
             disabled={!hasAnswer || sendState === "busy"}
             style={{
               flex: 2,
-              padding: 14,
-              borderRadius: 12,
+              padding: 15,
+              borderRadius: 999,
+              fontSize: 16,
               border: "none",
               background: hasAnswer ? C.goldFill : C.surfaceRaised,
               color: hasAnswer ? "#1A1305" : C.textFaint,
@@ -9917,10 +9929,11 @@ function DeckView({ deck, onPresent, onComplete, onCommentAdded, contacts = [], 
               cursor: hasAnswer ? "pointer" : "not-allowed",
             }}
           >
-            {isLast ? (sendState === "busy" ? "Đang gửi…" : "Gửi") : "Tiếp theo"}
+            {isLast ? (sendState === "busy" ? "Đang gửi…" : deck.deckMode === "exam" ? "Nộp bài" : "Gửi câu trả lời") : "Tiếp theo"}
           </button>
         </div>
         {sendError}
+       </div>
       </div>
     );
   }
@@ -9933,12 +9946,12 @@ function DeckView({ deck, onPresent, onComplete, onCommentAdded, contacts = [], 
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
         {deck.questions.map((q, i) => (
-          <div key={q.id} style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 14, padding: 16 }}>
+          <div key={q.id} style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 20, padding: 16 }}>
             {q.image && <Pic src={q.image} style={{ display: "block", width: "100%", maxHeight: 220, objectFit: "cover", borderRadius: 12, marginBottom: 10, background: C.surfaceRaised }} />}
-            <div style={{ fontFamily: bodyFont, fontWeight: 600, fontSize: 14, color: C.text, marginBottom: 12 }}>
+            <div style={{ fontFamily: bodyFont, fontWeight: 700, fontSize: 17, lineHeight: 1.35, color: C.text, marginBottom: 14 }}>
               {i + 1}. {q.text}
             </div>
-            <DeckQuestion q={q} answer={answers[q.id]} onAnswer={(v) => setAnswer(q.id, v)} />
+            <DeckQuestion q={q} answer={answers[q.id]} onAnswer={(v) => setAnswer(q.id, v)} hue={TYPE_HUE[postTypeKey(deck)]} />
           </div>
         ))}
       </div>
@@ -11973,10 +11986,10 @@ const EMOJI_CHOICES = ["🎯", "🎨", "⚙️", "💚", "🤝", "🎧", "🔥",
 
 // Mini demo cho các biến thể Rankie ở trang đệm.
 function MiniBars() {
-  return <svg viewBox="0 0 60 44" width="100%" height="44"><g>{[[8,16],[20,28],[32,22],[44,34]].map(([x,h],i)=><rect key={i} x={x} y={40-h} width="9" height={h} rx="2" fill={i%2?C.teal:C.gold}/>)}</g></svg>;
+  return <svg viewBox="0 0 60 44" width="100%" height="44"><g>{[[8,16],[20,28],[32,22],[44,34]].map(([x,h],i)=><rect key={i} x={x} y={40-h} width="9" height={h} rx="2" fill={["#F2BC48",DUEL[0],"#F2BC48",DUEL[1]][i]}/>)}</g></svg>;
 }
 function MiniVs() {
-  return <svg viewBox="0 0 60 44" width="100%" height="44"><circle cx="16" cy="22" r="12" fill={C.gold}/><circle cx="44" cy="22" r="12" fill={C.coral}/><text x="30" y="26" textAnchor="middle" fontSize="11" fontWeight="800" fill={C.text} fontFamily={bodyFont}>VS</text></svg>;
+  return <svg viewBox="0 0 60 44" width="100%" height="44"><circle cx="17" cy="22" r="14" fill={DUEL[0]}/><circle cx="43" cy="22" r="14" fill={DUEL[1]}/><circle cx="30" cy="22" r="9" fill="#F2BC48"/><text x="30" y="25.500" textAnchor="middle" fontSize="9" fontWeight="800" fill="#1A1305" fontFamily={bodyFont}>VS</text></svg>;
 }
 function MiniPie() {
   // 3 lát: 50% vàng, 30% teal, 20% coral
@@ -12012,7 +12025,7 @@ function CreateTypeList({ onPick }) {
           <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 16, overflow: "hidden" }}>
             {g.items.map((it, i) => (
               <button key={it.label} onClick={() => onPick(it)} style={{ display: "flex", alignItems: "center", gap: 14, width: "100%", minHeight: 72, padding: "12px 14px", background: "none", border: "none", borderTop: i ? `1px solid ${C.border}` : "none", cursor: "pointer", textAlign: "left" }}>
-                <span style={{ width: 52, height: 44, flexShrink: 0, display: "grid", placeItems: "center" }}>{it.visual || <it.Icon size={26} color={C.gold} />}</span>
+                <span style={{ width: 52, height: 44, flexShrink: 0, display: "grid", placeItems: "center" }}>{it.visual || <span style={{ width: 44, height: 44, borderRadius: 14, background: hueFill(it.type === "deck" ? "survey" : it.type), display: "grid", placeItems: "center" }}><it.Icon size={23} color="#fff" /></span>}</span>
                 <span style={{ flex: 1, minWidth: 0 }}>
                   <span style={{ display: "block", fontFamily: bodyFont, fontWeight: 700, fontSize: 16, color: C.text }}>{it.label}</span>
                   <span style={{ display: "block", fontFamily: bodyFont, fontSize: 14, color: C.textMuted, marginTop: 2, lineHeight: 1.35 }}>{it.desc}</span>
@@ -15836,7 +15849,7 @@ function ProfileView({
     { id: "decks",   label: "Khảo sát", icon: Layers,    count: theirDecks.length },
     { id: "exams",   label: "Bài thi",   icon: Edit3,     count: theirExams.length },
     { id: "tournaments", label: "Giải đấu", icon: Trophy, count: tournamentTiles.length },
-    ...(canManage ? [{ id: "trash", label: "Thùng rác", icon: Trash2, count: trashedPosts.length }] : []),
+    ...(canManage && (trashedPosts.length > 0 || tab === "trash") ? [{ id: "trash", label: "Thùng rác", icon: Trash2, count: trashedPosts.length }] : []),
   ];
   const currentFilterLabel = filterOptions.find((o) => o.id === tab)?.label || "Tất cả";
 

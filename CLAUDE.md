@@ -70,6 +70,7 @@ Chủ dự án (24/12/2026): Claude tự thử hết, họ chỉ kiểm tra khi 
 - Mỗi loại bài một màu (`TYPE_HUE`, `TypeArt`, `TypeBanner`): thẻ, ô khám phá, hồ sơ, màn mở đầu. Bộ lọc bảng tin là hàng nút màu, không còn nút lọc ẩn.
 - "Câu hỏi hôm nay" có khung xanh đậm riêng (`.rk-daily`); thẻ giải đấu luôn nền tối.
 - Sửa lỗi tải lại app thì bảng tin quên phiếu đã chọn; "Đã tham gia" có cả bài bình chọn (`GET /users/me/history` trả thêm `rankie`).
+- Màn trả lời Khảo sát/Bài thi: thẻ có tiến độ, ô A/B/C theo màu loại bài; kết quả bài thi có nhãn chữ, chỉ hiện "Top %" khi ≤ 50.
 - Điện thoại lớn phủ kín màn (`PAGE_W`). Chủ dự án dùng nền SÁNG trên iPhone cỡ lớn: luôn thử nền sáng, bề ngang 440.
 
 Đề xuất, chờ chủ dự án chọn:
