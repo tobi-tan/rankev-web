@@ -29,7 +29,7 @@ Mới thử với máy chủ giả lập, chưa thử trên điện thoại th�
 
 Đã lên `main` (`925783c`): bảng tin tải thêm khi cuộn; giữ phiên khi mất mạng; bình chọn lỗi thì hoàn lại; tự lưu bản nháp; đăng xuất sạch dữ liệu; trình chiếu dùng QR và số liệu thật.
 
-Trên nhánh `claude/adoring-allen-do8lm4`, chờ chủ dự án duyệt rồi mới gộp:
+Đã lên `main` (`480ebd8`), chủ dự án duyệt gộp 24/12/2026:
 - Sửa sập màn khi bấm "Bắt đầu" lúc câu hỏi chưa tải xong (Survey/Exam/Path); tải lỗi tự thử lại.
 - "Tạo mới" thành một danh sách, chạm là soạn luôn; thanh công cụ và hồ sơ có chữ; nút Đăng nêu rõ còn thiếu gì.
 - Thẻ Path/Survey/Exam có nút Chơi/Trả lời/Làm bài; ảnh bìa bài bình chọn tối đa khung vuông.
@@ -40,3 +40,4 @@ Trên nhánh `claude/adoring-allen-do8lm4`, chờ chủ dự án duyệt rồi m
 2. Cho người quét QR tham gia trình chiếu Path/Rankie mà không cần đăng nhập (cần sửa backend).
 3. Lưu lịch sử trình chiếu Path/Rankie lên máy chủ (hiện mất khi tải lại trang).
 4. Rút ngắn phần giới thiệu (còn 11 bước); gọn lại trình soạn Path.
+5. Chủ dự án nhờ ChatGPT vẽ ảnh mẫu giao diện (chỉ ảnh, không sửa code); nhận ảnh thì dựng theo.
