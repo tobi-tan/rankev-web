@@ -51,7 +51,12 @@ Chủ dự án (24/12/2026): Claude tự thử hết, họ chỉ kiểm tra khi 
 - Khách mở link bài xem được ngay (`GuestPostView`), chơi được Path; bình chọn/làm bài/bình luận mới cần đăng nhập. Giải đấu vẫn cần đăng nhập.
 - Màu: chữ vàng dùng `C.gold`, nền nút vàng dùng `C.goldFill`; bài hai phương án dùng cặp màu `DUEL`.
 
+Trên nhánh `claude/adoring-allen-do8lm4` của CẢ HAI repo, chờ chủ dự án duyệt gộp (gộp và triển khai backend TRƯỚC, web sau; không cần migration):
+- Trình chiếu Rankie/Path: người trong phòng quét QR hoặc nhập mã là tham gia, không cần tài khoản (`useQuickSession`, `LiveVote`, `LiveJoinView`). Phiếu chỉ tính trong phiên, không cộng vào số công khai.
+- "Màn hình lớn" cho máy chiếu/tivi (`BigScreen`); nút "Có mã phiên? Vào phòng" ở màn đăng nhập và Tạo mới.
+- Lịch sử trình chiếu lấy từ máy chủ (`loadHosted`), xem/đổi tên/xoá/xuất CSV từng phiên; đã bỏ phần bịa người tham gia. Phiên bị bỏ quên tự đóng sau 12 giờ.
+- "Nhân bản" tạo bài thật (để "Chỉ mình tôi"); bỏ mục chia sẻ lên hồ sơ (chỉ lưu trên máy). Khách xem được giải đấu từ link.
+- Nhận diện chủ bài dùng chung `isMyPost` (trước đây mở bài mình từ link/bảng tin bị mất nút Trình chiếu).
+
 Đề xuất, chờ chủ dự án chọn:
 1. Trước khi ra mắt: nâng gói máy chủ Render (gói miễn phí ngủ khi vắng khách, lần mở đầu chậm).
-2. Cho người quét QR tham gia trình chiếu Path/Rankie mà không cần đăng nhập (cần sửa backend).
-3. Lưu lịch sử trình chiếu Path/Rankie lên máy chủ (hiện mất khi tải lại trang).

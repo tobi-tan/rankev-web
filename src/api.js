@@ -418,7 +418,9 @@ export const sessions = {
 
 // ---------------- Live presentation sessions (join by code) ----------------
 export const live = {
-  create(postId, name) { return apiFetch('/live-sessions', { method: 'POST', body: { postId, name } }); },
+  create(postId, name, durationMinutes = null) { return apiFetch('/live-sessions', { method: 'POST', body: { postId, name, durationMinutes } }); },
+  rename(sessionId, name) { return apiFetch(`/live-sessions/${sessionId}`, { method: 'PATCH', body: { name } }); },
+  remove(sessionId) { return apiFetch(`/live-sessions/${sessionId}`, { method: 'DELETE' }); },
   byCode(code) { return apiFetch(`/live-sessions/code/${encodeURIComponent(code)}`, { auth: false }); },
   start(sessionId, durationMinutes = null) { return apiFetch(`/live-sessions/${sessionId}/start`, { method: 'POST', body: { durationMinutes } }); },
   join(sessionId, name) { return apiFetch(`/live-sessions/${sessionId}/join`, { auth: false, method: 'POST', body: { name } }); },
