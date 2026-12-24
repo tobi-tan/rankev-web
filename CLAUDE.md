@@ -45,7 +45,7 @@ Chủ dự án (24/12/2026): Claude tự thử hết, họ chỉ kiểm tra khi 
 - Phòng thi: điểm quy về thang 10 (trước 2/2 câu đúng hiện "2/10, Chưa đạt"); máy dự thi hỏi máy chủ thưa hơn để lớp đông chung Wi-Fi không bị chặn.
 - Chơi xong Path tải được bình luận ngay; chạm tên tác giả trong bài mở được hồ sơ.
 
-Trên nhánh `claude/adoring-allen-do8lm4`, CHƯA gộp `main` (chờ chủ dự án duyệt):
+Đã lên `main` (giao diện mới), chủ dự án duyệt gộp 24/12/2026:
 - Dựng giao diện theo ảnh mẫu chủ dự án gửi (5 màn): thẻ bo góc, nền xanh đậm, nút vàng; đối đầu có nút "Chọn" từng bên, giấu tỉ lệ tới khi chọn; Path có thanh tiến độ và màn "Kết quả của bạn"; hồ sơ có nút Sửa/Chia sẻ/Cài đặt.
 - Tạo Path thành 3 bước (Mở đầu, Câu hỏi, Kết thúc), có Xem thử và sơ đồ câu chuyện.
 - Khách mở link bài xem được ngay (`GuestPostView`), chơi được Path; bình chọn/làm bài/bình luận mới cần đăng nhập. Giải đấu vẫn cần đăng nhập.
