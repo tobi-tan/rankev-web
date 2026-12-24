@@ -3810,7 +3810,7 @@ async function removeBackgroundBlob(src, onStage) {
 }
 
 // Chọn file từ máy → xem trước tức thì (blob) → upload → URL thật. Video đi /uploads/video.
-function pickMediaUpload(accept, apply) {
+function pickMediaUpload(accept, apply, onFail) {
   const input = document.createElement("input");
   input.type = "file";
   input.accept = accept;
@@ -3823,7 +3823,7 @@ function pickMediaUpload(accept, apply) {
     apply(URL.createObjectURL(file) + (video ? "#rk-video" : ""));
     (video ? api.uploadVideo(file) : api.uploadImage(file, "image"))
       .then((res) => { if (res && res.url) apply(res.url); })
-      .catch(() => window.alert("Tải lên thất bại, thử lại sau."));
+      .catch(() => { onFail?.(); window.alert("Tải lên thất bại, thử lại sau."); });
   };
   input.click();
 }
@@ -6587,7 +6587,7 @@ function SearchView({ allPosts, votedMap, participatedKeys, participationByKey, 
         >
           <ChevronLeft size={20} />
         </button>
-        <div style={{ flex: 1, display: "flex", alignItems: "center", gap: 8, background: C.surface, border: `1px solid ${C.border}`, borderRadius: 10, padding: "9px 12px" }}>
+        <div style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 8, background: C.surface, border: `1px solid ${C.border}`, borderRadius: 10, padding: "9px 12px" }}>
           <Search size={16} color={C.textFaint} />
           <input
             autoFocus
@@ -6595,10 +6595,10 @@ function SearchView({ allPosts, votedMap, participatedKeys, participationByKey, 
             onChange={(e) => { setQuery(e.target.value); setBrowseCategory(null); }}
             onKeyDown={(e) => e.key === "Enter" && commitSearch(query)}
             placeholder="Tìm Rankie, chủ đề, tác giả..."
-            style={{ flex: 1, background: "transparent", border: "none", outline: "none", color: C.text, fontFamily: bodyFont, fontSize: 14 }}
+            style={{ flex: 1, minWidth: 0, background: "transparent", border: "none", outline: "none", color: C.text, fontFamily: bodyFont, fontSize: 14 }}
           />
           {query && (
-            <button onClick={() => setQuery("")} style={{ background: "none", border: "none", color: C.textFaint, cursor: "pointer", display: "grid", placeItems: "center" }}>
+            <button onClick={() => setQuery("")} aria-label="Xoá chữ tìm" style={{ background: "none", border: "none", color: C.textFaint, cursor: "pointer", display: "grid", placeItems: "center" }}>
               <X size={15} />
             </button>
           )}
@@ -6721,15 +6721,20 @@ function SearchView({ allPosts, votedMap, participatedKeys, participationByKey, 
 // ---------- COMMENTS (shared by Rankie & Path) ----------
 // Bảng emoji hệ thống dùng cho ô bình luận (không cần asset).
 const COMMENT_EMOJIS = ["😀","😂","🥰","😍","😎","🤔","😢","😡","👍","👎","🔥","🎉","❤️","💯","🙏","👏","🥳","😭","🤯","✨","⚽","🎮","🎯","🚀"];
-const MOCK_IMG_COLORS = ["#3A4E6A","#5A3E4E","#2E5D4E","#5A4E2E","#4A2E5A"];
-function mockImageColor() { return MOCK_IMG_COLORS[Math.floor(Math.random() * MOCK_IMG_COLORS.length)]; }
 const iconGhost = { background: "none", border: "none", cursor: "pointer", padding: 4, display: "grid", placeItems: "center", borderRadius: 8 };
 
 // Ô soạn bình luận/trả lời: text + emoji picker + đính ảnh (mô phỏng). `extra` là phần
 // chọn phương án ủng hộ (chỉ dùng cho bình luận gốc).
-function CommentComposer({ value, onChange, onSubmit, placeholder, image, setImage, extra, submitLabel = "Đăng", compact }) {
+function CommentComposer({ value, onChange, onSubmit, placeholder, image, setImage, extra, submitLabel = "Đăng", compact, busy = false, error = null }) {
   const [showEmoji, setShowEmoji] = useState(false);
-  const canSend = value.trim() || image;
+  const uploading = typeof image === "string" && image.startsWith("blob:"); // ảnh còn đang tải lên
+  const canSend = !busy && !uploading && (value.trim() || image);
+  const pickRef = useRef(0); // bỏ ảnh giữa chừng thì kết quả tải lên về sau không được gắn lại
+  const pickImage = () => {
+    const id = ++pickRef.current;
+    pickMediaUpload("image/*", (url) => { if (pickRef.current === id) setImage(url); }, () => { if (pickRef.current === id) setImage(null); });
+  };
+  const clearImage = () => { pickRef.current++; setImage?.(null); };
   return (
     <div style={{ background: C.surfaceRaised, borderRadius: 14, padding: compact ? 10 : 12 }}>
       <textarea
@@ -6741,10 +6746,11 @@ function CommentComposer({ value, onChange, onSubmit, placeholder, image, setIma
       />
       {image && (
         <div style={{ marginTop: 6, display: "inline-block", position: "relative" }}>
-          <div style={{ width: 54, height: 54, borderRadius: 8, background: image }} />
-          <button onClick={() => setImage && setImage(null)} style={{ position: "absolute", top: -6, right: -6, width: 18, height: 18, borderRadius: 999, background: C.bg, border: `1px solid ${C.border}`, color: C.textMuted, cursor: "pointer", display: "grid", placeItems: "center", fontSize: 10 }}>✕</button>
+          <Pic src={image} alt="Ảnh đính kèm" style={{ display: "block", width: 72, height: 72, borderRadius: 8, objectFit: "cover", opacity: uploading ? 0.5 : 1 }} />
+          <button onClick={clearImage} aria-label="Bỏ ảnh" style={{ position: "absolute", top: -6, right: -6, width: 18, height: 18, borderRadius: 999, background: C.bg, border: `1px solid ${C.border}`, color: C.textMuted, cursor: "pointer", display: "grid", placeItems: "center", fontSize: 10 }}>✕</button>
         </div>
       )}
+      {error && <div role="alert" style={{ marginTop: 8, fontFamily: bodyFont, fontSize: 14, lineHeight: 1.4, color: C.coral }}>{error}</div>}
       {extra}
       {showEmoji && (
         <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 8, padding: 8, background: C.bg, borderRadius: 10, border: `1px solid ${C.border}` }}>
@@ -6756,9 +6762,9 @@ function CommentComposer({ value, onChange, onSubmit, placeholder, image, setIma
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 8 }}>
         <div style={{ display: "flex", gap: 4 }}>
           <button onClick={() => setShowEmoji((v) => !v)} title="Biểu tượng cảm xúc" style={iconGhost}><Smile size={18} color={showEmoji ? C.gold : C.textMuted} /></button>
-          {setImage && <button onClick={() => setImage(image ? null : mockImageColor())} title="Đính ảnh" style={iconGhost}><ImageIcon size={18} color={image ? C.gold : C.textMuted} /></button>}
+          {setImage && <button onClick={pickImage} title="Đính ảnh" style={iconGhost}><ImageIcon size={18} color={image ? C.gold : C.textMuted} /></button>}
         </div>
-        <button onClick={onSubmit} disabled={!canSend} style={{ padding: "7px 16px", borderRadius: 9, border: "none", background: canSend ? C.gold : C.surfaceRaised, color: canSend ? "#1A1305" : C.textFaint, fontFamily: bodyFont, fontWeight: 700, fontSize: 14, cursor: canSend ? "pointer" : "not-allowed" }}>{submitLabel}</button>
+        <button onClick={onSubmit} disabled={!canSend} style={{ padding: "7px 16px", borderRadius: 9, border: "none", background: canSend ? C.gold : C.surfaceRaised, color: canSend ? "#1A1305" : C.textFaint, fontFamily: bodyFont, fontWeight: 700, fontSize: 14, cursor: canSend ? "pointer" : "not-allowed" }}>{busy ? "Đang gửi…" : uploading ? "Đang tải ảnh…" : submitLabel}</button>
       </div>
     </div>
   );
@@ -6811,16 +6817,22 @@ function CommentsSection({ initialComments, getSupportLabel, supportOptions, pro
   const [replyDraft, setReplyDraft] = useState("");
   const [replyImage, setReplyImage] = useState(null);
 
+  const [loadState, setLoadState] = useState(apiMode ? "loading" : "ready"); // loading | ready | error
+  const [reload, setReload] = useState(0);
+  const [sending, setSending] = useState(null); // null | "root" | id bình luận đang được trả lời
+  const [sendErr, setSendErr] = useState(null); // { at: "root" | id, text }
+
   // Nạp comment THẬT cho bài API (lọc theo ending nếu là thảo luận theo kết quả Path).
   useEffect(() => {
     if (!apiMode) return;
     let alive = true;
+    setLoadState("loading");
     commentApi
       .list(postId, ending ? { ending } : {})
-      .then((res) => { if (alive) setComments(((res && res.items) || res || []).map(apiCommentToProto)); })
-      .catch(() => {});
+      .then((res) => { if (alive) { setComments(((res && res.items) || res || []).map(apiCommentToProto)); setLoadState("ready"); } })
+      .catch(() => { if (alive) setLoadState("error"); });
     return () => { alive = false; };
-  }, [apiMode, postId, ending]);
+  }, [apiMode, postId, ending, reload]);
 
   const toggleSupport = (id) =>
     setDraftSupport((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
@@ -6830,14 +6842,15 @@ function CommentsSection({ initialComments, getSupportLabel, supportOptions, pro
       .list(postId, { parentId: cid })
       .then((res) => {
         const items = ((res && res.items) || res || []).map(apiCommentToProto).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
-        setComments((prev) => prev.map((x) => (x.id === cid ? { ...x, replies: items, repliesLoaded: true } : x)));
+        setComments((prev) => prev.map((x) => (x.id === cid ? { ...x, replies: items, repliesLoaded: true, repliesError: false } : x)));
       })
-      .catch(() => {});
+      .catch(() => setComments((prev) => prev.map((x) => (x.id === cid ? { ...x, repliesError: true } : x))));
   };
 
   // Áp lên bình luận gốc HOẶC trả lời có id tương ứng.
   const patchAny = (id, fn) => setComments((prev) => prev.map((c) => (c.id === id ? fn(c) : c.replies?.some((r) => r.id === id) ? { ...c, replies: c.replies.map((r) => (r.id === id ? fn(r) : r)) } : c)));
   const react = (id, kind) => {
+    const before = comments.flatMap((c) => [c, ...(c.replies || [])]).find((c) => c.id === id);
     patchAny(id, (c) => {
       let { rankUp = 0, rankDown = 0, myReaction } = c;
       if (myReaction === "up") rankUp--;
@@ -6852,42 +6865,51 @@ function CommentsSection({ initialComments, getSupportLabel, supportOptions, pro
       api.comments
         .rank(id, kind)
         .then((res) => patchAny(id, (c) => ({ ...c, rankUp: res.rankUp, rankDown: res.rankDown, myReaction: res.myRank === 1 ? "up" : res.myRank === -1 ? "down" : null })))
-        .catch(() => {});
+        .catch(() => { if (before) patchAny(id, (c) => ({ ...c, rankUp: before.rankUp, rankDown: before.rankDown, myReaction: before.myReaction })); });
     }
   };
 
+  // Chỉ xoá ô nhập khi máy chủ đã nhận — gửi lỗi thì chữ và ảnh vẫn còn để bấm gửi lại.
+  const failText = (e) => `Chưa gửi được, nội dung vẫn còn đây. ${e?.message || "Kiểm tra mạng rồi thử lại."}`;
   const post = () => {
-    if (!draft.trim() && !draftImage) return;
+    if (sending || (!draft.trim() && !draftImage)) return;
+    const reset = () => { setDraft(""); setDraftSupport([]); setDraftImage(null); };
+    setSendErr(null);
     if (apiMode) {
-      const body = { text: draft.trim() || undefined, supports: draftSupport.length ? draftSupport : undefined };
-      if (draftImage && /^https?:/.test(draftImage)) body.imageUrl = draftImage;
+      setSending("root");
       commentApi
-        .create(postId, body)
-        .then((c) => { setComments((prev) => [apiCommentToProto(c), ...prev]); onCommentAdded?.(); })
-        .catch(() => {});
-    } else {
-      setComments((prev) => [
-        { id: "c" + Date.now(), user: "Bạn", text: draft.trim(), image: draftImage, rankUp: 0, rankDown: 0, supports: draftSupport, createdAt: Date.now(), myReaction: null, replies: [] },
-        ...prev,
-      ]);
-      onCommentAdded?.();
+        .create(postId, { text: draft.trim() || undefined, supports: draftSupport.length ? draftSupport : undefined, imageUrl: draftImage || undefined })
+        .then((c) => { setComments((prev) => [apiCommentToProto(c), ...prev]); reset(); onCommentAdded?.(); })
+        .catch((e) => setSendErr({ at: "root", text: failText(e) }))
+        .finally(() => setSending(null));
+      return;
     }
-    setDraft(""); setDraftSupport([]); setDraftImage(null);
+    setComments((prev) => [
+      { id: "c" + Date.now(), user: "Bạn", text: draft.trim(), image: draftImage, rankUp: 0, rankDown: 0, supports: draftSupport, createdAt: Date.now(), myReaction: null, replies: [] },
+      ...prev,
+    ]);
+    onCommentAdded?.();
+    reset();
   };
 
   const postReply = (cid) => {
-    if (!replyDraft.trim() && !replyImage) return;
+    if (sending || (!replyDraft.trim() && !replyImage)) return;
+    const reset = () => { setReplyTo(null); setReplyDraft(""); setReplyImage(null); };
+    setSendErr(null);
     if (apiMode && isUuid(cid)) {
+      setSending(cid);
       commentApi
-        .create(postId, { text: replyDraft.trim() || undefined, parentId: cid })
-        .then((c) =>
-          setComments((prev) => prev.map((x) => (x.id === cid ? { ...x, replyCount: (x.replyCount || 0) + 1, replies: [...(x.replies || []), apiCommentToProto(c)] } : x)))
-        )
-        .catch(() => {});
-    } else {
-      setComments((prev) => prev.map((c) => (c.id === cid ? { ...c, replies: [...(c.replies || []), { id: "r" + Date.now(), user: "Bạn", text: replyDraft.trim(), image: replyImage, createdAt: Date.now() }] } : c)));
+        .create(postId, { text: replyDraft.trim() || undefined, parentId: cid, imageUrl: replyImage || undefined })
+        .then((c) => {
+          setComments((prev) => prev.map((x) => (x.id === cid ? { ...x, replyCount: (x.replyCount || 0) + 1, replies: [...(x.replies || []), apiCommentToProto(c)] } : x)));
+          reset();
+        })
+        .catch((e) => setSendErr({ at: cid, text: failText(e) }))
+        .finally(() => setSending(null));
+      return;
     }
-    setReplyTo(null); setReplyDraft(""); setReplyImage(null);
+    setComments((prev) => prev.map((c) => (c.id === cid ? { ...c, replies: [...(c.replies || []), { id: "r" + Date.now(), user: "Bạn", text: replyDraft.trim(), image: replyImage, createdAt: Date.now() }] } : c)));
+    reset();
   };
 
   const sorted = [...comments].sort((a, b) =>
@@ -6939,12 +6961,18 @@ function CommentsSection({ initialComments, getSupportLabel, supportOptions, pro
 
       {/* Composer bình luận gốc */}
       <div style={{ marginBottom: 14 }}>
-        <CommentComposer value={draft} onChange={setDraft} onSubmit={post} placeholder={placeholder} image={draftImage} setImage={setDraftImage} extra={(draft.trim() || draftImage || draftSupport.length) ? supportPicker : null} />
+        <CommentComposer value={draft} onChange={setDraft} onSubmit={post} placeholder={placeholder} image={draftImage} setImage={setDraftImage} busy={sending === "root"} error={sendErr?.at === "root" ? sendErr.text : null} extra={(draft.trim() || draftImage || draftSupport.length) ? supportPicker : null} />
       </div>
 
       {/* Danh sách bình luận — kiểu TikTok/IG: ảnh đại diện · tên · thời gian, nội dung, hàng "Trả lời · ⇧ số ⇩" */}
       <div style={{ display: "flex", flexDirection: "column" }}>
-        {sorted.length === 0 && (
+        {loadState === "error" && (
+          <div style={{ color: C.textMuted, fontFamily: bodyFont, fontSize: 14, padding: "8px 0" }}>
+            Chưa tải được bình luận. <button onClick={() => setReload((n) => n + 1)} style={{ background: "none", border: "none", padding: "4px 2px", color: C.gold, fontFamily: bodyFont, fontSize: 14, fontWeight: 700, cursor: "pointer" }}>Thử lại</button>
+          </div>
+        )}
+        {loadState === "loading" && sorted.length === 0 && <div style={{ color: C.textFaint, fontFamily: bodyFont, fontSize: 14, padding: "8px 0" }}>Đang tải bình luận…</div>}
+        {loadState === "ready" && sorted.length === 0 && (
           <div style={{ color: C.textFaint, fontFamily: bodyFont, fontSize: 14, padding: "8px 0" }}>Chưa có bình luận nào. Hãy là người đầu tiên!</div>
         )}
         {sorted.map((c) => {
@@ -6955,7 +6983,7 @@ function CommentsSection({ initialComments, getSupportLabel, supportOptions, pro
               <div style={{ paddingLeft: 42 }}>
                 {apiMode && !c.repliesLoaded && (c.replyCount || 0) > (c.replies?.length || 0) && (
                   <button onClick={() => loadReplies(c.id)} style={{ marginTop: 8, display: "flex", alignItems: "center", gap: 8, background: "none", border: "none", padding: 0, cursor: "pointer", fontFamily: bodyFont, fontSize: 12.5, fontWeight: 700, color: C.textMuted }}>
-                    <span style={{ width: 22, height: 1, background: C.border }} /> Xem {c.replyCount} trả lời
+                    <span style={{ width: 22, height: 1, background: C.border }} /> {c.repliesError ? "Chưa tải được, bấm để thử lại" : `Xem ${c.replyCount} trả lời`}
                   </button>
                 )}
                 {(c.replies || []).map((r) => (
@@ -6965,7 +6993,7 @@ function CommentsSection({ initialComments, getSupportLabel, supportOptions, pro
                 ))}
                 {replyTo === c.id && (
                   <div style={{ marginTop: 10 }}>
-                    <CommentComposer value={replyDraft} onChange={setReplyDraft} onSubmit={() => postReply(c.id)} placeholder={`Trả lời ${c.user}...`} image={replyImage} setImage={setReplyImage} submitLabel="Gửi" compact />
+                    <CommentComposer value={replyDraft} onChange={setReplyDraft} onSubmit={() => postReply(c.id)} placeholder={`Trả lời ${c.user}...`} image={replyImage} setImage={setReplyImage} busy={sending === c.id} error={sendErr?.at === c.id ? sendErr.text : null} submitLabel="Gửi" compact />
                   </div>
                 )}
               </div>
@@ -7011,7 +7039,7 @@ function CommentRow({ c, small = false, getSupportLabel, supportPrefix, onReact,
           <span style={{ color: C.textFaint, fontFamily: bodyFont, fontSize: 12, whiteSpace: "nowrap", flexShrink: 0 }}>{timeAgo(c.createdAt)}</span>
         </div>
         {c.text && <div style={{ color: C.text, fontFamily: bodyFont, fontSize: small ? 13.5 : 14, lineHeight: 1.45, wordBreak: "break-word", marginTop: 2 }}><MentionText text={c.text} /></div>}
-        {c.image && <div style={{ marginTop: 6, width: small ? 96 : 120, height: small ? 96 : 120, borderRadius: 10, background: c.image }} />}
+        {c.image && <Pic src={c.image} alt="Ảnh trong bình luận" style={{ display: "block", marginTop: 6, maxWidth: small ? 140 : 200, maxHeight: small ? 140 : 200, borderRadius: 10, objectFit: "cover" }} />}
         <div style={{ marginTop: 6, display: "flex", gap: 16, alignItems: "center" }}>
           {onReply && <button onClick={onReply} style={{ background: "none", border: "none", padding: 0, cursor: "pointer", fontFamily: bodyFont, fontSize: 12.5, fontWeight: 700, color: replying ? C.gold : C.textMuted }}>Trả lời</button>}
           {onReact && (
@@ -7687,12 +7715,6 @@ function RankieDetailView({ rankie, options, setOptions, voted, setVoted, onBack
   const [resultMetric, setResultMetric] = useState("votes"); // "votes" (kể cả spam) | "voters" (chỉ user đã vote)
   // Nhãn tên loại biểu đồ nháy lên khi đổi rồi mờ dần.
   const [chartFlash, setChartFlash] = useState(null);
-  const [presentLockMsg, setPresentLockMsg] = useState(false);
-  useEffect(() => {
-    if (!presentLockMsg) return;
-    const t = setTimeout(() => setPresentLockMsg(false), 2800);
-    return () => clearTimeout(t);
-  }, [presentLockMsg]);
   useEffect(() => {
     if (!chartFlash) return;
     const id = setTimeout(() => setChartFlash(null), 1400);
@@ -7874,28 +7896,10 @@ function RankieDetailView({ rankie, options, setOptions, voted, setVoted, onBack
         onBack={onBack}
         right={
           <div style={{ position: "relative", display: "flex", gap: 4, alignItems: "center" }}>
-            {(() => {
-              const isOwner = rankie.mine || rankie.author?.id === "me";
-              let lockReason = null;
-              if (!isOwner) {
-                if (!rankie.allowGuestPresent) lockReason = "Chủ bài chưa cho phép người khác trình chiếu";
-                else if (!voted) lockReason = "Hãy bình chọn trước khi trình chiếu";
-              }
-              const locked = !!lockReason;
-              return (
-                <button
-                  onClick={locked ? () => setPresentLockMsg(lockReason) : onPresent}
-                  title={lockReason || "Bắt đầu trình chiếu"}
-                  style={{ background: "none", border: "none", cursor: "pointer", display: "grid", placeItems: "center", width: 36, height: 36, borderRadius: 10, padding: 0 }}
-                >
-                  {locked ? <MonitorOff size={20} color={C.coral} /> : <MonitorPlay size={20} color={C.teal} />}
-                </button>
-              );
-            })()}
-            {presentLockMsg && (
-              <div style={{ position: "absolute", top: "100%", right: 0, marginTop: 4, background: C.surfaceRaised, border: `1px solid ${C.coral}`, borderRadius: 10, padding: "8px 12px", fontFamily: bodyFont, fontSize: 12, color: C.text, whiteSpace: "nowrap", boxShadow: "0 6px 20px rgba(0,0,0,0.4)", zIndex: 20 }}>
-                {presentLockMsg}
-              </div>
+            {(rankie.mine || rankie.author?.id === "me" || (rankie.allowGuestPresent && voted)) && (
+              <button onClick={onPresent} title="Trình chiếu" aria-label="Trình chiếu" style={{ background: "none", border: "none", cursor: "pointer", display: "grid", placeItems: "center", width: 36, height: 36, borderRadius: 10, padding: 0 }}>
+                <MonitorPlay size={20} color={C.teal} />
+              </button>
             )}
           </div>
         }
@@ -8289,6 +8293,7 @@ function RankieDetailView({ rankie, options, setOptions, voted, setVoted, onBack
                           display: "flex",
                           flexDirection: "column",
                           alignItems: "center",
+                          justifyContent: "center",
                           gap: 6,
                           padding: "12px 8px",
                           borderRadius: 14,
@@ -8326,9 +8331,9 @@ function RankieDetailView({ rankie, options, setOptions, voted, setVoted, onBack
                         )}
                         {o.flag ? (
                           <span style={{ fontSize: 34, lineHeight: 1 }}>{o.flag}</span>
-                        ) : (
+                        ) : options.some((x) => x.image || x.emoji) ? (
                           <Illustration emoji={o.emoji} image={o.image} size={56} radius={12} />
-                        )}
+                        ) : null}
                         <span
                           style={{
                             fontFamily: bodyFont,
@@ -9797,14 +9802,15 @@ function DeckCardResultPreview({ deck }) {
 }
 
 // Full Deck-taking experience: step-by-step or single-scroll, per the deck's answerMode.
-function DeckView({ deck, onPresent, onComplete, onCommentAdded, onShareToProfile, contacts = [], onShared, bookmarked = false, onToggleBookmark, initialAnswers = null, initialSubmitted = false, serverResult = null, serverStats = null }) {
+function DeckView({ deck, onPresent, onComplete, onCommentAdded, onShareToProfile, contacts = [], onShared, bookmarked = false, onToggleBookmark, initialAnswers = null, initialSubmitted = false, initialFresh = false, serverResult = null, serverStats = null }) {
   const [ownerShareOpen, setOwnerShareOpen] = useState(false);
   const ownerCommentsRef = useRef(null);
   const [started, setStarted] = useState(!!initialSubmitted);
   const [answers, setAnswers] = useState(initialAnswers || {}); // { [questionId]: answer }
   const [stepIdx, setStepIdx] = useState(0);
   const [submitted, setSubmitted] = useState(!!initialSubmitted);
-  const [freshSubmit, setFreshSubmit] = useState(false); // true chỉ khi vừa nộp trong phiên này (để hiện xác nhận); mở lại bài đã làm thì false
+  const [sendState, setSendState] = useState(null); // null | "busy" | câu báo lỗi khi nộp
+  const [freshSubmit, setFreshSubmit] = useState(initialFresh); // true chỉ khi vừa nộp trong phiên này (để hiện xác nhận); mở lại bài đã làm thì false
   const [showQuestionDetail, setShowQuestionDetail] = useState(false); // tóm tắt trước, bấm mới xem chi tiết từng câu
 
   const setAnswer = (qid, val) => setAnswers((prev) => ({ ...prev, [qid]: val }));
@@ -9892,8 +9898,12 @@ function DeckView({ deck, onPresent, onComplete, onCommentAdded, onShareToProfil
   const [prevScore, setPrevScore] = useState(null); // điểm lần làm trước (để hiện tiến độ)
   const [showAnalysis, setShowAnalysis] = useState(false); // mục phân tích chi tiết (mặc định thu gọn)
 
+  // Bài thật: chỉ sang màn kết quả khi máy chủ đã nhận bài và chấm xong. Lỗi thì giữ nguyên câu
+  // trả lời để nộp lại (trước đây vẫn hiện "Đã nộp bài!" kèm điểm và thứ hạng tự tính).
   const finishDeck = () => {
-    onComplete?.({
+    if (sendState === "busy") return;
+    setSendState("busy");
+    Promise.resolve(onComplete?.({
       type: "deck",
       deckMode: deck.deckMode,
       itemId: deck.id,
@@ -9901,11 +9911,12 @@ function DeckView({ deck, onPresent, onComplete, onCommentAdded, onShareToProfil
       category: deck.category,
       detail: deck.deckMode === "exam" ? `${score10}/10 điểm · ${correctCount}/${gradableCount} câu đúng` : `${answeredCount} câu đã trả lời`,
       answers: { ...answers },
-      score10: deck.deckMode === "exam" ? score10 : null, correctCount, totalGradable: gradableCount, passingScore: deck.passingScore ?? null, maxScore: deck.deckMode === "exam" ? 10 : null,
-    });
-    setSubmitted(true);
-    setFreshSubmit(true);
+      score10: deck.deckMode === "exam" ? score10 : null, correctCount, totalGradable: gradableCount, passingScore: deck.passingScore ?? null, maxScore: deck.deckMode === "exam" ? 10 : null
+    }))
+      .then(() => { setSendState(null); setSubmitted(true); setFreshSubmit(true); })
+      .catch((e) => setSendState(`Chưa nộp được, câu trả lời vẫn còn đây. ${e?.message || "Kiểm tra mạng rồi thử lại."}`));
   };
+  const sendError = sendState && sendState !== "busy" ? <div role="alert" style={{ marginTop: 8, fontFamily: bodyFont, fontSize: 14, lineHeight: 1.4, color: C.coral }}>{sendState}</div> : null;
 
   const resetDeck = () => {
     if (deck.deckMode === "exam") setPrevScore(score10); // ghi lại điểm để so sánh lần sau
@@ -10014,6 +10025,15 @@ function DeckView({ deck, onPresent, onComplete, onCommentAdded, onShareToProfil
   }
 
   // SUBMITTED SUMMARY
+  // Bài thi thật đã làm nhưng điểm chưa tải về: chờ, không tự tính điểm hay thứ hạng.
+  if (submitted && deck.deckMode === "exam" && !sr && isUuid(deck.id)) {
+    return (
+      <div style={{ padding: "48px 20px", textAlign: "center" }}>
+        <div style={{ fontFamily: displayFont, fontWeight: 600, fontSize: 22, color: C.text, lineHeight: 1.25 }}>{deck.title}</div>
+        <div style={{ fontFamily: bodyFont, fontSize: 14, color: C.textMuted, marginTop: 12 }}>Đang tải điểm của bạn…</div>
+      </div>
+    );
+  }
   if (submitted) {
     return (
       <div style={{ padding: 16 }}>
@@ -10297,7 +10317,7 @@ function DeckView({ deck, onPresent, onComplete, onCommentAdded, onShareToProfil
           )}
           <button
             onClick={() => (isLast ? finishDeck() : setStepIdx((s) => s + 1))}
-            disabled={!hasAnswer}
+            disabled={!hasAnswer || sendState === "busy"}
             style={{
               flex: 2,
               padding: 14,
@@ -10310,9 +10330,10 @@ function DeckView({ deck, onPresent, onComplete, onCommentAdded, onShareToProfil
               cursor: hasAnswer ? "pointer" : "not-allowed",
             }}
           >
-            {isLast ? "Gửi" : "Tiếp theo"}
+            {isLast ? (sendState === "busy" ? "Đang gửi…" : "Gửi") : "Tiếp theo"}
           </button>
         </div>
+        {sendError}
       </div>
     );
   }
@@ -10336,7 +10357,7 @@ function DeckView({ deck, onPresent, onComplete, onCommentAdded, onShareToProfil
       </div>
       <button
         onClick={finishDeck}
-        disabled={answeredCount === 0}
+        disabled={answeredCount === 0 || sendState === "busy"}
         style={{
           width: "100%",
           padding: 15,
@@ -10351,8 +10372,9 @@ function DeckView({ deck, onPresent, onComplete, onCommentAdded, onShareToProfil
           marginTop: 20,
         }}
       >
-        Gửi tất cả
+        {sendState === "busy" ? "Đang gửi…" : "Gửi tất cả"}
       </button>
+      {sendError}
     </div>
   );
 }
@@ -10809,7 +10831,7 @@ function LivePresenterView({ deck, onBack, onSessionEnd }) {
     api.live.start(sess.id, duration)
       .then(setResults).catch((e) => setErr(e?.message || "Không bắt đầu được")).finally(() => setBusy(false));
   };
-  const endExam = () => { if (sess) api.live.end(sess.id).then(setResults).catch(() => {}); };
+  const endExam = () => { if (sess) { setErr(null); api.live.end(sess.id).then(setResults).catch((e) => setErr(e?.message || "Chưa kết thúc được phiên, thử lại nhé.")); } };
 
   const codeCard = (
     <div style={{ ...cardSurface, textAlign: "center", marginBottom: 14 }}>
@@ -14257,6 +14279,7 @@ function ChatDetailView({ conversation, currentUserId, onOpenShare, onAfterSend,
   const [text, setText] = useState("");
   const [pollOpen, setPollOpen] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [sendError, setSendError] = useState(null); // vd. "Không thể nhắn tin với người này" (đã chặn)
   const bottomRef = useRef(null);
   const author = conversation.members?.[0] || { name: conversation.title || "Nhóm", avatarEmoji: "💬", avatarColor: C.goldSoft };
@@ -14266,14 +14289,14 @@ function ChatDetailView({ conversation, currentUserId, onOpenShare, onAfterSend,
   const load = useCallback(() => {
     if (!conversation.id) { setLoading(false); return; }
     // Giữ các tin đang gửi dở (mờ) khi nạp lại danh sách từ server.
-    api.messaging.messages(conversation.id).then((r) => { setMessages((prev) => [...(r.items || []), ...prev.filter((m) => m._pending)]); setLoading(false); }).catch(() => setLoading(false));
+    api.messaging.messages(conversation.id).then((r) => { setMessages((prev) => [...(r.items || []), ...prev.filter((m) => m._pending)]); setLoading(false); setLoadFailed(false); }).catch(() => { setLoading(false); setLoadFailed(true); });
   }, [conversation.id]);
 
   const sendText = (t, tmpId) => {
     if (!conversation.id) { queueRef.current.push({ tmpId, body: t }); return; }
     api.messaging.send(conversation.id, { body: t })
       .then((m) => { setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev.filter((x) => x.id !== tmpId) : prev.map((x) => (x.id === tmpId ? m : x)))); onAfterSend?.(); })
-      .catch((e) => { setMessages((prev) => prev.filter((x) => x.id !== tmpId)); setText(t); setSendError(e?.message || "Không gửi được tin nhắn"); });
+      .catch((e) => { setMessages((prev) => prev.filter((x) => x.id !== tmpId)); setText((cur) => (cur.trim() ? `${t}\n${cur}` : t)); setSendError(e?.message || "Không gửi được tin nhắn"); });
   };
 
   useEffect(() => {
@@ -14325,11 +14348,16 @@ function ChatDetailView({ conversation, currentUserId, onOpenShare, onAfterSend,
       .catch((e) => setSendError(e?.message || "Không gửi được bình chọn"));
   };
   const votePoll = (msgId, optionIdx) => {
-    // optimistic
+    // Hiện lựa chọn ngay; gửi lỗi thì trả về lựa chọn cũ.
+    const oldVote = messages.find((m) => m.id === msgId)?.myVote;
+    setSendError(null);
     setMessages((prev) => prev.map((m) => m.id === msgId ? { ...m, myVote: optionIdx } : m));
     api.messaging.votePoll(msgId, optionIdx).then((res) => {
       setMessages((prev) => prev.map((m) => m.id === msgId ? { ...m, pollVotes: res.pollVotes, pollTotal: res.pollTotal, myVote: res.myVote } : m));
-    }).catch(() => {});
+    }).catch((e) => {
+      setMessages((prev) => prev.map((m) => m.id === msgId ? { ...m, myVote: oldVote } : m));
+      setSendError(e?.message || "Không gửi được bình chọn");
+    });
   };
 
   // ---- Giao diện kiểu TikTok: thẻ hồ sơ đầu cuộc trò chuyện, mốc giờ ở giữa giữa các cụm tin,
@@ -14385,7 +14413,12 @@ function ChatDetailView({ conversation, currentUserId, onOpenShare, onAfterSend,
           </div>
         )}
         {loading && <div style={{ textAlign: "center", color: C.textFaint, fontFamily: bodyFont, fontSize: 14, padding: 20 }}>Đang tải…</div>}
-        {!loading && messages.length === 0 && <div style={{ textAlign: "center", color: C.textFaint, fontFamily: bodyFont, fontSize: 14, padding: "0 20px 20px" }}>Gửi lời chào đầu tiên 👋</div>}
+        {loadFailed && (
+          <div style={{ textAlign: "center", color: C.textMuted, fontFamily: bodyFont, fontSize: 14, padding: "0 20px 20px" }}>
+            Chưa tải được tin nhắn. <button onClick={() => { setLoading(true); setLoadFailed(false); load(); }} style={{ background: "none", border: "none", padding: "4px 2px", color: C.gold, fontFamily: bodyFont, fontSize: 14, fontWeight: 700, cursor: "pointer" }}>Thử lại</button>
+          </div>
+        )}
+        {!loading && !loadFailed && messages.length === 0 && <div style={{ textAlign: "center", color: C.textFaint, fontFamily: bodyFont, fontSize: 14, padding: "0 20px 20px" }}>Gửi lời chào đầu tiên 👋</div>}
         {messages.map((msg, i) => {
           const isMe = msg.senderId === currentUserId;
           const prev = messages[i - 1], next = messages[i + 1];
@@ -16171,7 +16204,7 @@ function ProfileView({
             <div style={{ padding: "0 18px 8px", fontFamily: bodyFont, fontWeight: 700, fontSize: 18, color: C.text }}>Cài đặt</div>
             <SheetRow icon={Edit3} label="Sửa hồ sơ" onClick={() => { setSettingsOpen(false); setEditOpen(true); }} />
             {mod && <SheetRow icon={ShieldCheck} label="Quyền riêng tư" onClick={() => { setSettingsOpen(false); setPrivacyOpen(true); }} />}
-            {onReplayOnboarding && <SheetRow icon={Sparkles} label="Xem lại phần giới thiệu" hint="Chơi thử 4 màn: đối đầu · path · survey · exam" onClick={() => { setSettingsOpen(false); onReplayOnboarding(); }} />}
+            {onReplayOnboarding && <SheetRow icon={Sparkles} label="Xem lại phần giới thiệu" hint="Chơi thử: đối đầu · path · survey · exam" onClick={() => { setSettingsOpen(false); onReplayOnboarding(); }} />}
             {onToggleTheme && <SheetRow icon={theme === "light" ? Moon : Sun} label={theme === "light" ? "Chuyển giao diện tối" : "Chuyển giao diện sáng"} onClick={() => { onToggleTheme(); setSettingsOpen(false); }} />}
             {isAdmin && !pageSession.active() && <SheetRow icon={Repeat} label="Chuyển sang Rankev" hint="Đăng bài, trả lời dưới tên tài khoản chính thức" onClick={async () => {
               setSettingsOpen(false);
@@ -17515,7 +17548,6 @@ const ONB_TERMS = [
   { id: "skim", tag: "B", label: "Đọc lướt mấy ý chính" },
   { id: "agree", tag: "C", label: "Bấm đồng ý như mọi người 😅" },
 ];
-const ONB_AGE_BUCKETS = ["<18", "18-24", "25-34", "35-44", "45+"];
 const ONB_GENDERS = ["Nam", "Nữ", "Khác"];
 // Gợi ý nghề (search droplist) — không ép chọn, có thể tự nhập.
 const ONB_OCCUPATIONS = [
@@ -17526,14 +17558,6 @@ const ONB_OCCUPATIONS = [
   "Chủ doanh nghiệp", "Công chức", "Nội trợ", "Đã nghỉ hưu",
 ];
 // khoảng tuổi suy ra từ ngày sinh (khớp backend) — để tô đậm phổ tuổi của bạn.
-function onbAgeBucket(dob) {
-  if (!dob) return null;
-  const d = new Date(dob); if (isNaN(d.getTime())) return null;
-  const n = new Date(); let a = n.getFullYear() - d.getFullYear();
-  const m = n.getMonth() - d.getMonth(); if (m < 0 || (m === 0 && n.getDate() < d.getDate())) a--;
-  if (a < 0 || a > 120) return null;
-  return a < 18 ? "<18" : a <= 24 ? "18-24" : a <= 34 ? "25-34" : a <= 44 ? "35-44" : "45+";
-}
 function onbAge(dob) {
   if (!dob) return null;
   const d = new Date(dob); if (isNaN(d.getTime())) return null;
@@ -17850,111 +17874,6 @@ function OnbPath({ stats, revealed, busy, onDone, mine }) {
   );
 }
 
-// 3) SURVEY — mỗi ngày lướt mạng xã hội bao lâu?
-const ONB_SCREEN = [["<1", "📵", "Dưới 1 giờ"], ["1-3", "📱", "1 – 3 giờ"], ["3-5", "🤳", "3 – 5 giờ"], ["5+", "😵", "Hơn 5 giờ"]];
-function OnbSurvey({ stats, revealed, busy, onPick, mine }) {
-  const st = stats || {}; const total = st.voters || 0;
-  const max = Math.max(1, ...ONB_SCREEN.map(([id]) => st.counts?.[id] || 0));
-  return (
-    <div>
-      {onbTag(Layers, "Survey ẩn danh")}
-      {onbTitle("Mỗi ngày bạn lướt mạng xã hội bao lâu?", "Thành thật nhé — khảo sát ẩn danh, chỉ hiện số liệu gộp.")}
-      {!revealed ? (
-        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-          {ONB_SCREEN.map(([id, e, label]) => (
-            <button key={id} disabled={busy} onClick={() => onPick(id)} style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px", borderRadius: 14, border: `1.5px solid ${C.border}`, background: C.surface, cursor: "pointer", textAlign: "left" }}>
-              <span style={{ fontSize: 24 }}>{e}</span><span style={{ fontFamily: bodyFont, fontWeight: 600, fontSize: 16, color: C.text }}>{label}</span>
-            </button>
-          ))}
-        </div>
-      ) : (
-        // biểu đồ cột dọc — cột của bạn vàng
-        <div style={{ display: "flex", alignItems: "flex-end", gap: 12, height: 200, padding: "12px 6px 0", animation: "popIn .3s ease" }}>
-          {ONB_SCREEN.map(([id, e, label]) => {
-            const n = st.counts?.[id] || 0; const pct = total ? Math.round((n / total) * 100) : 0; const on = mine === id;
-            return (
-              <div key={id} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 6, height: "100%", justifyContent: "flex-end" }}>
-                <span style={{ fontFamily: bodyFont, fontWeight: 800, fontSize: 15, color: on ? C.gold : C.text }}>{pct}%</span>
-                <div style={{ width: "100%", height: `${Math.max(6, (n / max) * 120)}px`, borderRadius: "10px 10px 4px 4px", background: on ? C.gold : "color-mix(in srgb, var(--teal) 60%, transparent)", transition: "height .6s cubic-bezier(.2,.7,.2,1)" }} />
-                <span style={{ fontSize: 20 }}>{e}</span>
-                <span style={{ fontFamily: bodyFont, fontSize: 11, color: on ? C.gold : C.textMuted, textAlign: "center", lineHeight: 1.2 }}>{label}</span>
-              </div>
-            );
-          })}
-        </div>
-      )}
-      {revealed && total > 0 && <div style={{ textAlign: "center", marginTop: 14, fontFamily: bodyFont, fontSize: 13, color: C.textMuted }}>{total} người đã trả lời</div>}
-    </div>
-  );
-}
-
-// 4) EXAM — 3 câu đố, chấm ngay
-const ONB_QUIZ = [
-  { q: "Thủ đô của nước Úc là thành phố nào?", opts: ["Sydney", "Canberra", "Melbourne"], a: 1, why: "Canberra được chọn làm thủ đô để “hoà giải” Sydney và Melbourne." },
-  { q: "Con vật nào có thể ngủ trong khi đứng?", opts: ["Mèo", "Ngựa", "Chó"], a: 1, why: "Ngựa có cơ chế “khoá” khớp chân nên ngủ đứng được." },
-  { q: "Từ 7/2025, Việt Nam có bao nhiêu tỉnh, thành phố?", opts: ["63", "45", "34"], a: 2, why: "Sau sắp xếp đơn vị hành chính, cả nước còn 34 tỉnh, thành phố." },
-];
-function OnbExam({ stats, revealed, busy, onDone, mine }) {
-  const [qi, setQi] = useState(0);
-  const [pickedIdx, setPickedIdx] = useState(null);
-  const [score, setScore] = useState(0);
-  const Q = ONB_QUIZ[Math.min(qi, ONB_QUIZ.length - 1)];
-  const answer = (i) => {
-    if (pickedIdx != null) return;
-    setPickedIdx(i); const right = i === Q.a; const s = score + (right ? 1 : 0); setScore(s);
-    if (right) haptic("light");
-    setTimeout(() => {
-      if (qi + 1 < ONB_QUIZ.length) { setQi(qi + 1); setPickedIdx(null); }
-      else onDone(String(s));
-    }, 1300);
-  };
-  if (revealed && mine != null) {
-    const st = stats || {}; const total = st.voters || 0; const s = Number(mine);
-    const full = total ? Math.round(((st.counts?.["3"] || 0) / total) * 100) : null;
-    return (
-      <div style={{ position: "relative", textAlign: "center" }}>
-        {onbTag(Edit3, "Exam · kết quả")}
-        <div style={{ position: "relative", width: 140, height: 140, margin: "6px auto 10px", borderRadius: 99, display: "grid", placeItems: "center", background: `conic-gradient(${C.gold} ${(s / 3) * 360}deg, ${C.surfaceRaised} 0deg)`, animation: "popIn .4s ease" }}>
-          <div style={{ width: 112, height: 112, borderRadius: 99, background: C.bg, display: "grid", placeItems: "center" }}>
-            <div><div style={{ fontFamily: displayFont, fontWeight: 800, fontSize: 38, color: C.gold, lineHeight: 1 }}>{s}/3</div><div style={{ fontFamily: bodyFont, fontSize: 12, color: C.textMuted }}>câu đúng</div></div>
-          </div>
-          <OnbConfetti show={s === 3} />
-        </div>
-        <div style={{ fontFamily: bodyFont, fontWeight: 700, fontSize: 17, color: C.text }}>{s === 3 ? "Xuất sắc! Không câu nào làm khó được bạn 🏆" : s === 2 ? "Rất khá! Chỉ trượt một câu 👏" : s === 1 ? "Khởi đầu ổn — Exam trên Rankev còn nhiều đề hay 💪" : "Không sao, ai cũng từng bắt đầu từ 0 😄"}</div>
-        {full != null && <div style={{ fontFamily: bodyFont, fontSize: 14, color: C.textMuted, marginTop: 8 }}><b style={{ color: C.gold }}>{full}%</b> người chơi đạt điểm tuyệt đối</div>}
-        <div style={{ marginTop: 14, textAlign: "left" }}>
-          {["3", "2", "1", "0"].map((k) => <OnbResultRow key={k} label={`${k}/3 câu đúng`} count={st.counts?.[k] || 0} total={total} mine={mine === k} />)}
-        </div>
-      </div>
-    );
-  }
-  return (
-    <div>
-      {onbTag(Edit3, `Exam · câu ${qi + 1}/${ONB_QUIZ.length}`)}
-      {onbTitle("Đố vui 30 giây", "Chọn đáp án — đúng sai hiện ngay, cuối bài có điểm.")}
-      <div key={qi} style={{ animation: "popIn .25s ease" }}>
-        <div style={{ fontFamily: bodyFont, fontWeight: 700, fontSize: 17, color: C.text, marginBottom: 12, lineHeight: 1.35 }}>{Q.q}</div>
-        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-          {Q.opts.map((o, i) => {
-            const show = pickedIdx != null; const right = i === Q.a; const wrongPick = show && i === pickedIdx && !right;
-            return (
-              <button key={o} disabled={busy || show} onClick={() => answer(i)}
-                style={{ display: "flex", alignItems: "center", gap: 10, padding: "14px", borderRadius: 14, textAlign: "left", cursor: show ? "default" : "pointer",
-                  border: `1.5px solid ${show && right ? C.teal : wrongPick ? C.coral : C.border}`, background: show && right ? "color-mix(in srgb, var(--teal) 18%, transparent)" : wrongPick ? "color-mix(in srgb, var(--coral) 16%, transparent)" : C.surface,
-                  animation: wrongPick ? "onbShake .35s ease" : "none" }}>
-                <span style={{ width: 26, height: 26, borderRadius: 99, display: "grid", placeItems: "center", flexShrink: 0, background: show && right ? C.teal : wrongPick ? C.coral : C.surfaceRaised, color: show && (right || wrongPick) ? "#fff" : C.textMuted, fontFamily: bodyFont, fontWeight: 700, fontSize: 13 }}>
-                  {show && right ? <Check size={15} /> : wrongPick ? <X size={15} /> : String.fromCharCode(65 + i)}
-                </span>
-                <span style={{ fontFamily: bodyFont, fontWeight: 600, fontSize: 16, color: C.text }}>{o}</span>
-              </button>
-            );
-          })}
-        </div>
-        {pickedIdx != null && <div style={{ marginTop: 12, fontFamily: bodyFont, fontSize: 13, color: C.textMuted, lineHeight: 1.45, animation: "popIn .25s ease" }}>💡 {Q.why}</div>}
-      </div>
-    </div>
-  );
-}
 
 // ===== SLIDE GIỚI THIỆU (màn đầu onboarding) — kiểu bài thuyết trình, SỐ LIỆU THẬT từ /stats/showcase =====
 function useCountUp(target, run = true, ms = 1400) {
@@ -18072,7 +17991,7 @@ function IntroDeck({ onStart }) {
         {/* 4 · 4 cách chơi */}
         <div style={slide}>
           <div style={h2}>4 cách để chơi</div>
-          <div style={sub}>Ảnh từ bài thật trên Rankev — chạm “Chơi thử” để thử cả 4.</div>
+          <div style={sub}>Ảnh từ bài thật trên Rankev — chạm “Chơi thử” để thử ngay.</div>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
             {types.map(([k, name, desc]) => {
               const m = POST_TYPE_META[k]; const Icon = m.icon; const img = data?.covers?.[k];
@@ -18097,7 +18016,7 @@ function IntroDeck({ onStart }) {
         {Array.from({ length: N }).map((_, k) => <button key={k} onClick={() => go(k)} aria-label={`Slide ${k + 1}`} style={{ width: k === i ? 20 : 7, height: 7, borderRadius: 99, border: "none", padding: 0, background: k === i ? C.gold : C.border, transition: "width .2s", cursor: "pointer" }} />)}
       </div>
       <button onClick={() => (i < N - 1 ? go(i + 1) : onStart())} style={{ ...primaryButton, width: "100%", marginTop: 16, display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
-        {i < N - 1 ? "Tiếp" : "Chơi thử 4 màn"} <ChevronRight size={18} />
+        {i < N - 1 ? "Tiếp" : "Chơi thử"} <ChevronRight size={18} />
       </button>
     </div>
   );
@@ -18110,10 +18029,8 @@ function OnboardingFlow({ onDone, theme, setTheme }) {
   const [stats, setStats] = useState({});   // {key: {counts, voters}}
   const [revealed, setRevealed] = useState({}); // {key|'demo': true}
   const [busy, setBusy] = useState(false);
-  const [occQuery, setOccQuery] = useState(""); // ô tìm nghề
-  const [occOpen, setOccOpen] = useState(false);
-  // 4 màn chơi thử (đối đầu · path · survey · exam) giới thiệu tính năng thật, rồi tới cá nhân hoá.
-  const steps = ["intro", "h2h", "path", "survey", "exam", "terms", "theme", "age", "gender", "occupation", "outro"];
+  // Chơi thử 2 màn tiêu biểu (đối đầu · path), rồi điều khoản và một màn thông tin không bắt buộc.
+  const steps = ["intro", "h2h", "path", "terms", "about", "outro"];
   const [legalDoc, setLegalDoc] = useState(null);
   const s = steps[step];
   const next = () => setStep((i) => Math.min(i + 1, steps.length - 1));
@@ -18125,21 +18042,20 @@ function OnboardingFlow({ onDone, theme, setTheme }) {
     catch { /* offline vẫn cho đi tiếp */ }
     finally { setRevealed((r) => ({ ...r, [key]: true })); setBusy(false); }
   };
-  // Mỗi sheet nhân khẩu học gọi riêng (dob | gender | occupation) → lưu hồ sơ + trả stats.
-  const submitDemo = async (payload, key) => {
-    setBusy(true);
-    try {
-      const r = await api.onboarding.demographics(payload);
-      const map = {}; (r.stats || []).forEach((x) => { map[x.key] = x; });
-      setStats((st) => ({ ...st, ...map }));
-    } catch { /* bỏ qua */ }
-    finally { setRevealed((r) => ({ ...r, [key]: true })); setBusy(false); }
-  };
-  // % người có cùng lựa chọn với bạn ("% giống bạn").
-  const pctLikeYou = (key) => {
-    const st = stats[key]; if (!st || !st.voters) return null;
-    const mine = (st.mine || [])[0]; if (!mine) return null;
-    return Math.round(((st.counts?.[mine] || 0) / st.voters) * 100);
+  // Thông tin cá nhân: chỉ gửi mục đã điền; lỗi thì ở lại màn này để thử lại hoặc bỏ qua.
+  const [dobOpen, setDobOpen] = useState(false);
+  const [aboutErr, setAboutErr] = useState(null);
+  const about = { dob: dobOpen ? choice.dob : null, gender: choice.gender, occupation: (choice.occupation || "").trim() };
+  const aboutKeys = [about.dob && "age", about.gender && "gender", about.occupation && "occupation"].filter(Boolean);
+  const submitAbout = () => {
+    setBusy(true); setAboutErr(null);
+    api.onboarding.demographics({
+      ...(about.dob ? { dob: about.dob } : {}), ...(about.gender ? { gender: about.gender } : {}), ...(about.occupation ? { occupation: about.occupation } : {}),
+      visible: Object.fromEntries(aboutKeys.map((k) => [k, visible[k]])),
+    })
+      .then(next)
+      .catch((e) => setAboutErr(`Chưa lưu được. ${e?.message || "Kiểm tra mạng rồi thử lại."}`))
+      .finally(() => setBusy(false));
   };
 
   const primaryFull = { ...primaryButton, width: "100%", marginTop: 22 };
@@ -18177,25 +18093,6 @@ function OnboardingFlow({ onDone, theme, setTheme }) {
       {visible[key] ? <><Eye size={12} /> Công khai</> : <><EyeOff size={12} /> Ẩn</>}
     </button>
   );
-  // Dòng "🎯 X% giống bạn" hiển thị sau khi reveal một sheet nhân khẩu học.
-  const likeYouLine = (key, noun) => {
-    const p = pctLikeYou(key);
-    return p == null ? null : (
-      <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 14px", borderRadius: 12, background: C.goldSoft, marginBottom: 12 }}>
-        <span style={{ fontSize: 18 }}>🎯</span>
-        <span style={{ fontFamily: bodyFont, fontSize: 14, color: C.text }}><b style={{ color: C.gold, fontWeight: 700 }}>{p}%</b> người dùng {noun} giống bạn</span>
-      </div>
-    );
-  };
-  // Phổ kết quả cộng đồng cho một khoá, theo danh sách nhãn (hoặc tự lấy top từ counts).
-  const statRows = (key, labels) => {
-    const st = stats[key] || {}; const mine = (st.mine || [])[0];
-    let list = labels;
-    if (!list) list = Object.entries(st.counts || {}).sort((a, b) => b[1] - a[1]).slice(0, 6).map((e) => e[0]);
-    if (mine && !list.includes(mine)) list = [...list, mine];
-    return list.map((op) => <OnbResultRow key={op} label={op} count={st.counts?.[op] || 0} total={st.voters || 0} mine={mine === op} />);
-  };
-
   return (
     <div style={{ display: "flex", justifyContent: "center", background: C.frame, minHeight: "100vh", fontFamily: bodyFont }}>
       {FONT_IMPORT}
@@ -18222,150 +18119,38 @@ function OnboardingFlow({ onDone, theme, setTheme }) {
 
           {s === "h2h" && (<div><OnbH2H stats={stats.h2h} revealed={revealed.h2h} busy={busy} mine={choice.h2h} onPick={(id) => { setChoice((c) => ({ ...c, h2h: id })); haptic("light"); submitVote("h2h", [id]); }} />{revealed.h2h && <button onClick={next} style={{ ...primaryFull, animation: "popIn .3s ease" }}>Tiếp tục</button>}</div>)}
           {s === "path" && (<div><OnbPath stats={stats.persona} revealed={revealed.persona} busy={busy} mine={choice.persona} onDone={(p) => { setChoice((c) => ({ ...c, persona: p })); submitVote("persona", [p]); }} />{revealed.persona && <button onClick={next} style={{ ...primaryFull, animation: "popIn .3s ease" }}>Tiếp tục</button>}</div>)}
-          {s === "survey" && (<div><OnbSurvey stats={stats.screen} revealed={revealed.screen} busy={busy} mine={choice.screen} onPick={(id) => { setChoice((c) => ({ ...c, screen: id })); submitVote("screen", [id]); }} />{revealed.screen && <button onClick={next} style={{ ...primaryFull, animation: "popIn .3s ease" }}>Tiếp tục</button>}</div>)}
-          {s === "exam" && (<div><OnbExam stats={stats.quiz} revealed={revealed.quiz} busy={busy} mine={choice.quiz} onDone={(sc) => { setChoice((c) => ({ ...c, quiz: sc })); submitVote("quiz", [sc]); }} />{revealed.quiz && <button onClick={next} style={{ ...primaryFull, animation: "popIn .3s ease" }}>Tiếp tục</button>}</div>)}
-
-          {s === "theme" && (
-            <div>
-              <div style={{ fontFamily: displayFont, fontWeight: 600, fontSize: 24, color: C.text, marginBottom: 4 }}>Bạn thích giao diện nào hơn?</div>
-              <div style={{ fontFamily: bodyFont, fontSize: 14, color: C.textFaint, marginBottom: 18 }}>Chọn thử — giao diện đổi ngay, rồi xem mọi người chọn gì.</div>
-              <div style={{ display: "flex", gap: 12 }}>
-                {[{ id: "light", label: "Sáng", emoji: "☀️" }, { id: "dark", label: "Tối", emoji: "🌙" }].map((o) => {
-                  const on = choice.theme === o.id;
-                  return (
-                    <button key={o.id} disabled={busy} onClick={() => { setChoice((c) => ({ ...c, theme: o.id })); setTheme(o.id); submitVote("theme", [o.id]); }}
-                      style={{ flex: 1, padding: "22px 10px", borderRadius: 16, cursor: "pointer", border: `2px solid ${on ? C.gold : C.border}`, background: on ? C.goldSoft : C.surface, textAlign: "center" }}>
-                      <div style={{ fontSize: 34 }}>{o.emoji}</div>
-                      <div style={{ fontFamily: bodyFont, fontWeight: 700, fontSize: 16, color: C.text, marginTop: 6 }}>{o.label}</div>
-                    </button>
-                  );
-                })}
+          {s === "about" && (() => {
+            const label = (key, txt) => (
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", margin: "18px 0 8px" }}>
+                <span style={{ fontFamily: bodyFont, fontWeight: 700, fontSize: 14, color: C.text }}>{txt}</span>
+                {visToggle(key)}
               </div>
-              {revealed.theme && (
-                <div style={{ marginTop: 20, padding: 14, borderRadius: 14, background: C.surface, border: `1px solid ${C.border}`, animation: "popIn .3s ease" }}>
-                  <div style={{ fontFamily: bodyFont, fontWeight: 700, fontSize: 12, color: C.textFaint, marginBottom: 10, textTransform: "uppercase", letterSpacing: 0.4 }}>Cả cộng đồng chọn</div>
-                  {[{ id: "light", label: "☀️ Sáng" }, { id: "dark", label: "🌙 Tối" }].map((o) => (
-                    <OnbResultRow key={o.id} label={o.label} count={stats.theme?.counts?.[o.id] || 0} total={stats.theme?.voters || 0} mine={choice.theme === o.id} />
-                  ))}
+            );
+            const field = { width: "100%", boxSizing: "border-box", padding: "12px 14px", borderRadius: 12, border: `1px solid ${C.border}`, background: C.surface, color: C.text, fontFamily: bodyFont, fontSize: 16, textAlign: "left" };
+            return (
+              <div>
+                <div style={{ fontFamily: displayFont, fontWeight: 600, fontSize: 24, color: C.text, marginBottom: 4 }}>Đôi nét về bạn</div>
+                <div style={{ fontFamily: bodyFont, fontSize: 14, color: C.textMuted, lineHeight: 1.5 }}>Không bắt buộc, sửa được trong Hồ sơ. Mục để “Ẩn” sẽ không hiện trên hồ sơ của bạn.</div>
+                {label("age", "Ngày sinh")}
+                {dobOpen
+                  ? <DobWheel value={choice.dob} onChange={(dob) => setChoice((c) => ({ ...c, dob }))} />
+                  : <button onClick={() => setDobOpen(true)} style={{ ...field, color: C.textMuted, cursor: "pointer" }}>Chọn ngày sinh</button>}
+                {label("gender", "Giới tính")}
+                <div style={{ display: "flex", gap: 10 }}>
+                  {ONB_GENDERS.map((op) => {
+                    const on = choice.gender === op;
+                    return <button key={op} onClick={() => setChoice((c) => ({ ...c, gender: on ? null : op }))} style={{ flex: 1, padding: "12px 8px", borderRadius: 12, cursor: "pointer", fontFamily: bodyFont, fontWeight: 700, fontSize: 16, border: `1px solid ${on ? C.gold : C.border}`, background: on ? C.goldSoft : C.surface, color: on ? C.gold : C.text }}>{op}</button>;
+                  })}
                 </div>
-              )}
-              <button onClick={next} disabled={!revealed.theme} style={{ ...primaryFull, opacity: revealed.theme ? 1 : 0.5, cursor: revealed.theme ? "pointer" : "default" }}>Tiếp tục</button>
-            </div>
-          )}
-
-          {s === "age" && (
-            <div>
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 4 }}>
-                <div style={{ fontFamily: displayFont, fontWeight: 600, fontSize: 24, color: C.text }}>Bạn sinh ngày nào?</div>
-                {visToggle("age")}
+                {label("occupation", "Nghề nghiệp")}
+                <input list="rk-onb-occupations" value={choice.occupation || ""} onChange={(e) => setChoice((c) => ({ ...c, occupation: e.target.value }))} placeholder="Ví dụ: Giáo viên" maxLength={60} style={{ ...field, outline: "none" }} />
+                <datalist id="rk-onb-occupations">{ONB_OCCUPATIONS.map((o) => <option key={o} value={o} />)}</datalist>
+                {aboutErr && <div role="alert" style={{ marginTop: 8, fontFamily: bodyFont, fontSize: 14, lineHeight: 1.4, color: C.coral }}>{aboutErr}</div>}
+                {aboutKeys.length > 0 && <button onClick={submitAbout} disabled={busy} style={{ ...primaryFull, opacity: busy ? 0.6 : 1 }}>{busy ? "Đang lưu…" : "Tiếp tục"}</button>}
+                {(aboutKeys.length === 0 || aboutErr) && <button onClick={next} style={{ width: "100%", marginTop: aboutKeys.length ? 10 : 22, padding: 14, borderRadius: 12, background: "transparent", border: `1px solid ${C.border}`, color: C.textMuted, fontFamily: bodyFont, fontWeight: 600, fontSize: 16, cursor: "pointer" }}>Để sau</button>}
               </div>
-              <div style={{ fontFamily: bodyFont, fontSize: 14, color: C.textFaint, marginBottom: 18 }}>Xem bao nhiêu người cùng độ tuổi với bạn. Bật <b>Ẩn</b> để không hiện trên hồ sơ.</div>
-              <DobWheel value={choice.dob} onChange={(dob) => setChoice((c) => ({ ...c, dob }))} disabled={revealed.age} />
-              {choice.dob && onbAge(choice.dob) != null && (
-                <div style={{ fontFamily: bodyFont, fontSize: 14, color: C.textMuted, marginTop: 8 }}>Bạn <b style={{ color: C.gold }}>{onbAge(choice.dob)} tuổi</b> · nhóm {onbAgeBucket(choice.dob)}</div>
-              )}
-              {revealed.age && (
-                <div style={{ marginTop: 18, animation: "popIn .3s ease" }}>
-                  {likeYouLine("age", "cùng độ tuổi")}
-                  <div style={{ padding: 14, borderRadius: 14, background: C.surface, border: `1px solid ${C.border}` }}>
-                    <div style={{ fontFamily: bodyFont, fontWeight: 700, fontSize: 12, color: C.textFaint, marginBottom: 10, textTransform: "uppercase", letterSpacing: 0.4 }}>Phổ tuổi cộng đồng</div>
-                    {statRows("age", ONB_AGE_BUCKETS)}
-                  </div>
-                </div>
-              )}
-              {!revealed.age
-                ? <button onClick={() => submitDemo({ dob: choice.dob, visible: { age: visible.age } }, "age")} disabled={busy || !choice.dob} style={{ ...primaryFull, opacity: choice.dob ? 1 : 0.5, cursor: choice.dob ? "pointer" : "default" }}>Xem người giống bạn →</button>
-                : <button onClick={next} style={primaryFull}>Tiếp tục</button>}
-              {!revealed.age && <button onClick={next} style={{ width: "100%", marginTop: 10, padding: 12, borderRadius: 12, background: "transparent", border: "none", color: C.textFaint, fontFamily: bodyFont, fontWeight: 600, fontSize: 14, cursor: "pointer" }}>Bỏ qua</button>}
-            </div>
-          )}
-
-          {s === "gender" && (
-            <div>
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 4 }}>
-                <div style={{ fontFamily: displayFont, fontWeight: 600, fontSize: 24, color: C.text }}>Giới tính của bạn?</div>
-                {visToggle("gender")}
-              </div>
-              <div style={{ fontFamily: bodyFont, fontSize: 14, color: C.textFaint, marginBottom: 18 }}>Chọn xong xem bao nhiêu người giống bạn.</div>
-              <div style={{ display: "flex", gap: 10 }}>
-                {ONB_GENDERS.map((op) => {
-                  const on = choice.gender === op;
-                  return (
-                    <button key={op} disabled={revealed.gender} onClick={() => setChoice((c) => ({ ...c, gender: op }))}
-                      style={{ flex: 1, padding: "14px 8px", borderRadius: 14, cursor: revealed.gender ? "default" : "pointer", fontFamily: bodyFont, fontWeight: 700, fontSize: 16, border: `1.5px solid ${on ? C.gold : C.border}`, background: on ? C.goldSoft : C.surface, color: on ? C.gold : C.textMuted }}>{op}</button>
-                  );
-                })}
-              </div>
-              {revealed.gender && (
-                <div style={{ marginTop: 18, animation: "popIn .3s ease" }}>
-                  {likeYouLine("gender", "")}
-                  <div style={{ padding: 14, borderRadius: 14, background: C.surface, border: `1px solid ${C.border}` }}>
-                    <div style={{ fontFamily: bodyFont, fontWeight: 700, fontSize: 12, color: C.textFaint, marginBottom: 10, textTransform: "uppercase", letterSpacing: 0.4 }}>Cộng đồng</div>
-                    {statRows("gender", ONB_GENDERS)}
-                  </div>
-                </div>
-              )}
-              {!revealed.gender
-                ? <button onClick={() => submitDemo({ gender: choice.gender, visible: { gender: visible.gender } }, "gender")} disabled={busy || !choice.gender} style={{ ...primaryFull, opacity: choice.gender ? 1 : 0.5, cursor: choice.gender ? "pointer" : "default" }}>Xem người giống bạn →</button>
-                : <button onClick={next} style={primaryFull}>Tiếp tục</button>}
-              {!revealed.gender && <button onClick={next} style={{ width: "100%", marginTop: 10, padding: 12, borderRadius: 12, background: "transparent", border: "none", color: C.textFaint, fontFamily: bodyFont, fontWeight: 600, fontSize: 14, cursor: "pointer" }}>Bỏ qua</button>}
-            </div>
-          )}
-
-          {s === "occupation" && (
-            <div>
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 4 }}>
-                <div style={{ fontFamily: displayFont, fontWeight: 600, fontSize: 24, color: C.text }}>Bạn làm nghề gì?</div>
-                {visToggle("occupation")}
-              </div>
-              <div style={{ fontFamily: bodyFont, fontSize: 14, color: C.textFaint, marginBottom: 16 }}>Gõ để tìm — hoặc tự nhập nghề của bạn.</div>
-              {!revealed.occupation && (
-                <div style={{ position: "relative" }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "12px 14px", borderRadius: 12, border: `1.5px solid ${choice.occupation ? C.gold : C.border}`, background: C.surface }}>
-                    <Search size={17} color={C.textFaint} />
-                    <input value={occQuery} placeholder={choice.occupation || "Tìm nghề nghiệp…"} onFocus={() => setOccOpen(true)}
-                      onChange={(e) => { setOccQuery(e.target.value); setOccOpen(true); }}
-                      onKeyDown={(e) => { if (e.key === "Enter" && occQuery.trim()) { setChoice((c) => ({ ...c, occupation: occQuery.trim() })); setOccOpen(false); } }}
-                      style={{ flex: 1, border: "none", outline: "none", background: "transparent", color: C.text, fontFamily: bodyFont, fontSize: 16 }} />
-                    {choice.occupation && <span style={{ fontFamily: bodyFont, fontSize: 14, fontWeight: 700, color: C.gold }}>{choice.occupation}</span>}
-                  </div>
-                  {occOpen && (occQuery.trim() || true) && (() => {
-                    const q = occQuery.trim().toLowerCase();
-                    const matches = ONB_OCCUPATIONS.filter((o) => !q || o.toLowerCase().includes(q)).slice(0, 8);
-                    const showCustom = q && !ONB_OCCUPATIONS.some((o) => o.toLowerCase() === q);
-                    return (
-                      <div style={{ marginTop: 6, border: `1px solid ${C.border}`, borderRadius: 12, background: C.surface, maxHeight: 240, overflowY: "auto", boxShadow: "0 8px 24px -12px rgba(0,0,0,0.4)" }}>
-                        {showCustom && (
-                          <button onClick={() => { setChoice((c) => ({ ...c, occupation: occQuery.trim() })); setOccQuery(""); setOccOpen(false); }}
-                            style={{ width: "100%", textAlign: "left", padding: "11px 14px", background: "transparent", border: "none", borderBottom: `1px solid ${C.border}`, cursor: "pointer", fontFamily: bodyFont, fontSize: 14, color: C.gold, fontWeight: 700 }}>+ Dùng “{occQuery.trim()}”</button>
-                        )}
-                        {matches.map((o) => (
-                          <button key={o} onClick={() => { setChoice((c) => ({ ...c, occupation: o })); setOccQuery(""); setOccOpen(false); }}
-                            style={{ width: "100%", textAlign: "left", padding: "11px 14px", background: choice.occupation === o ? C.goldSoft : "transparent", border: "none", borderBottom: `1px solid ${C.border}`, cursor: "pointer", fontFamily: bodyFont, fontSize: 14, color: C.text }}>{o}</button>
-                        ))}
-                        {matches.length === 0 && !showCustom && <div style={{ padding: "11px 14px", fontFamily: bodyFont, fontSize: 14, color: C.textFaint }}>Gõ để tìm nghề…</div>}
-                      </div>
-                    );
-                  })()}
-                </div>
-              )}
-              {revealed.occupation && (
-                <div style={{ marginTop: 4, animation: "popIn .3s ease" }}>
-                  {likeYouLine("occupation", "cùng nghề")}
-                  <div style={{ padding: 14, borderRadius: 14, background: C.surface, border: `1px solid ${C.border}` }}>
-                    <div style={{ fontFamily: bodyFont, fontWeight: 700, fontSize: 12, color: C.textFaint, marginBottom: 10, textTransform: "uppercase", letterSpacing: 0.4 }}>Nghề phổ biến nhất</div>
-                    {statRows("occupation")}
-                  </div>
-                </div>
-              )}
-              {!revealed.occupation
-                ? (() => { const occVal = choice.occupation || occQuery.trim(); return (
-                    <button onClick={() => { if (!occVal) return; setChoice((c) => ({ ...c, occupation: occVal })); setOccOpen(false); submitDemo({ occupation: occVal, visible: { occupation: visible.occupation } }, "occupation"); }} disabled={busy || !occVal} style={{ ...primaryFull, opacity: occVal ? 1 : 0.5, cursor: occVal ? "pointer" : "default" }}>Xem người giống bạn →</button>
-                  ); })()
-                : <button onClick={next} style={primaryFull}>Tiếp tục</button>}
-              {!revealed.occupation && <button onClick={next} style={{ width: "100%", marginTop: 10, padding: 12, borderRadius: 12, background: "transparent", border: "none", color: C.textFaint, fontFamily: bodyFont, fontWeight: 600, fontSize: 14, cursor: "pointer" }}>Bỏ qua</button>}
-            </div>
-          )}
+            );
+          })()}
 
           {s === "outro" && (
             <div style={{ textAlign: "center" }}>
@@ -18519,7 +18304,11 @@ export default function RankevApp() {
   const [rankTiers, setRankTiers] = useState(() => (SHOW_DEMO_CONTENT ? { ...INITIAL_RANKS } : {}));
   // Ghi quan hệ RankUp lên backend cho author thật (UUID); author mock bỏ qua.
   const syncRankApi = (authorId, tier) => {
-    if (isApiId(authorId)) api.social.rankUp(authorId, tier).catch(() => {});
+    const before = rankTiers[authorId] || 0;
+    if (isApiId(authorId)) api.social.rankUp(authorId, tier).catch((e) => {
+      setRankTiers((prev) => (prev[authorId] === tier ? { ...prev, [authorId]: before } : prev));
+      showToast(e?.message || "Chưa lưu được RankUp, thử lại nhé.");
+    });
   };
   const rankUp = (authorId) => {
     if (!authorId || authorId === "me") return;
@@ -18693,7 +18482,14 @@ export default function RankevApp() {
     });
     // Đồng bộ backend cho post thật; post mock giữ nguyên hành vi cục bộ.
     if (isApiId(post.id)) {
-      (wasBookmarked ? api.bookmarks.remove(post.id) : api.bookmarks.add(post.id)).catch(() => {});
+      (wasBookmarked ? api.bookmarks.remove(post.id) : api.bookmarks.add(post.id)).catch((e) => {
+        setBookmarks((prev) => {
+          const next = { ...prev };
+          if (wasBookmarked) next[key] = bookmarks[key]; else delete next[key];
+          return next;
+        });
+        showToast(e?.message || "Chưa đánh dấu được, thử lại nhé.");
+      });
     }
   };
   // Cộng +1 lượt tham gia cho một bài (mọi nơi bài đó xuất hiện + màn chi tiết đang mở).
@@ -19465,7 +19261,7 @@ export default function RankevApp() {
   }, []);
   // seriesId: UUID thật (series có sẵn) → thêm bài vào; ngược lại (id local "s_..") → tạo series mới.
   const persistSeries = (postId, seriesName, seriesId) => {
-    const addTo = (sid) => api.series.addPost(sid, postId).then(loadMySeries).catch(() => {});
+    const addTo = (sid) => api.series.addPost(sid, postId).then(loadMySeries).catch((err) => showToast(err?.message || "Chưa thêm được bài vào series"));
     if (isApiId(seriesId)) addTo(seriesId);
     else api.series.create(seriesName).then((s) => addTo(s.id)).catch((err) => showToast(err?.message || "Lưu series thất bại"));
   };
@@ -20017,13 +19813,13 @@ export default function RankevApp() {
           if (r && r.result) setApiDeckResults((prev) => ({ ...prev, [id]: { answers: r.result.answers, submitted: true, result: r.result } }));
           else setApiDeckResults((prev) => ({ ...prev, [id]: { answers: null, submitted: false } }));
         })
-        .catch(() => {});
+        .catch((e) => { if (!(e?.status >= 400 && e.status < 500)) retryDetail(); });
     }
     if (d.deckMode === "exam" && apiDeckStats[id] === undefined) {
       api.decks.stats(id).then((s) => setApiDeckStats((prev) => ({ ...prev, [id]: s }))).catch(() => {});
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view, selectedDeck]);
+  }, [view, selectedDeck, detailRetry]);
 
   // --- Nạp full PATH + ending đã mở khoá khi mở chi tiết một Path THẬT (Phần 4). ---
   useEffect(() => {
@@ -20534,19 +20330,19 @@ export default function RankevApp() {
                 onToggleBookmark={() => toggleBookmark(selectedDeck)}
                 onPresent={() => setView(isApiId(selectedDeck.id) ? "livePresent" : "deckPresent")}
                 onComplete={(e) => {
-                  addToHistory(e);
-                  // Deck thật: nộp bài lên backend (server tự chấm lại — chống gian lận).
-                  if (e.type === "deck" && isApiId(e.itemId)) {
-                    api.decks
-                      .submit(e.itemId, { answers: e.answers || {} })
-                      .then((res) => {
-                        setApiDeckResults((prev) => ({ ...prev, [e.itemId]: { answers: e.answers, submitted: true, result: res } }));
-                        // Số người đã làm / điểm trung bình phải tính cả bài vừa nộp (trước vẫn hiện số cũ).
-                        return api.decks.stats(e.itemId).then((st) => setApiDeckStats((prev) => ({ ...prev, [e.itemId]: st })));
-                      })
-                      .catch((err) => showToast(err?.message || "Nộp bài thất bại"));
-                  }
+                  if (!isApiId(e.itemId)) { addToHistory(e); return undefined; }
+                  // Deck thật: nộp lên backend (server tự chấm lại — chống gian lận), nhận rồi mới ghi lịch sử.
+                  return api.decks.submit(e.itemId, { answers: e.answers || {} }).then((res) => {
+                    const graded = e.deckMode === "exam" && res?.score10 != null
+                      ? { score10: res.score10, correctCount: res.correctCount, totalGradable: res.totalGradable, detail: `${res.score10}/10 điểm · ${res.correctCount}/${res.totalGradable} câu đúng` }
+                      : null;
+                    addToHistory({ ...e, ...graded });
+                    setApiDeckResults((prev) => ({ ...prev, [e.itemId]: { answers: e.answers, submitted: true, fresh: true, result: res } }));
+                    // Số người đã làm / điểm trung bình phải tính cả bài vừa nộp (trước vẫn hiện số cũ).
+                    api.decks.stats(e.itemId).then((st) => setApiDeckStats((prev) => ({ ...prev, [e.itemId]: st }))).catch(() => {});
+                  });
                 }}
+                initialFresh={!!apiDeckResults[selectedDeck?.id]?.fresh}
                 initialAnswers={apiDeckResults[selectedDeck?.id]?.answers || participationByKey[`deck:${selectedDeck?.id}`]?.answers || null}
                 initialSubmitted={apiDeckResults[selectedDeck?.id]?.submitted || !!participationByKey[`deck:${selectedDeck?.id}`]}
                 serverResult={apiDeckResults[selectedDeck?.id]?.result || null}

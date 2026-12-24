@@ -35,9 +35,17 @@ Mới thử với máy chủ giả lập, chưa thử trên điện thoại th�
 - Thẻ Path/Survey/Exam có nút Chơi/Trả lời/Làm bài; ảnh bìa bài bình chọn tối đa khung vuông.
 - Sửa bài lỗi mạng không mất nội dung; bỏ bình luận mẫu ở Path thật; bỏ bước chấm sao trong phần giới thiệu.
 
+Trên nhánh `claude/adoring-allen-do8lm4`, CHƯA lên `main`:
+- Nộp bài Survey/Exam lỗi thì giữ câu trả lời để nộp lại; không còn điểm/thứ hạng tự bịa.
+- Bình luận: gửi lỗi không mất chữ, chặn gửi hai lần, đính ảnh thật (trước chỉ là ô màu), tải lỗi có nút Thử lại.
+- Tin nhắn, đánh dấu, RankUp, kết thúc phiên thi: lỗi thì báo và hoàn lại, không im lặng.
+- Phần giới thiệu còn 6 bước; ngày sinh/giới tính/nghề gộp một màn không bắt buộc.
+- Đã xem giải đấu, tìm kiếm, thông báo, chế độ sáng (vài màn) bằng máy chủ giả lập.
+- Chờ ảnh mẫu 5 màn: Bảng tin, Kết quả đối đầu, Tạo Path, Chơi Path, Hồ sơ → chưa đổi bố cục các màn này.
+
 Đề xuất, chờ chủ dự án chọn:
 1. Nâng gói máy chủ Render nếu còn dùng gói miễn phí (loại này ngủ khi vắng khách, lần mở đầu chậm).
 2. Cho người quét QR tham gia trình chiếu Path/Rankie mà không cần đăng nhập (cần sửa backend).
 3. Lưu lịch sử trình chiếu Path/Rankie lên máy chủ (hiện mất khi tải lại trang).
-4. Rút ngắn phần giới thiệu (còn 11 bước); gọn lại trình soạn Path.
+4. Gọn lại trình soạn Path.
 5. Chủ dự án nhờ ChatGPT vẽ ảnh mẫu giao diện (chỉ ảnh, không sửa code); nhận ảnh thì dựng theo.
