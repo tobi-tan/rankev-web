@@ -51,12 +51,19 @@ Chủ dự án (24/12/2026): Claude tự thử hết, họ chỉ kiểm tra khi 
 - Khách mở link bài xem được ngay (`GuestPostView`), chơi được Path; bình chọn/làm bài/bình luận mới cần đăng nhập. Giải đấu vẫn cần đăng nhập.
 - Màu: chữ vàng dùng `C.gold`, nền nút vàng dùng `C.goldFill`; bài hai phương án dùng cặp màu `DUEL`.
 
-Trên nhánh `claude/adoring-allen-do8lm4` của CẢ HAI repo, chờ chủ dự án duyệt gộp (gộp và triển khai backend TRƯỚC, web sau; không cần migration):
+Đợt trình chiếu (web `f2a64ed`, backend `fdc1f1a`), chủ dự án duyệt gộp 24/12/2026 (backend đã lên `main`; web chỉ gộp sau khi chắc máy chủ chạy bản mới):
 - Trình chiếu Rankie/Path: người trong phòng quét QR hoặc nhập mã là tham gia, không cần tài khoản (`useQuickSession`, `LiveVote`, `LiveJoinView`). Phiếu chỉ tính trong phiên, không cộng vào số công khai.
 - "Màn hình lớn" cho máy chiếu/tivi (`BigScreen`); nút "Có mã phiên? Vào phòng" ở màn đăng nhập và Tạo mới.
 - Lịch sử trình chiếu lấy từ máy chủ (`loadHosted`), xem/đổi tên/xoá/xuất CSV từng phiên; đã bỏ phần bịa người tham gia. Phiên bị bỏ quên tự đóng sau 12 giờ.
 - "Nhân bản" tạo bài thật (để "Chỉ mình tôi"); bỏ mục chia sẻ lên hồ sơ (chỉ lưu trên máy). Khách xem được giải đấu từ link.
 - Nhận diện chủ bài dùng chung `isMyPost` (trước đây mở bài mình từ link/bảng tin bị mất nút Trình chiếu).
+
+Trên nhánh `claude/adoring-allen-do8lm4` của CẢ HAI repo, chủ dự án đã đồng ý làm, chờ duyệt gộp (backend trước):
+- Tên hiển thị tiếng Việt: Rankie → Bình chọn, Path → Câu chuyện, Survey → Khảo sát, Exam → Bài thi (mã nguồn và API giữ tên cũ).
+- "Câu hỏi hôm nay" đầu bảng tin (`GET /feed/daily`), chung cho mọi người, đổi mỗi ngày.
+- RankUp 3 tầng gọn thành "Theo dõi" + bật báo bài mới (`FollowButton`; máy chủ vẫn lưu bậc 0–3).
+- Tạm ẩn tin nhắn riêng: `CHAT_ENABLED = false` (mã và máy chủ còn đủ).
+- "Ảnh mời" trong bảng Chia sẻ (`inviteCard`), không lộ tỉ lệ.
 
 Đề xuất, chờ chủ dự án chọn:
 1. Trước khi ra mắt: nâng gói máy chủ Render (gói miễn phí ngủ khi vắng khách, lần mở đầu chậm).

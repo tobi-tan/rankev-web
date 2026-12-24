@@ -8,8 +8,7 @@ import {
   Send, Phone, Video, ArrowLeft, Smile, Image as ImageIcon, Grid3x3,
   Megaphone, MonitorOff, Star, LogOut, RefreshCw, Settings, Paperclip, Bookmark, Library, Sun, Moon, Bell, BellRing, AtSign, Hash, CalendarClock,
   MoreHorizontal, Ban, Flag, UserX, ShieldCheck, List, FileText, Mail, MoveVertical, MoveHorizontal, Swords, Sparkles, Repeat, BadgeCheck, Compass, Scissors,
-  ListChecks, Timer, Target, Split, MousePointerClick, PenLine, CheckCircle2, CalendarDays, TrendingUp, TrendingDown, MonitorPlay,
-} from "lucide-react";
+  ListChecks, Timer, Target, Split, MousePointerClick, PenLine, CheckCircle2, CalendarDays, TrendingUp, TrendingDown, MonitorPlay, UserPlus, UserCheck, ImageDown } from "lucide-react";
 import api, { auth, setAuthLostHandler, BASE_URL, pageSession, prefetch } from "./api.js";
 import { isNative, initNative, haptic, systemShare, canSystemShare, SHARE_BASE, nativeGoogleIdToken, shareImageBlob } from "./native.js";
 import { pushStatus, enablePush, disablePush, resyncPush, iosNeedsInstall } from "./push.js";
@@ -373,7 +372,7 @@ function NotificationsPanel({ items = [], onClose, onOpenItem, onOpenHandle }) {
             <div style={{ textAlign: "center", padding: "64px 24px", color: C.textFaint }}>
               <Bell size={40} color={C.textFaint} style={{ opacity: 0.5 }} />
               <div style={{ fontFamily: bodyFont, fontSize: 14, marginTop: 12 }}>Chưa có thông báo nào.</div>
-              <div style={{ fontFamily: bodyFont, fontSize: 12, marginTop: 4, color: C.textFaint }}>@nhắc tên trong bình luận, và bài mới từ người bạn RankUp ở mức Yêu thích / Fan cuồng sẽ hiện ở đây.</div>
+              <div style={{ fontFamily: bodyFont, fontSize: 12, marginTop: 4, color: C.textFaint }}>@nhắc tên trong bình luận, và bài mới từ người bạn bật báo sẽ hiện ở đây.</div>
             </div>
           ) : (
             items.map((n) => {
@@ -419,6 +418,8 @@ const INITIAL_RANKS = { u_fanclub: 2, u_esports: 1 };
 const SHOW_DEMO_CONTENT = (() => { try { return localStorage.getItem("rankev.demo") === "1"; } catch { return false; } })();
 
 // Metadata mỗi tầng RankUp: nhãn + màu (teal → vàng → cam-lửa).
+// Tin nhắn riêng đang ẩn (chủ dự án đồng ý 24/12/2026). Bật lại: đổi thành true, mã và máy chủ vẫn còn đủ.
+const CHAT_ENABLED = false;
 const RANK_TIERS = [
   null,
   { key: 1, label: "Quan tâm", color: C.teal },
@@ -1671,10 +1672,10 @@ function fmtExamDuration(mins) {
 // Loại bài → icon + tên (tooltip). MỘT màu duy nhất = màu chữ Rankev cho mọi loại
 // (user 2026-10-05: "vẽ nhiều màu quá" — không tô màu riêng từng loại nữa).
 const POST_TYPE_META = {
-  rankie: { icon: BarChart3, label: "Rankie", color: C.text },
-  path: { icon: GitBranch, label: "Path", color: C.text },
-  survey: { icon: Layers, label: "Survey", color: C.text },
-  exam: { icon: Edit3, label: "Exam", color: C.text },
+  rankie: { icon: BarChart3, label: "Bình chọn", color: C.text },
+  path: { icon: GitBranch, label: "Câu chuyện", color: C.text },
+  survey: { icon: Layers, label: "Khảo sát", color: C.text },
+  exam: { icon: Edit3, label: "Bài thi", color: C.text },
   tournament: { icon: Trophy, label: "Giải đấu", color: C.text },
 };
 const postTypeKey = (item) =>
@@ -1784,31 +1785,7 @@ function FeedSourceLabel({ source }) {
 // Nhãn "RankUp"/"RankDown" nổi lên rồi mờ dần sau mỗi lần bấm.
 // Nhãn tên tầng ("Quan tâm"/"Yêu thích"/"Fan cuồng") nổi lên rồi mờ dần sau mỗi lần bấm.
 // Mô tả 1 dòng cho mỗi tầng RankUp — hiện trong popover để người dùng hiểu cơ chế.
-const RANK_DESC = {
-  1: "Hiện bài mới của kênh trên feed của bạn",
-  2: "Bật thông báo khi kênh có bài mới",
-  3: "Ưu tiên đầu feed + thông báo mọi bài & phiên trình chiếu",
-};
 
-// Icon RankUp (mẫu 6): chevron xếp tầng LỒNG trong vòng tròn — outline, biểu tượng thương hiệu.
-function RankCircleChevrons({ level, color = "currentColor", size = 20 }) {
-  const n = Math.max(1, Math.min(3, level));
-  const cx = 12, w = 8, depth = 2.8, gap = 3.2;
-  const stackH = depth + (n - 1) * gap;
-  const top = (24 - stackH) / 2 + 0.3;
-  const lines = [];
-  for (let i = 0; i < n; i++) {
-    const yTip = top + i * gap;
-    const yEdge = yTip + depth;
-    lines.push(<polyline key={i} points={`${cx - w / 2},${yEdge} ${cx},${yTip} ${cx + w / 2},${yEdge}`} />);
-  }
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="12" cy="12" r="9" />
-      {lines}
-    </svg>
-  );
-}
 
 // Icon RankUp dạng outline (giống engagement bar): N chữ V xếp chồng = tầng N.
 function RankChevrons({ level, color = "currentColor", size = 18 }) {
@@ -1830,105 +1807,38 @@ function RankChevrons({ level, color = "currentColor", size = 18 }) {
   );
 }
 
-// RankUp/RankDown (hướng A): pill có chữ + popover chọn tầng. Luôn thấy đang ở tầng
-// nào; popover mô tả từng tầng, khoá "Fan cuồng" kèm thanh tiến độ, và có "Bỏ RankUp".
-function RankUpControl({ tier = 0, onSetTier, fanCount = 0, fanRequired = 10, variant = "icon", align = "right" }) {
+// Nút Theo dõi. Máy chủ vẫn lưu dạng bậc 0–3: 0 = không, 1 = theo dõi, từ 2 = theo dõi + báo khi có bài mới.
+function FollowButton({ tier = 0, onSetTier, variant = "icon", align = "right" }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef(null);
   const menuRef = useRef(null);
   useEffect(() => {
-    if (!open) return;
+    if (!open) return undefined;
     const h = (e) => { if (rootRef.current && !rootRef.current.contains(e.target) && !menuRef.current?.contains(e.target)) setOpen(false); };
     document.addEventListener("mousedown", h);
     return () => document.removeEventListener("mousedown", h);
   }, [open]);
-  const t = Math.max(0, Math.min(3, tier));
-  const info = RANK_TIERS[t];
-  const fanUnlocked = fanCount > fanRequired;
-  const color = t === 0 ? C.textMuted : RANK_TIERS[t].color;
-  // Tap lần đầu (đang trung lập) = RankUp lên Quan tâm. Tap khi đã rank = mở bảng chọn
-  // tầng / RankDown.
-  const tap = (e) => {
-    e.stopPropagation();
-    if (t === 0) onSetTier?.(1);
-    else setOpen((v) => !v);
-  };
-
+  const on = tier > 0, notify = tier >= 2;
+  const tap = (e) => { e.stopPropagation(); if (on) setOpen((v) => !v); else { haptic("light"); onSetTier?.(1); } };
+  const big = variant === "pill";
+  const Icon = !on ? UserPlus : notify ? BellRing : UserCheck;
+  const row = { display: "flex", alignItems: "center", gap: 10, width: "100%", padding: "12px 10px", borderRadius: 10, border: "none", background: "transparent", color: C.text, fontFamily: bodyFont, fontSize: 14, fontWeight: 600, cursor: "pointer", textAlign: "left" };
+  const box = open ? rootRef.current?.getBoundingClientRect() : null;
+  const width = 236;
   return (
     <div ref={rootRef} style={{ position: "relative", flexShrink: 0 }} onClick={(e) => e.stopPropagation()}>
-      {variant === "pill" ? (
-        // Pill kèm chữ (kiểu nút Follow của Instagram) — đặt cạnh tên ở trang cá nhân.
-        <button
-          onClick={tap}
-          aria-label="RankUp"
-          style={{ display: "flex", alignItems: "center", gap: 6, height: 44, padding: "0 18px", borderRadius: 999, background: t === 0 ? C.goldFill : `color-mix(in srgb, ${color} 12%, transparent)`, border: t === 0 ? "none" : `1px solid ${color}`, color: t === 0 ? "#1A1305" : color, fontFamily: bodyFont, fontWeight: 700, fontSize: 14, cursor: "pointer" }}
-        >
-          <RankCircleChevrons level={t === 0 ? 1 : t} color={t === 0 ? "#1A1305" : color} size={16} />
-          {t === 0 ? "RankUp" : info.label}
-        </button>
-      ) : (
-        <button
-          onClick={tap}
-          title="RankUp"
-          aria-label="RankUp"
-          style={{ width: 34, height: 34, display: "grid", placeItems: "center", borderRadius: 999, background: t === 0 ? "transparent" : `color-mix(in srgb, ${color} 12%, transparent)`, border: "none", cursor: "pointer", padding: 0 }}
-        >
-          <RankCircleChevrons level={t === 0 ? 1 : t} color={color} size={21} />
-        </button>
-      )}
-
-      {open && (() => {
-        // Định vị FIXED theo toạ độ nút để không bị viền bo (overflow:hidden) của card cắt.
-        const r = rootRef.current?.getBoundingClientRect();
-        const width = Math.min(250, Math.round(window.innerWidth * 0.82));
-        const top = (r ? r.bottom : 0) + 6;
-        const left = align === "left"
-          ? Math.max(8, Math.min(r ? r.left : 8, window.innerWidth - width - 8))
-          : Math.max(8, Math.min((r ? r.right : width) - width, window.innerWidth - width - 8));
-        return (
-        createPortal(<div ref={menuRef} onClick={(e) => e.stopPropagation()} style={{ position: "fixed", top, left, width, background: C.surfaceRaised, border: `1px solid ${C.border}`, borderRadius: 14, padding: 6, boxShadow: "0 10px 30px rgba(0,0,0,0.45)", zIndex: 3000 }}>
-          {[1, 2, 3].map((lv) => {
-            const tinfo = RANK_TIERS[lv];
-            const locked = lv === 3 && !fanUnlocked;
-            const active = t === lv;
-            return (
-              <button
-                key={lv}
-                disabled={locked}
-                onClick={() => { if (locked) return; onSetTier?.(lv); setOpen(false); }}
-                style={{ display: "flex", gap: 10, width: "100%", textAlign: "left", padding: "9px 10px", borderRadius: 10, border: "none", background: active ? `color-mix(in srgb, ${tinfo.color} 14%, transparent)` : "transparent", cursor: locked ? "not-allowed" : "pointer", alignItems: "flex-start" }}
-              >
-                <div style={{ marginTop: -1, flexShrink: 0 }}><RankCircleChevrons level={lv} color={locked ? C.textFaint : tinfo.color} size={20} /></div>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontFamily: bodyFont, fontSize: 14, fontWeight: 700, color: locked ? C.textFaint : C.text, display: "flex", alignItems: "center", gap: 5 }}>
-                    {tinfo.label}
-                    {active && <Check size={13} color={tinfo.color} strokeWidth={3} />}
-                    {locked && <Lock size={12} color={C.textFaint} />}
-                  </div>
-                  <div style={{ fontFamily: bodyFont, fontSize: 12, color: C.textFaint, lineHeight: 1.35, marginTop: 2 }}>{RANK_DESC[lv]}</div>
-                  {locked && (
-                    <div style={{ marginTop: 6 }}>
-                      <div style={{ height: 5, borderRadius: 999, background: C.surface, overflow: "hidden" }}>
-                        <div style={{ height: "100%", width: `${Math.min(100, (fanCount / fanRequired) * 100)}%`, background: C.coral, borderRadius: 999 }} />
-                      </div>
-                      <div style={{ fontFamily: bodyFont, fontSize: 12, color: C.coral, marginTop: 4 }}>Tham gia &gt;{fanRequired} bài của kênh để mở ({fanCount}/{fanRequired})</div>
-                    </div>
-                  )}
-                </div>
-              </button>
-            );
-          })}
-          {t > 0 && (
-            <>
-              <div style={{ height: 1, background: C.border, margin: "4px 8px" }} />
-              <button onClick={() => { onSetTier?.(0); setOpen(false); }} style={{ display: "flex", alignItems: "center", gap: 8, width: "100%", padding: "9px 10px", borderRadius: 10, border: "none", background: "transparent", color: C.textMuted, fontFamily: bodyFont, fontSize: 14, fontWeight: 600, cursor: "pointer" }}>
-                <X size={14} /> Bỏ RankUp (về trung lập)
-              </button>
-            </>
-          )}
-        </div>, document.body)
-        );
-      })()}
+      <button onClick={tap} aria-label={on ? "Đang theo dõi" : "Theo dõi"} title={on ? "Đang theo dõi" : "Theo dõi"} aria-expanded={on ? open : undefined}
+        style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6, whiteSpace: "nowrap", cursor: "pointer", borderRadius: 999, fontFamily: bodyFont, fontWeight: 700,
+          ...(big ? { height: 44, padding: "0 18px", fontSize: 14, background: on ? C.surface : C.goldFill, color: on ? C.text : "#1A1305", border: on ? `1px solid ${C.border}` : "none" }
+            : on ? { width: 36, height: 36, padding: 0, background: "none", border: "none", color: C.teal }
+              : { height: 32, padding: "0 12px", fontSize: 13, background: "transparent", border: `1px solid ${C.border}`, color: C.text }) }}>
+        {(big || on) && <Icon size={big ? 17 : 19} />}{big ? (on ? "Đang theo dõi" : "Theo dõi") : on ? null : "Theo dõi"}
+      </button>
+      {box && createPortal(
+        <div ref={menuRef} onClick={(e) => e.stopPropagation()} style={{ position: "fixed", top: Math.min(box.bottom + 6, window.innerHeight - 116), left: Math.max(8, Math.min(align === "left" ? box.left : box.right - width, window.innerWidth - width - 8)), width, zIndex: 200, background: C.surfaceRaised, border: `1px solid ${C.border}`, borderRadius: 16, padding: 6, boxShadow: "0 10px 30px rgba(0,0,0,0.45)" }}>
+          <button onClick={() => { onSetTier?.(notify ? 1 : 2); setOpen(false); }} style={row}><Bell size={17} color={C.teal} /> {notify ? "Tắt báo bài mới" : "Báo tôi khi có bài mới"}</button>
+          <button onClick={() => { onSetTier?.(0); setOpen(false); }} style={{ ...row, color: C.coral }}><X size={17} /> Bỏ theo dõi</button>
+        </div>, document.body)}
     </div>
   );
 }
@@ -1944,7 +1854,6 @@ function AuthorRow({ author, onOpenAuthor: openAuthorProp, size = 30, rightSlot,
   const onOpenAuthor = openAuthorProp || (rk?.openRef && isUuid(author?.id) ? (id) => { AUTHORS[id] = AUTHORS[id] || author; rk.openRef({ refType: "user", refId: id }); } : undefined);
   // Số từ server đã gồm (hoặc chưa gồm) phiếu của mình lúc tải → chỉnh theo thay đổi tại chỗ.
   const initialTierRef = useRef(rankTier);
-  const rankUpCount = Math.max(0, (author?.rankUps || 0) + (rankTier > 0 ? 1 : 0) - (initialTierRef.current > 0 ? 1 : 0));
   // Nhấn-giữ vào user → "Lưu vào Rankie" (kèm ảnh chụp avatar/tên/@/RP để preview).
   const longPress = useLongPress(() => {
     if (!author || !rk?.save) return;
@@ -2051,9 +1960,7 @@ function AuthorRow({ author, onOpenAuthor: openAuthorProp, size = 30, rightSlot,
       {/* RankUp LUÔN sát mép phải → vị trí cố định với mọi thẻ, không bị tên/pill đẩy */}
       {onSetRank && !isMe && (
         <div style={{ flexShrink: 0, display: "flex", alignItems: "center", gap: 0 }}>
-          {/* Tổng số người RankUp tác giả — SỐ bên trái icon (cộng/trừ ngay khi mình bấm). */}
-          {rankUpCount > 0 && <span title={`${fmt(rankUpCount)} người đã RankUp`} style={{ fontFamily: bodyFont, fontSize: 12, fontWeight: 700, color: rankTier ? RANK_TIERS[Math.min(3, rankTier)].color : C.textFaint, fontVariantNumeric: "tabular-nums" }}>{fmtCompact(rankUpCount)}</span>}
-          <RankUpControl tier={rankTier} onSetTier={(lv) => onSetRank(author.id, lv)} fanCount={fanCount} />
+          <FollowButton tier={rankTier} onSetTier={(lv) => onSetRank(author.id, lv)} />
         </div>
       )}
       {/* "⋯" (ẩn / chặn / báo cáo) — tận cùng bên phải như Instagram */}
@@ -2313,7 +2220,7 @@ function ModerationSheet({ author, post, onClose }) {
               {author.handle && <div style={{ fontFamily: bodyFont, fontSize: 12, color: C.textFaint }}>{author.handle}</div>}
             </div>
           </div>
-          {rk?.toggle && isUuid(author.id) && <SheetRow icon={Bookmark} label={saved ? `Bỏ lưu ${name}` : `Lưu ${name}`} hint="Lưu vào Rankie để xếp hạng sau" onClick={() => done(() => rk.toggle(saveItem))} />}
+          {rk?.toggle && isUuid(author.id) && <SheetRow icon={Bookmark} label={saved ? `Bỏ lưu ${name}` : `Lưu ${name}`} hint="Lưu lại để đưa vào bình chọn sau" onClick={() => done(() => rk.toggle(saveItem))} />}
           {post && <SheetRow icon={EyeOff} label="Không quan tâm" hint="Ẩn bài này khỏi bảng tin của bạn" onClick={() => done(() => mod.hidePost(post))} />}
           {muted
             ? <SheetRow icon={Eye} label={`Bỏ ẩn bài của ${name}`} hint="Bài của họ sẽ xuất hiện lại trên bảng tin" onClick={() => done(() => mod.unmute(author))} />
@@ -2691,8 +2598,8 @@ function PathCompanions({ path, ending, useGlobal }) {
   const { companions, total } = data;
   const first = companions[0];
   const text = !first
-    ? (useGlobal ? "Bạn là người đầu tiên trải nghiệm Path này" : `Bạn là người đầu tiên đến "${ending}"`)
-    : `${first.name}${total > 1 ? ` và ${fmt(total - 1)} người khác` : ""} ${useGlobal ? "cũng đã trải nghiệm Path này" : `cũng đến "${ending}"`}`;
+    ? (useGlobal ? "Bạn là người đầu tiên chơi câu chuyện này" : `Bạn là người đầu tiên đến "${ending}"`)
+    : `${first.name}${total > 1 ? ` và ${fmt(total - 1)} người khác` : ""} ${useGlobal ? "cũng đã chơi câu chuyện này" : `cũng đến "${ending}"`}`;
   return (
     <div style={{ ...detailBlock, marginBottom: 14, display: "flex", alignItems: "center", gap: 12 }}>
       <div style={{ display: "flex", flexShrink: 0 }}>
@@ -2701,7 +2608,7 @@ function PathCompanions({ path, ending, useGlobal }) {
           : <div style={{ width: 32, height: 32, borderRadius: "50%", background: C.goldSoft, display: "grid", placeItems: "center", fontSize: 16 }}>🌟</div>}
       </div>
       <div style={{ minWidth: 0 }}>
-        <div style={{ fontFamily: bodyFont, fontWeight: 700, fontSize: 14, color: C.text }}>{useGlobal ? "Cộng đồng Path" : "Bạn đồng hành"}</div>
+        <div style={{ fontFamily: bodyFont, fontWeight: 700, fontSize: 14, color: C.text }}>{useGlobal ? "Người cùng chơi" : "Bạn đồng hành"}</div>
         <div style={{ fontFamily: bodyFont, fontSize: 12, color: C.textMuted, marginTop: 1 }}>{text}</div>
       </div>
     </div>
@@ -3010,7 +2917,7 @@ function downloadCsv(rows, title) {
 function PresentationHistoryView({ history, onOpenSession, onBack }) {
   const [filter, setFilter] = useState("all"); // all | rankie | survey | exam
   const getIcon = (entry) => entry.type === "rankie" ? BarChart3 : entry.type === "path" ? GitBranch : entry.deckMode === "exam" ? Edit3 : Layers;
-  const getLabel = (entry) => entry.type === "rankie" ? "Rankie" : entry.type === "path" ? "Path" : entry.deckMode === "exam" ? "Exam" : "Survey";
+  const getLabel = (entry) => entry.type === "rankie" ? "Bình chọn" : entry.type === "path" ? "Câu chuyện" : entry.deckMode === "exam" ? "Bài thi" : "Khảo sát";
 
   const filtered = history.filter((entry) => {
     if (filter === "all") return true;
@@ -3021,10 +2928,10 @@ function PresentationHistoryView({ history, onOpenSession, onBack }) {
 
   const filterTabs = [
     { id: "all", label: "Tất cả" },
-    { id: "rankie", label: "Rankie" },
-    { id: "path", label: "Path" },
-    { id: "survey", label: "Survey" },
-    { id: "exam", label: "Exam" },
+    { id: "rankie", label: "Bình chọn" },
+    { id: "path", label: "Câu chuyện" },
+    { id: "survey", label: "Khảo sát" },
+    { id: "exam", label: "Bài thi" },
   ];
 
   const openEntry = (entry) => onOpenSession(entry);
@@ -3100,7 +3007,7 @@ function PresentationHistoryView({ history, onOpenSession, onBack }) {
 function BookmarksView({ bookmarks, onOpenRankie, onOpenPath, onOpenDeck, onToggleBookmark, onBack }) {
   const list = Object.values(bookmarks || {}).sort((a, b) => (b.bookmarkedAt || 0) - (a.bookmarkedAt || 0));
   const getIcon = (item) => item.type === "rankie" ? BarChart3 : item.type === "path" ? GitBranch : item.deckMode === "exam" ? Edit3 : Layers;
-  const getLabel = (item) => item.type === "rankie" ? "Rankie" : item.type === "path" ? "Path" : item.deckMode === "exam" ? "Exam" : "Survey";
+  const getLabel = (item) => item.type === "rankie" ? "Bình chọn" : item.type === "path" ? "Câu chuyện" : item.deckMode === "exam" ? "Bài thi" : "Khảo sát";
   const openItem = (item) => {
     if (item.type === "rankie") onOpenRankie(item.id);
     else if (item.type === "path") onOpenPath(item.id);
@@ -3159,7 +3066,7 @@ function BookmarksView({ bookmarks, onOpenRankie, onOpenPath, onOpenDeck, onTogg
 function ParticipationHistoryView({ history, onOpenRankie, onOpenPath, onOpenDeck, onRemove, onClear, onBack }) {
   const [filter, setFilter] = useState("all"); // all | rankie | path | survey | exam
   const getIcon = (entry) => entry.type === "rankie" ? BarChart3 : entry.type === "path" ? GitBranch : entry.deckMode === "exam" ? Edit3 : Layers;
-  const getLabel = (entry) => entry.type === "rankie" ? "Rankie" : entry.type === "path" ? "Path" : entry.deckMode === "exam" ? "Exam" : "Survey";
+  const getLabel = (entry) => entry.type === "rankie" ? "Bình chọn" : entry.type === "path" ? "Câu chuyện" : entry.deckMode === "exam" ? "Bài thi" : "Khảo sát";
 
   const filtered = history.filter((entry) => {
     if (filter === "all") return true;
@@ -3170,10 +3077,10 @@ function ParticipationHistoryView({ history, onOpenRankie, onOpenPath, onOpenDec
 
   const filterTabs = [
     { id: "all", label: "Tất cả" },
-    { id: "rankie", label: "Rankie" },
-    { id: "path", label: "Path" },
-    { id: "survey", label: "Survey" },
-    { id: "exam", label: "Exam" },
+    { id: "rankie", label: "Bình chọn" },
+    { id: "path", label: "Câu chuyện" },
+    { id: "survey", label: "Khảo sát" },
+    { id: "exam", label: "Bài thi" },
   ];
 
   const openEntry = (entry) => {
@@ -3221,7 +3128,7 @@ function ParticipationHistoryView({ history, onOpenRankie, onOpenPath, onOpenDec
         {filtered.length === 0 ? (
           <div style={{ textAlign: "center", padding: "48px 20px", color: C.textFaint, fontFamily: bodyFont, fontSize: 14 }}>
             {history.length === 0
-              ? "Chưa có hoạt động nào. Khi bạn bình chọn một Rankie, làm một Path, trả lời một Survey, hoặc làm một Exam, nó sẽ xuất hiện ở đây."
+              ? "Chưa có hoạt động nào. Bài bạn đã bình chọn, đã chơi hay đã làm sẽ xuất hiện ở đây."
               : "Không có mục nào khớp với bộ lọc này."}
           </div>
         ) : (
@@ -3407,7 +3314,7 @@ function EditPostModal({ post, onClose, onSave }) {
       )}
       {!isRankie && (
         <div style={{ fontFamily: bodyFont, fontSize: 12, color: C.textFaint, marginBottom: 16, lineHeight: 1.4 }}>
-          Chỉnh sửa câu hỏi/đáp án của {post.type === "path" ? "Path" : "bài Khảo sát/Thi"} sẽ được bổ sung ở bản sau. Hiện có thể sửa tiêu đề, mô tả và ảnh bìa.
+          Chỉnh sửa câu hỏi/đáp án của {post.type === "path" ? "câu chuyện" : "khảo sát/bài thi"} sẽ được bổ sung ở bản sau. Hiện có thể sửa tiêu đề, mô tả và ảnh bìa.
         </div>
       )}
       {/* Quyền cho người khác trình chiếu — sửa được cho bài đã đăng (round-trip lên backend). */}
@@ -4339,7 +4246,7 @@ function ShareModal({ item, onClose, contacts = [], onShared }) {
   // Tìm NGƯỜI trên toàn hệ thống (người mới chưa có hội thoại vẫn gửi được).
   useEffect(() => {
     const t = q.trim();
-    if (t.length < 2) { setPeople([]); return; }
+    if (!CHAT_ENABLED || t.length < 2) { setPeople([]); return; }
     const h = setTimeout(() => {
       api.search(t).then((r) => setPeople((r?.users || []).filter((u) => u.id !== currentUser.apiId).map((u) => ({ id: "u:" + u.id, userId: u.id, author: u })))).catch(() => setPeople([]));
     }, 250);
@@ -4357,6 +4264,19 @@ function ShareModal({ item, onClose, contacts = [], onShared }) {
     setCopied(true); setTimeout(() => setCopied(false), 1600);
   };
   const nativeShare = () => { systemShare({ title: item.title, url: link }); };
+  // Ảnh mời để đăng Facebook/Zalo: không lộ tỉ lệ, người xem phải vào chọn mới biết.
+  const [imgState, setImgState] = useState(null);
+  const shareImage = async () => {
+    if (imgState) return;
+    setImgState("Đang tạo…");
+    try {
+      const blob = await renderResultCard(inviteCard(item, link));
+      if (!blob) throw new Error("no blob");
+      const r = await shareImageBlob(blob, { title: item.title, text: item.title, url: link, filename: "rankev.png" });
+      setImgState(r === "downloaded" ? "Đã lưu ảnh" : null);
+    } catch { setImgState("Chưa tạo được"); }
+    setTimeout(() => setImgState(null), 2000);
+  };
   const send = async () => {
     if (!picked.length || busy) return;
     setBusy(true); setErr(null);
@@ -4399,6 +4319,7 @@ function ShareModal({ item, onClose, contacts = [], onShared }) {
             <TypeIcon size={16} color={C.text} />
             <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: C.text, fontWeight: 600 }}>{item.title}</span>
           </div>
+          {CHAT_ENABLED && <>
           {/* Tìm người */}
           <div style={{ display: "flex", alignItems: "center", gap: 8, background: C.surfaceRaised, borderRadius: 12, padding: "9px 12px", marginBottom: 12 }}>
             <Search size={16} color={C.textFaint} />
@@ -4432,10 +4353,12 @@ function ShareModal({ item, onClose, contacts = [], onShared }) {
             </div>
           ) : null}
           {err && <div style={{ fontFamily: bodyFont, fontSize: 12, color: C.coral, marginTop: 8, textAlign: "center" }}>{err}</div>}
+          </>}
 
           {/* Hàng icon */}
           <div style={{ display: "flex", gap: 4, overflowX: "auto", scrollbarWidth: "none", margin: "16px -16px 0", padding: "12px 16px 4px", borderTop: `1px solid ${C.border}` }}>
             {roundBtn(copied ? Check : Link2, copied ? "Đã chép" : "Sao chép", copyLink, copied)}
+            {roundBtn(ImageDown, imgState || "Ảnh mời", shareImage, !!imgState)}
             {roundBtn(QrCode, "QR", () => setPanel(panel === "qr" ? null : "qr"), panel === "qr")}
             {canSystemShare() && roundBtn(Share2, "Khác", nativeShare)}
           </div>
@@ -5824,7 +5747,7 @@ function FeedSkeleton() {
   );
 }
 
-function FeedView({ classics = [], feedItems, seriesMap, votedMap, participatedKeys, participationByKey, pathUnlocks, sessionCounts, deckSessionCounts, pathSessionCounts, onBumpShares, presentationHistory, onOpenPresentationHistory, bookmarks, onToggleBookmark, onOpenRankie, onOpenPath, onOpenDeck, onOpenAuthor, onOpenTournament, onOpenSearch, typeFilter, setTypeFilter, contacts, rankTiers, onSetRank, liveOptions, onVoteInline, fanCounts, onOpenSession, notifCount = 0, onOpenNotifications, onRefresh, refreshing = false, status = "ok", onRetry, hasMore = false, onLoadMore }) {
+function FeedView({ daily = null, classics = [], feedItems, seriesMap, votedMap, participatedKeys, participationByKey, pathUnlocks, sessionCounts, deckSessionCounts, pathSessionCounts, onBumpShares, presentationHistory, onOpenPresentationHistory, bookmarks, onToggleBookmark, onOpenRankie, onOpenPath, onOpenDeck, onOpenAuthor, onOpenTournament, onOpenSearch, typeFilter, setTypeFilter, contacts, rankTiers, onSetRank, liveOptions, onVoteInline, fanCounts, onOpenSession, notifCount = 0, onOpenNotifications, onRefresh, refreshing = false, status = "ok", onRetry, hasMore = false, onLoadMore }) {
   const [filterOpen, setFilterOpen] = useState(false);
   const [shareTarget, setShareTarget] = useState(null); // rankie currently open in the share sheet
   const mod = useModeration();
@@ -5843,7 +5766,7 @@ function FeedView({ classics = [], feedItems, seriesMap, votedMap, participatedK
       pathUnlocks?.[id], sessionCounts?.[id], deckSessionCounts?.[id], pathSessionCounts?.[id], rankTiers?.[aid], fanCounts?.[aid],
       it.seriesId ? seriesMap?.[it.seriesId] : null, presentationHistory, typeFilter, it._hiddenNow];
   };
-  const classicsQueue = (() => { const ids = new Set(streamItems.map((i) => i.id)); return classics.filter((c) => !ids.has(c.id)); })();
+  const classicsQueue = (() => { const ids = new Set(streamItems.map((i) => i.id)); return classics.filter((c) => !ids.has(c.id) && c.id !== daily?.id); })();
   const renderCard = (it) => (
     it.type === "tournament" ? (
       <TournamentCarousel t={it} onOpenTournament={onOpenTournament} onOpenRankie={onOpenRankie} onOpenAuthor={onOpenAuthor} onShare={(x) => setShareTarget({ id: x.id, title: x.title, type: "tournament", category: x.category })} />
@@ -5877,10 +5800,10 @@ function FeedView({ classics = [], feedItems, seriesMap, votedMap, participatedK
   // Bộ icon lucide dùng CHUNG toàn hệ thống (khớp bộ lọc hồ sơ).
   const typeOptions = [
     { id: "all", label: "Tất cả", icon: Grid3x3 },
-    { id: "rankie", label: "Rankie", icon: BarChart3 },
-    { id: "path", label: "Path", icon: GitBranch },
-    { id: "deck", label: "Survey", icon: Layers },
-    { id: "exam", label: "Exam", icon: Edit3 },
+    { id: "rankie", label: "Bình chọn", icon: BarChart3 },
+    { id: "path", label: "Câu chuyện", icon: GitBranch },
+    { id: "deck", label: "Khảo sát", icon: Layers },
+    { id: "exam", label: "Bài thi", icon: Edit3 },
   ];
   const currentLabel = typeOptions.find((t) => t.id === typeFilter)?.label || "Tất cả";
   // Gần cuối danh sách → nạp trang tiếp. Dựng lại theo số bài: trang vừa nạp có thể vẫn ngắn hơn màn
@@ -6021,6 +5944,20 @@ function FeedView({ classics = [], feedItems, seriesMap, votedMap, participatedK
           </div>
         )}
         {status === "loading" && <FeedSkeleton />}
+        {daily && typeFilter === "all" && status !== "loading" && (
+          <FeedRow key={"daily-" + daily.id} deps={rowDeps(daily)} render={() => (
+            <div>
+              <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "4px 20px 10px", fontFamily: bodyFont }}>
+                <CalendarDays size={22} color={C.gold} style={{ flexShrink: 0 }} />
+                <div>
+                  <div style={{ fontSize: 17, fontWeight: 800, color: C.text }}>Câu hỏi hôm nay</div>
+                  <div style={{ fontSize: 13, color: C.textMuted, marginTop: 1 }}>{votedMap?.[daily.id] ? "Bạn đã chọn. Mai có câu mới nhé." : "Mọi người cùng trả lời một câu, mai có câu mới"}</div>
+                </div>
+              </div>
+              {renderCard(daily)}
+            </div>
+          )} />
+        )}
         {status === "ok" && !hasMore && streamItems.length === 0 && !classicsQueue.length && (
           <div style={{ textAlign: "center", padding: "40px 20px", color: C.textFaint, fontFamily: bodyFont, fontSize: 14 }}>
             Chưa có bài đăng nào{typeFilter !== "all" ? ` (${currentLabel})` : ""}.
@@ -6317,7 +6254,7 @@ function SearchView({ allPosts, votedMap, participatedKeys, participationByKey, 
             value={query}
             onChange={(e) => { setQuery(e.target.value); setBrowseCategory(null); }}
             onKeyDown={(e) => e.key === "Enter" && commitSearch(query)}
-            placeholder="Tìm Rankie, chủ đề, tác giả..."
+            placeholder="Tìm bài, chủ đề, tác giả..."
             style={{ flex: 1, minWidth: 0, background: "transparent", border: "none", outline: "none", color: C.text, fontFamily: bodyFont, fontSize: 14 }}
           />
           {query && (
@@ -8673,22 +8610,44 @@ function roundRectPath(ctx, x, y, w, h, r) {
   ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
   ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
 }
-async function renderResultCard({ kicker, heading, sub, title, image, emoji, stat, statBg, accent = "#F2BC48", link }) {
-  const W = 1080, H = 1350, HERO = 780;
+function inviteCard(item, link) {
+  const opts = item.type === "rankie" ? item.options || [] : [];
+  const duel = opts.length === 2;
+  const kind = { path: "CHƠI THỬ ĐI", exam: "THỬ SỨC NÀO", survey: "Ý BẠN THẾ NÀO?", tournament: "AI SẼ VÔ ĐỊCH?" }[postTypeKey(item)] || (duel ? "BẠN CHỌN BÊN NÀO?" : "BẠN CHỌN GÌ?");
+  return {
+    kicker: kind, heading: item.title, link,
+    sub: duel ? null : opts.length ? opts.slice(0, 5).map((o) => o.label).join(" · ") : item.caption,
+    image: item.media?.url || opts.find((o) => o.image)?.image, emoji: item.media?.emoji || opts.find((o) => o.emoji)?.emoji || "🏆",
+    pair: duel ? opts.map((o) => ({ label: o.label, image: o.image, emoji: o.emoji, color: o.color })) : null,
+  };
+}
+async function renderResultCard({ pair, kicker, heading, sub, title, image, emoji, stat, statBg, accent = "#F2BC48", link }) {
+  const W = 1080, H = 1350, HERO = stat || sub || title ? 780 : 1010; // không có chữ phụ → phần ảnh cao hơn
   const cv = document.createElement("canvas");
   cv.width = W; cv.height = H;
   const ctx = cv.getContext("2d");
   const F = SYS_FONT;
   try { await document.fonts?.ready; } catch { /* */ }
+  const pairImgs = pair ? await Promise.all(pair.map((p) => loadCanvasImg(p.image))) : null;
   const [img, qr] = await Promise.all([
-    loadCanvasImg(image),
+    pair ? null : loadCanvasImg(image),
     link ? import("qrcode").then((m) => (m.default || m).toDataURL(link, { margin: 1, width: 360, errorCorrectionLevel: "M" })).then(loadCanvasImg).catch(() => null) : null,
   ]);
   ctx.fillStyle = "#0E1512"; ctx.fillRect(0, 0, W, H);
   // ảnh / emoji (cắt gọn trong vùng ảnh — ảnh dọc không tràn xuống phần chữ)
   ctx.save();
   ctx.beginPath(); ctx.rect(0, 0, W, HERO); ctx.clip();
-  if (img) {
+  if (pair) {
+    // Đối đầu: hai nửa ảnh cạnh nhau, tên từng bên ở trên
+    pair.forEach((p, i) => {
+      const x = i * (W / 2), im = pairImgs[i];
+      ctx.save(); ctx.beginPath(); ctx.rect(x, 0, W / 2, HERO); ctx.clip();
+      ctx.fillStyle = p.color || accent; ctx.fillRect(x, 0, W / 2, HERO);
+      if (im) { const k = Math.max(W / 2 / im.width, HERO / im.height); ctx.drawImage(im, x + (W / 2 - im.width * k) / 2, (HERO - im.height * k) / 2, im.width * k, im.height * k); }
+      else if (p.emoji) { ctx.font = `230px ${F}`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#fff"; ctx.fillText(p.emoji, x + W / 4, HERO * 0.38); }
+      ctx.restore();
+    });
+  } else if (img) {
     const s = Math.max(W / img.width, HERO / img.height);
     const dw = img.width * s, dh = img.height * s;
     ctx.drawImage(img, (W - dw) / 2, (HERO - dh) / 2, dw, dh);
@@ -8710,6 +8669,20 @@ async function renderResultCard({ kicker, heading, sub, title, image, emoji, sta
     const kw = ctx.measureText(kicker).width + 48;
     roundRectPath(ctx, 60, 60, kw, 60, 30); ctx.fillStyle = "rgba(0,0,0,.55)"; ctx.fill();
     ctx.fillStyle = "#fff"; ctx.fillText(kicker, 84, 101);
+  }
+  if (pair) {
+    ctx.textAlign = "center";
+    pair.forEach((p, i) => {
+      const cx = W / 4 + i * (W / 2);
+      ctx.font = `800 42px ${F}`;
+      const label = wrapLines(ctx, p.label, W / 2 - 110, 1)[0] || "";
+      const w = ctx.measureText(label).width + 56;
+      roundRectPath(ctx, cx - w / 2, 160, w, 76, 38); ctx.fillStyle = p.color || accent; ctx.fill();
+      ctx.fillStyle = "#fff"; ctx.fillText(label, cx, 213);
+    });
+    ctx.beginPath(); ctx.arc(W / 2, HERO * 0.5, 78, 0, Math.PI * 2); ctx.fillStyle = "#F2BC48"; ctx.fill();
+    ctx.font = `800 64px ${F}`; ctx.fillStyle = "#1A1305"; ctx.fillText("VS", W / 2, HERO * 0.5 + 23);
+    ctx.textAlign = "left";
   }
   // tiêu đề kết quả (tự thu nhỏ cho vừa 2 dòng)
   let size = 104, lines;
@@ -9087,7 +9060,7 @@ function PathPresenterView({ path, onBack, onSessionEnd }) {
         <button aria-label="Quay lại" onClick={onBack} style={{ background: "none", border: "none", color: C.textMuted, cursor: "pointer", display: "flex", alignItems: "center", gap: 6, fontFamily: bodyFont, fontSize: 14, fontWeight: 600 }}>
           <ChevronLeft size={18} /> Đóng
         </button>
-        <Pill tone="muted">KẾT QUẢ PATH</Pill>
+        <Pill tone="muted">KẾT QUẢ</Pill>
       </div>
       <div style={{ flex: 1, overflowY: "auto", padding: "20px 18px" }}>
         <div style={{ textAlign: "center", marginBottom: 20 }}>
@@ -10128,7 +10101,7 @@ function DeckCard({ deck, onOpen, onOpenAuthor, menuSlot, moreMenu, hideCategory
 // pointing back at whatever they shared (Rankie/Path/Deck). Tapping anywhere opens
 // the original item — a share has no content of its own to view.
 function SharedPostCard({ post, onOpen, onOpenAuthor, menuSlot }) {
-  const typeLabel = { rankie: "Rankie", path: "Path", deck: "Deck" }[post.sharedType] || "bài đăng";
+  const typeLabel = { rankie: "Bình chọn", path: "Câu chuyện", deck: "Hỏi đáp" }[post.sharedType] || "bài đăng";
   const visIcon = post.visibility === "private" ? Lock : post.visibility === "unlisted" ? Link2 : Globe;
   const VisIcon = visIcon;
   return (
@@ -11775,14 +11748,14 @@ function PresenterView({ rankie, initialOptions, onBack, onSessionEnd }) {
             {rankie.title}
           </div>
           <div style={{ fontFamily: bodyFont, fontSize: 14, color: C.textMuted, marginBottom: 24 }}>
-            Rankie này hiện có <span style={{ color: C.gold, fontWeight: 600 }}>{fmt(existingTotal)}</span> lượt bình chọn. Bạn muốn bắt đầu buổi trình chiếu thế nào?
+            Bài này hiện có <span style={{ color: C.gold, fontWeight: 600 }}>{fmt(existingTotal)}</span> lượt bình chọn. Bạn muốn bắt đầu buổi trình chiếu thế nào?
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
             {card(
               () => startSession("keep"),
               <Users size={20} />,
               "Giữ số liệu đang có",
-              "Tiếp tục từ kết quả hiện tại. Phù hợp khi Rankie đã chạy công khai và bạn muốn cả phòng xem, bình chọn thêm.",
+              "Tiếp tục từ kết quả hiện tại. Phù hợp khi bài đã đăng công khai và bạn muốn cả phòng xem, bình chọn thêm.",
               C.teal
             )}
             {card(
@@ -12093,12 +12066,12 @@ function CreateTypeList({ onPick }) {
       { type: "rankie", chart: "bar", label: "Xếp hạng", desc: "Nhiều lựa chọn, xem ai dẫn đầu", visual: <MiniBars /> },
       { type: "tournament", label: "Giải đấu", desc: "Đấu loại nhiều vòng tới khi có vô địch", visual: <MiniBracket /> },
     ] },
-    { name: "Câu chuyện", items: [
-      { type: "path", label: "Path", desc: "Mỗi lựa chọn dẫn tới một kết thúc khác", Icon: GitBranch },
+    { name: "Nhập vai", items: [
+      { type: "path", label: "Câu chuyện", desc: "Mỗi lựa chọn dẫn tới một kết thúc khác", Icon: GitBranch },
     ] },
     { name: "Hỏi đáp", items: [
-      { type: "deck", label: "Survey", desc: "Khảo sát lấy ý kiến, không chấm điểm", Icon: Layers },
-      { type: "exam", label: "Exam", desc: "Đề thi có đáp án, tự chấm điểm", Icon: Edit3 },
+      { type: "deck", label: "Khảo sát", desc: "Khảo sát lấy ý kiến, không chấm điểm", Icon: Layers },
+      { type: "exam", label: "Bài thi", desc: "Đề thi có đáp án, tự chấm điểm", Icon: Edit3 },
     ] },
   ];
   return (
@@ -12258,7 +12231,7 @@ function upsertDraft(draft) {
   persistDrafts(list);
 }
 function deleteDraft(id) { persistDrafts(loadDrafts().filter((d) => d.id !== id)); }
-const DRAFT_TYPE_LABEL = { rankie: "Rankie", path: "Path", deck: "Survey", exam: "Exam", tournament: "Giải đấu" };
+const DRAFT_TYPE_LABEL = { rankie: "Bình chọn", path: "Câu chuyện", deck: "Khảo sát", exam: "Bài thi", tournament: "Giải đấu" };
 
 function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStartTournament, onResumeTournamentDraft, onBack }) {
   // Chế độ SỬA: nạp sẵn cấu trúc cũ (reverse-map). editItem chỉ dùng cho path/deck
@@ -12938,7 +12911,7 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
                 <div key={d.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 14px", borderRadius: 12, background: C.surface, border: `1px solid ${C.border}` }}>
                   <span style={{ width: 38, height: 38, borderRadius: 10, background: C.goldSoft, display: "grid", placeItems: "center", flexShrink: 0 }}><Save size={18} color={C.gold} /></span>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontFamily: bodyFont, fontSize: 12, fontWeight: 700, color: C.textFaint, letterSpacing: 0.3 }}>{DRAFT_TYPE_LABEL[d.contentType] || "Rankie"}</div>
+                    <div style={{ fontFamily: bodyFont, fontSize: 12, fontWeight: 700, color: C.textFaint, letterSpacing: 0.3 }}>{DRAFT_TYPE_LABEL[d.contentType] || "Bình chọn"}</div>
                     <div style={{ fontFamily: displayFont, fontSize: 16, fontWeight: 600, color: C.text, ...ellip }}>{(d.title || "").trim() || "Chưa có tiêu đề"}</div>
                   </div>
                   <button onClick={() => (d.contentType === "tournament" ? onResumeTournamentDraft?.(d) : resumeDraft(d))} style={{ flexShrink: 0, padding: "8px 14px", borderRadius: 999, border: "none", background: C.goldFill, color: "#1A1305", fontFamily: bodyFont, fontSize: 14, fontWeight: 700, cursor: "pointer" }}>Tiếp tục</button>
@@ -12971,7 +12944,7 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
   return (
     <div style={{ padding: 16 }}>
       {pathPreview && createPortal(
-        <div role="dialog" aria-label="Xem thử Path" style={{ position: "fixed", inset: 0, zIndex: 90, background: C.frame, overflowY: "auto", display: "flex", justifyContent: "center", paddingTop: "env(safe-area-inset-top)" }}>
+        <div role="dialog" aria-label="Xem thử câu chuyện" style={{ position: "fixed", inset: 0, zIndex: 90, background: C.frame, overflowY: "auto", display: "flex", justifyContent: "center", paddingTop: "env(safe-area-inset-top)" }}>
           <div style={{ width: "100%", maxWidth: 420, minHeight: "100%", background: C.bg }}>
             <TopBar title="Xem thử" onBack={() => setPathPreview(null)} right={<button onClick={() => setPathPreview(null)} style={headerPill}>Đóng</button>} />
             <PathView path={pathPreview} startAtIntro preview />
@@ -12981,12 +12954,12 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
         <button onClick={() => (editing ? onBack?.() : setBuilding(false))} aria-label="Quay lại" style={roundIconBtn}>
           <ChevronLeft size={22} />
         </button>
-        <span style={{ fontFamily: displayFont, fontWeight: 700, fontSize: 20, color: C.text, whiteSpace: "nowrap" }}>
-          {editing ? "Chỉnh sửa" : contentType === "rankie" ? (rankieKind === "versus" ? "Tạo đối đầu" : "Tạo xếp hạng") : `Tạo ${({ path: "Path", deck: "Survey", exam: "Exam" })[contentType] || "bài đăng"}`}
+        <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", fontFamily: displayFont, fontWeight: 700, fontSize: "clamp(16px, 4.8vw, 20px)", color: C.text, whiteSpace: "nowrap" }}>
+          {editing ? "Chỉnh sửa" : contentType === "rankie" ? (rankieKind === "versus" ? "Tạo đối đầu" : "Tạo xếp hạng") : `Tạo ${({ path: "câu chuyện", deck: "khảo sát", exam: "bài thi" })[contentType] || "bài đăng"}`}
         </span>
         {(
           <div ref={headerMenuRef} style={{ marginLeft: "auto", position: "relative", display: "flex", alignItems: "center", gap: 4 }}>
-            {isPath && <button onClick={previewPath} style={headerPill}><Eye size={18} /> Xem thử</button>}
+            {isPath && <button onClick={previewPath} style={{ ...headerPill, flexShrink: 0, padding: "0 12px" }}><Eye size={18} /> Xem thử</button>}
             <button onClick={() => setHeaderMenuOpen((v) => !v)} aria-label="Tùy chọn" title="Tùy chọn" style={{ background: headerMenuOpen ? C.goldSoft : "none", border: "none", cursor: "pointer", display: "grid", placeItems: "center", color: C.text, padding: 6, borderRadius: 8 }}>
               <MoreVertical size={20} />
             </button>
@@ -13015,7 +12988,7 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
           </div>
         )}
         {isPath && (
-          <nav aria-label="Các bước tạo Path" style={{ display: "flex", margin: "4px 0 18px" }}>
+          <nav aria-label="Các bước tạo câu chuyện" style={{ display: "flex", margin: "4px 0 18px" }}>
             {[["Mở đầu", !!title.trim()], ["Câu hỏi", !pathIssues.some((x) => x.startsWith("Câu"))], ["Kết thúc", validEndings.length >= 2]].map(([name, done], i) => {
               const on = pathStep === i + 1;
               return (
@@ -13458,7 +13431,7 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
           <span style={{ ...label, display: "flex", alignItems: "center", gap: 8, fontSize: 16, color: C.text }}><Flag size={18} color={C.gold} /> Các kết thúc ({pathEndings.length})</span>
           <div style={{ fontFamily: bodyFont, fontSize: 12, color: validEndings.length >= 2 && validEndings.length <= 5 ? C.textFaint : C.gold, marginBottom: 10, lineHeight: 1.4 }}>
             {validEndings.length > 5
-              ? "Trên 5 kết thúc: bình luận sẽ gộp chung cho cả Path."
+              ? "Trên 5 kết thúc: bình luận sẽ gộp chung cho cả câu chuyện."
               : "Nên có 2–5 kết thúc. Nhiều lựa chọn có thể dẫn về cùng một kết thúc."}
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10 }}>
@@ -13885,7 +13858,7 @@ function ChatListView({ conversations = [], onOpen, onNewChat, notifCount = 0, o
           <div style={{ width: 56, height: 56, borderRadius: 99, background: C.goldSoft, display: "grid", placeItems: "center", flexShrink: 0 }}><Bell size={24} color={C.gold} /></div>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontFamily: bodyFont, fontWeight: 700, fontSize: 16, color: C.text }}>Hoạt động</div>
-            <div style={{ fontFamily: bodyFont, fontSize: 14, color: notifCount > 0 ? C.text : C.textFaint, marginTop: 2, fontWeight: notifCount > 0 ? 600 : 400, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{notifCount > 0 ? `${notifCount} thông báo mới` : "@nhắc tên, bài mới từ người bạn RankUp"}</div>
+            <div style={{ fontFamily: bodyFont, fontSize: 14, color: notifCount > 0 ? C.text : C.textFaint, marginTop: 2, fontWeight: notifCount > 0 ? 600 : 400, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{notifCount > 0 ? `${notifCount} thông báo mới` : "@nhắc tên, bài mới từ người bạn theo dõi"}</div>
           </div>
           {notifCount > 0 && <span style={{ minWidth: 20, height: 20, borderRadius: 99, background: C.coral, color: "#fff", display: "grid", placeItems: "center", fontFamily: bodyFont, fontWeight: 700, fontSize: 12, padding: "0 5px", flexShrink: 0 }}>{notifCount}</span>}
         </div>
@@ -13968,9 +13941,9 @@ function ChatShareCard({ msg, onOpenShare }) {
   const ref = msg.ref;
   const isTour = msg.refType === "tournament" || ref?.kind === "tournament";
   const typeLabel = isTour ? "GIẢI ĐẤU"
-    : ref?.type === "path" ? "PATH"
-    : ref?.type === "deck" ? (ref.deckMode === "exam" ? "EXAM" : "SURVEY")
-    : "RANKIE";
+    : ref?.type === "path" ? "CÂU CHUYỆN"
+    : ref?.type === "deck" ? (ref.deckMode === "exam" ? "BÀI THI" : "KHẢO SÁT")
+    : "BÌNH CHỌN";
   const TypeIcon = isTour ? Trophy : ref?.type === "path" ? GitBranch : ref?.type === "deck" ? (ref.deckMode === "exam" ? Edit3 : Layers) : BarChart3;
   const box = { display: "block", textAlign: "left", width: "100%", minWidth: 230, marginTop: 4, background: C.surface, border: `1px solid ${C.border}`, borderRadius: 14, padding: 0, overflow: "hidden", cursor: "pointer" };
 
@@ -14358,7 +14331,7 @@ function BottomNav({ active, setView, chatUnread = 0 }) {
   const items = [
     { id: "feed", icon: Home, label: "Bảng tin" },
     { id: "create", icon: PlusCircle, label: "Tạo mới" },
-    { id: "chat", icon: MessageCircle, label: "Tin nhắn", badge: chatUnread },
+    ...(CHAT_ENABLED ? [{ id: "chat", icon: MessageCircle, label: "Tin nhắn", badge: chatUnread }] : []),
     { id: "profile", icon: User, label: "Hồ sơ" },
   ];
   return (
@@ -15392,7 +15365,7 @@ function CreateTournamentView({ initialContestants = [], initialDraft = null, on
 
 // Biểu đồ thống kê hồ sơ kiểu "chỉ số game": 4 góc = rankie/path/exam/survey (diện
 // tích radar theo số bài mỗi loại), huy hiệu trung tâm = tổng bài đăng + lượt.
-function ProfileStatRadar({ rankie, path, exam, survey, posts, views, tiers = [] }) {
+function ProfileStatRadar({ rankie, path, exam, survey, posts, views }) {
   // Chạm biểu đồ để bật/tắt nhãn chữ (Rankie, Path…).
   const [showLabels, setShowLabels] = useState(false);
   const cx = 150, cy = 102, R = 60;
@@ -15401,10 +15374,10 @@ function ProfileStatRadar({ rankie, path, exam, survey, posts, views, tiers = []
   // Dùng CHUNG bộ icon lucide với bộ lọc hồ sơ (Rankie=BarChart3, Path=GitBranch,
   // Exam=Edit3, Survey=Layers) — không tạo emoji riêng.
   const axes = [
-    { v: rankie, color: C.text, label: "Rankie", Icon: BarChart3, ang: -90 },
-    { v: path,   color: C.text, label: "Path",   Icon: GitBranch, ang: 0 },
-    { v: exam,   color: C.text, label: "Exam",   Icon: Edit3,     ang: 90 },
-    { v: survey, color: C.text, label: "Survey", Icon: Layers,    ang: 180 },
+    { v: rankie, color: C.text, label: "Bình chọn", Icon: BarChart3, ang: -90 },
+    { v: path,   color: C.text, label: "Câu chuyện",   Icon: GitBranch, ang: 0 },
+    { v: exam,   color: C.text, label: "Bài thi",   Icon: Edit3,     ang: 90 },
+    { v: survey, color: C.text, label: "Khảo sát", Icon: Layers,    ang: 180 },
   ];
   const pt = (ang, rad) => [cx + Math.cos((ang * Math.PI) / 180) * rad, cy + Math.sin((ang * Math.PI) / 180) * rad];
   const ringPts = (f) => axes.map((a) => pt(a.ang, R * f).join(",")).join(" ");
@@ -15428,19 +15401,6 @@ function ProfileStatRadar({ rankie, path, exam, survey, posts, views, tiers = []
   return (
     <div style={{ cursor: "pointer" }} onClick={() => setShowLabels((v) => !v)}>
 
-      {/* Hàng RankUp (3 tầng) — dùng CHUNG nút bật/tắt nhãn với biểu đồ */}
-      {tiers.length > 0 && (
-        <div style={{ display: "flex", justifyContent: "space-around", padding: "4px 8px 6px" }}>
-          {tiers.map((t) => (
-            <div key={t.level} title={t.label} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 5, fontFamily: bodyFont, fontWeight: 700, fontSize: 16, color: C.text, fontVariantNumeric: "tabular-nums" }}>
-                {fmtCompact(t.count)}<RankCircleChevrons level={t.level} color={t.color} size={20} />
-              </div>
-              {showLabels && <span style={{ fontFamily: bodyFont, fontSize: 12, fontWeight: 600, color: C.textFaint }}>{t.label}</span>}
-            </div>
-          ))}
-        </div>
-      )}
       <svg viewBox="0 0 300 224" width="100%" style={{ maxWidth: 320, display: "block", margin: "0 auto" }}>
         {[0.34, 0.67, 1].map((f) => (
           <polygon key={f} points={ringPts(f)} fill="none" stroke={C.border} strokeWidth="1" />
@@ -15482,7 +15442,7 @@ function ProfileStatRadar({ rankie, path, exam, survey, posts, views, tiers = []
 // showing every Rankie/Path/Deck that person has posted.
 // ---------- Ô lưới hồ sơ (3 cột, kiểu Instagram) ----------
 // Hình của ô lấy từ NỘI DUNG THẬT của bài, theo thứ tự ưu tiên (không bịa, không bắt thêm ảnh):
-// 1) ảnh bìa người đăng tải lên · 2) Rankie đối đầu: ảnh/emoji của 2 lựa chọn · 3) Rankie nhiều
+// 1) ảnh bìa người đăng tải lên · 2) Đối đầu: ảnh/emoji của 2 lựa chọn · 3) Rankie nhiều
 // lựa chọn: thanh phiếu thật của 3 lựa chọn dẫn đầu · 4) bìa emoji + màu người đăng chọn ·
 // 5) Path: ảnh/emoji các kết quả · 6) icon loại bài. Loại bài = ICON (hạn chế chữ).
 function ProfileGridTile({ item, onOpen, onLongPress }) {
@@ -15554,7 +15514,7 @@ function ProfileGridTile({ item, onOpen, onLongPress }) {
     <button {...(onLongPress ? lp : {})} onClick={onOpen} title={title} style={{ position: "relative", aspectRatio: "3 / 4", overflow: "hidden", borderRadius: 16, border: `1px solid ${C.border}`, padding: 0, cursor: "pointer", background: bg, textAlign: "left", opacity: item.hidden ? 0.55 : 1, WebkitTouchCallout: "none", userSelect: "none" }}>
       {art}
       {!cover && <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "46%", background: "linear-gradient(to top, rgba(0,0,0,.62), rgba(0,0,0,0))", pointerEvents: "none" }} />}
-      <span style={{ position: "absolute", top: 7, left: 7, display: "inline-flex", alignItems: "center", gap: 4, padding: "4px 8px", borderRadius: 99, background: "rgba(8,26,18,.82)", color: "#F6F3EA", fontFamily: bodyFont, fontWeight: 700, fontSize: 11 }}><TypeIcon size={12} color="#F2BC48" /> {meta.label}</span>
+      <span style={{ position: "absolute", top: 7, left: 7, display: "inline-flex", alignItems: "center", gap: 4, padding: "4px 8px", borderRadius: 99, background: "rgba(8,26,18,.82)", color: "#F6F3EA", fontFamily: bodyFont, fontWeight: 700, fontSize: 11, whiteSpace: "nowrap" }}><TypeIcon size={12} color="#F2BC48" /> {meta.label}</span>
       <span style={{ position: "absolute", top: 12, right: 8, display: "flex", alignItems: "center", gap: 4 }}>
         {item.hidden && <EyeOff size={12} color="#fff" />}
         {item.pinned && <Pin size={12} color={C.gold} fill={C.gold} />}
@@ -15941,10 +15901,10 @@ function ProfileView({
   const [filterOpen, setFilterOpen] = useState(false);
   const filterOptions = [
     { id: "posts",   label: "Tất cả", icon: Grid3x3,   count: theirPosts.length },
-    { id: "rankies", label: "Rankie", icon: BarChart3, count: theirRankies.length },
-    { id: "paths",   label: "Path",   icon: GitBranch, count: theirPaths.length },
-    { id: "decks",   label: "Survey", icon: Layers,    count: theirDecks.length },
-    { id: "exams",   label: "Exam",   icon: Edit3,     count: theirExams.length },
+    { id: "rankies", label: "Bình chọn", icon: BarChart3, count: theirRankies.length },
+    { id: "paths",   label: "Câu chuyện",   icon: GitBranch, count: theirPaths.length },
+    { id: "decks",   label: "Khảo sát", icon: Layers,    count: theirDecks.length },
+    { id: "exams",   label: "Bài thi",   icon: Edit3,     count: theirExams.length },
     { id: "tournaments", label: "Giải đấu", icon: Trophy, count: tournamentTiles.length },
     ...(canManage ? [{ id: "trash", label: "Thùng rác", icon: Trash2, count: trashedPosts.length }] : []),
   ];
@@ -16054,7 +16014,7 @@ function ProfileView({
             <div style={{ padding: "0 18px 8px", fontFamily: bodyFont, fontWeight: 700, fontSize: 18, color: C.text }}>Cài đặt</div>
             <SheetRow icon={Edit3} label="Sửa hồ sơ" onClick={() => { setSettingsOpen(false); setEditOpen(true); }} />
             {mod && <SheetRow icon={ShieldCheck} label="Quyền riêng tư" onClick={() => { setSettingsOpen(false); setPrivacyOpen(true); }} />}
-            {onReplayOnboarding && <SheetRow icon={Sparkles} label="Xem lại phần giới thiệu" hint="Chơi thử: đối đầu · path · survey · exam" onClick={() => { setSettingsOpen(false); onReplayOnboarding(); }} />}
+            {onReplayOnboarding && <SheetRow icon={Sparkles} label="Xem lại phần giới thiệu" hint="Chơi thử: đối đầu · câu chuyện · khảo sát · bài thi" onClick={() => { setSettingsOpen(false); onReplayOnboarding(); }} />}
             {onToggleTheme && <SheetRow icon={theme === "light" ? Moon : Sun} label={theme === "light" ? "Chuyển giao diện tối" : "Chuyển giao diện sáng"} onClick={() => { onToggleTheme(); setSettingsOpen(false); }} />}
             {isAdmin && !pageSession.active() && <SheetRow icon={Repeat} label="Chuyển sang Rankev" hint="Đăng bài, trả lời dưới tên tài khoản chính thức" onClick={async () => {
               setSettingsOpen(false);
@@ -16088,14 +16048,14 @@ function ProfileView({
         {showStatsDetail && (
           <BottomSheet onClose={() => setShowStatsDetail(false)}>
             <div style={{ padding: "4px 10px 6px" }}>
-              <ProfileStatRadar tiers={[1, 2, 3].map((t) => ({ level: t, label: RANK_TIERS[t].label, color: RANK_TIERS[t].color, count: rankCounts[`tier${t}`] || 0 }))} rankie={theirRankies.length} path={theirPaths.length} exam={theirExams.length} survey={theirDecks.length} posts={theirPostsAll.filter((p) => !p.deletedAt).length} views={totalReach} />
+              <ProfileStatRadar rankie={theirRankies.length} path={theirPaths.length} exam={theirExams.length} survey={theirDecks.length} posts={theirPostsAll.filter((p) => !p.deletedAt).length} views={totalReach} />
             </div>
           </BottomSheet>
         )}
         {/* Ba chỉ số — chạm để xem Thống kê */}
         <div style={{ display: "flex", marginTop: 16, padding: "10px 0", background: C.surface, border: `1px solid ${C.border}`, borderRadius: 20 }}>
           {statBtn(FileText, C.teal, theirPostsAll.filter((p) => !p.deletedAt).length + tournaments.length, "Bài viết", "Bài viết")}
-          {statBtn(TrendingUp, C.gold, rankCounts.total, "RankUp", "Người đã RankUp (chạm để xem từng tầng)")}
+          {statBtn(TrendingUp, C.gold, rankCounts.total, "Người theo dõi", "Người theo dõi")}
           {statBtn(Users, C.coral, totalReach, "Tương tác", "Lượt tương tác")}
         </div>
         {isMe && (
@@ -16117,13 +16077,13 @@ function ProfileView({
         {!isMe && (onSetRank || onMessage) && (
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 12 }}>
             {onSetRank && !theyBlocked && (
-              <RankUpControl variant="pill" align="left" tier={rankTier} onSetTier={(lv) => onSetRank(author.id, lv)} fanCount={fanCount} />
+              <FollowButton variant="pill" align="left" tier={rankTier} onSetTier={(lv) => onSetRank(author.id, lv)} />
             )}
             {theyBlocked ? (
               <button onClick={() => mod.unblock(author)} style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, height: 38, borderRadius: 11, background: C.surfaceRaised, border: `1px solid ${C.border}`, color: C.text, fontFamily: bodyFont, fontWeight: 700, fontSize: 14, cursor: "pointer" }}>
                 <Ban size={16} /> Bỏ chặn
               </button>
-            ) : onMessage && (
+            ) : CHAT_ENABLED && onMessage && (
               <button onClick={() => onMessage(author.id, author)} style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, height: 44, borderRadius: 999, background: C.goldFill, border: "none", color: "#231a05", fontFamily: bodyFont, fontWeight: 700, fontSize: 14, cursor: "pointer" }}>
                 <MessageCircle size={16} /> Nhắn tin
               </button>
@@ -16244,7 +16204,7 @@ function ProfileView({
               <>
                 Chưa có bài đăng nào ở đây.
                 <br />
-                Hãy tạo Rankie, Path hoặc Deck đầu tiên của bạn!
+                Hãy tạo bài đầu tiên của bạn!
               </>
             ) : (
               "Chưa có bài đăng nào ở đây."
@@ -16319,13 +16279,13 @@ function ProfileView({
         <div style={{ padding: 16 }}>
           {(!participationHistory || participationHistory.length === 0) ? (
             <div style={{ textAlign: "center", padding: "40px 20px", color: C.textFaint, fontFamily: bodyFont, fontSize: 14 }}>
-              Chưa có hoạt động nào. Khi bạn bình chọn một Rankie, làm một Path, trả lời một Survey, hoặc làm một Exam, nó sẽ xuất hiện ở đây.
+              Chưa có hoạt động nào. Bài bạn đã bình chọn, đã chơi hay đã làm sẽ xuất hiện ở đây.
             </div>
           ) : (
             <div style={{ display: "flex", flexDirection: "column" }}>
               {participationHistory.map((entry) => {
                 const Icon = entry.type === "rankie" ? BarChart3 : entry.type === "path" ? GitBranch : entry.deckMode === "exam" ? Edit3 : Layers;
-                const label = entry.type === "rankie" ? "Rankie" : entry.type === "path" ? "Path" : entry.deckMode === "exam" ? "Exam" : "Survey";
+                const label = entry.type === "rankie" ? "Bình chọn" : entry.type === "path" ? "Câu chuyện" : entry.deckMode === "exam" ? "Bài thi" : "Khảo sát";
                 const openEntry = () => onOpenSession(entry);
                 return (
                   <div key={entry.key} style={listRow} onClick={openEntry}>
@@ -16365,7 +16325,7 @@ function ProfileView({
             <div style={{ display: "flex", flexDirection: "column" }}>
               {presentationHistory.map((entry) => {
                 const Icon = entry.type === "rankie" ? BarChart3 : entry.type === "path" ? GitBranch : entry.deckMode === "exam" ? Edit3 : Layers;
-                const label = entry.type === "rankie" ? "Rankie" : entry.type === "path" ? "Path" : entry.deckMode === "exam" ? "Exam" : "Survey";
+                const label = entry.type === "rankie" ? "Bình chọn" : entry.type === "path" ? "Câu chuyện" : entry.deckMode === "exam" ? "Bài thi" : "Khảo sát";
                 const openEntry = () => onOpenSession(entry);
                 return (
                   <div key={entry.id} style={listRow} onClick={openEntry}>
@@ -16436,7 +16396,7 @@ function ProfileView({
               <div style={{ display: "flex", flexDirection: "column" }}>
                 {list.map((item) => {
                   const Icon = item.type === "rankie" ? BarChart3 : item.type === "path" ? GitBranch : item.deckMode === "exam" ? Edit3 : Layers;
-                  const label = item.type === "rankie" ? "Rankie" : item.type === "path" ? "Path" : item.deckMode === "exam" ? "Exam" : "Survey";
+                  const label = item.type === "rankie" ? "Bình chọn" : item.type === "path" ? "Câu chuyện" : item.deckMode === "exam" ? "Bài thi" : "Khảo sát";
                   const openItem = () => {
                     if (item.type === "rankie") onOpenRankie(item.id);
                     else if (item.type === "path") onOpenPath(item.id);
@@ -17386,7 +17346,7 @@ function RankieSaveOverlay({ pending, onConfirm, onCancel, basket, basketOpen, s
             {basket.length >= 2 && onCreateTournament && (
               <button onClick={() => onCreateTournament(basket)} style={{ width: "100%", marginTop: 6, padding: 12, borderRadius: 12, background: C.goldFill, border: "none", color: "#231a05", fontFamily: bodyFont, fontWeight: 700, fontSize: 14, cursor: "pointer" }}>🏆 Tạo giải đấu ({basket.length} đấu thủ)</button>
             )}
-            <div style={{ fontFamily: bodyFont, fontSize: 12, color: C.textFaint, textAlign: "center", marginTop: 14 }}>Khi tạo Rankie mới, bạn chọn các mục này làm lựa chọn.</div>
+            <div style={{ fontFamily: bodyFont, fontSize: 12, color: C.textFaint, textAlign: "center", marginTop: 14 }}>Khi tạo bình chọn mới, bạn chọn các mục này làm lựa chọn.</div>
           </div>
         </div>
       )}
@@ -17715,7 +17675,7 @@ function OnbH2H({ stats, revealed, busy, onPick, mine }) {
   const st = stats || {}; const total = st.voters || 0;
   return (
     <div style={{ position: "relative" }}>
-      {onbTag(Swords, "Rankie đối đầu")}
+      {onbTag(Swords, "Đối đầu")}
       {onbTitle("Phở hay Bún chả?", "Cuộc chiến muôn thuở của ẩm thực Việt. Chạm để bỏ phiếu!")}
       <div style={{ position: "relative", display: "flex", gap: 14 }}>
         {ONB_H2H.map((o) => {
@@ -17745,10 +17705,10 @@ const ONB_PATH_Q = [
   { q: "Thấy một cuộc tranh luận nảy lửa trên mạng, bạn…", opts: [["strategist", "🔍", "Tìm nguồn, phân tích tới cùng"], ["social", "💬", "Nhảy vào bình luận ngay"], ["explorer", "🍿", "Hóng xem ai thắng"], ["creator", "✍️", "Viết hẳn một bài phản biện"]] },
 ];
 const ONB_PERSONA = {
-  explorer: { emoji: "🧭", name: "Nhà thám hiểm", desc: "Tò mò mọi thứ. Path nhiều kết cục và các giải đấu loại trực tiếp là sân chơi của bạn.", color: "#2E8B6E" },
-  strategist: { emoji: "♟️", name: "Chiến lược gia", desc: "Thích phân tích và đúng tới từng chi tiết. Exam chấm điểm và bảng xếp hạng sinh ra cho bạn.", color: "#4A6FA5" },
+  explorer: { emoji: "🧭", name: "Nhà thám hiểm", desc: "Tò mò mọi thứ. Câu chuyện nhiều kết cục và các giải đấu loại trực tiếp là sân chơi của bạn.", color: "#2E8B6E" },
+  strategist: { emoji: "♟️", name: "Chiến lược gia", desc: "Thích phân tích và đúng tới từng chi tiết. Bài thi chấm điểm và bảng xếp hạng sinh ra cho bạn.", color: "#4A6FA5" },
   social: { emoji: "🎉", name: "Linh hồn bữa tiệc", desc: "Ở đâu có tranh luận là có bạn. Đối đầu, bình luận và @nhắc bạn bè là sở trường.", color: "#C0563D" },
-  creator: { emoji: "🎨", name: "Nhà sáng tạo", desc: "Bạn không chỉ chọn — bạn đặt câu hỏi. Tự tạo Rankie, Survey cho cả cộng đồng trả lời.", color: "#B8862F" },
+  creator: { emoji: "🎨", name: "Nhà sáng tạo", desc: "Bạn không chỉ chọn — bạn đặt câu hỏi. Tự tạo bình chọn, khảo sát cho cả cộng đồng trả lời.", color: "#B8862F" },
 };
 function OnbPath({ stats, revealed, busy, onDone, mine }) {
   const [qi, setQi] = useState(0);
@@ -17764,7 +17724,7 @@ function OnbPath({ stats, revealed, busy, onDone, mine }) {
     const P = ONB_PERSONA[mine]; const st = stats || {}; const pct = st.voters ? Math.round(((st.counts?.[mine] || 0) / st.voters) * 100) : null;
     return (
       <div style={{ position: "relative" }}>
-        {onbTag(GitBranch, "Path · kết cục của bạn")}
+        {onbTag(GitBranch, "Câu chuyện · kết cục của bạn")}
         <div style={{ position: "relative", padding: "22px 18px", borderRadius: 20, background: `linear-gradient(150deg, ${P.color}, ${P.color}88)`, textAlign: "center", animation: "popIn .4s ease", overflow: "hidden" }}>
           <div style={{ fontSize: 60, animation: "onbFloat 2.4s ease-in-out infinite" }}>{P.emoji}</div>
           <div style={{ fontFamily: bodyFont, fontSize: 13, fontWeight: 700, color: "rgba(255,255,255,.85)", textTransform: "uppercase", letterSpacing: 0.6, marginTop: 6 }}>Bạn là</div>
@@ -17781,7 +17741,7 @@ function OnbPath({ stats, revealed, busy, onDone, mine }) {
   const Q = ONB_PATH_Q[qi];
   return (
     <div>
-      {onbTag(GitBranch, `Path · câu ${qi + 1}/${ONB_PATH_Q.length}`)}
+      {onbTag(GitBranch, `Câu chuyện · câu ${qi + 1}/${ONB_PATH_Q.length}`)}
       {onbTitle("Bạn là kiểu người Rankev nào?", "Mỗi lựa chọn rẽ sang một hướng — cuối đường là kết cục của riêng bạn.")}
       <div key={qi} style={{ animation: "popIn .25s ease" }}>
         <div style={{ fontFamily: bodyFont, fontWeight: 700, fontSize: 17, color: C.text, marginBottom: 12 }}>{Q.q}</div>
@@ -17861,10 +17821,10 @@ function IntroDeck({ onStart }) {
     </div>
   );
   const types = [
-    ["rankie", "Đối đầu & Rankie", "Chạm một bên, thấy ngay % cộng đồng"],
-    ["path", "Path", "Truyện tương tác nhiều kết thúc"],
-    ["exam", "Exam", "Làm đề trên điện thoại, có điểm ngay"],
-    ["survey", "Survey", "Khảo sát qua link / QR"],
+    ["rankie", "Đối đầu & bình chọn", "Chạm một bên, thấy ngay % cộng đồng"],
+    ["path", "Câu chuyện", "Truyện tương tác nhiều kết thúc"],
+    ["exam", "Bài thi", "Làm đề trên điện thoại, có điểm ngay"],
+    ["survey", "Khảo sát", "Khảo sát qua link / QR"],
   ];
   return (
     <div style={{ display: "flex", flexDirection: "column", minHeight: "100%" }}>
@@ -18081,8 +18041,8 @@ function OnboardingFlow({ onDone, theme, setTheme }) {
             <div style={{ textAlign: "center" }}>
               <div style={{ fontSize: 54, marginBottom: 8 }}>🎉</div>
               <div style={{ fontFamily: displayFont, fontWeight: 700, fontSize: 30, color: C.text, lineHeight: 1.1 }}>Giờ tới lượt bạn!</div>
-              <div style={{ fontFamily: bodyFont, fontSize: 16, color: C.textMuted, marginTop: 12, lineHeight: 1.5 }}>Tạo Rankie đầu tiên để mọi người bình chọn, hoặc khám phá cộng đồng trước.</div>
-              <button onClick={() => onDone("create")} style={{ ...primaryButton, width: "100%", marginTop: 24, display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>✍️ Tạo Rankie đầu tiên</button>
+              <div style={{ fontFamily: bodyFont, fontSize: 16, color: C.textMuted, marginTop: 12, lineHeight: 1.5 }}>Tạo bình chọn đầu tiên cho mọi người, hoặc khám phá cộng đồng trước.</div>
+              <button onClick={() => onDone("create")} style={{ ...primaryButton, width: "100%", marginTop: 24, display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>✍️ Tạo bình chọn đầu tiên</button>
               <button onClick={() => onDone()} style={{ width: "100%", marginTop: 10, padding: 13, borderRadius: 12, background: "transparent", border: `1px solid ${C.border}`, color: C.textMuted, fontFamily: bodyFont, fontWeight: 700, fontSize: 14, cursor: "pointer" }}>Khám phá đã →</button>
             </div>
           )}
@@ -18232,7 +18192,7 @@ export default function RankevApp() {
     const before = rankTiers[authorId] || 0;
     if (isApiId(authorId)) api.social.rankUp(authorId, tier).catch((e) => {
       setRankTiers((prev) => (prev[authorId] === tier ? { ...prev, [authorId]: before } : prev));
-      showToast(e?.message || "Chưa lưu được RankUp, thử lại nhé.");
+      showToast(e?.message || "Chưa lưu được, thử lại nhé.");
     });
   };
   const rankUp = (authorId) => {
@@ -19429,7 +19389,10 @@ export default function RankevApp() {
   const [feedRefreshing, setFeedRefreshing] = useState(false);
   // Thẻ gợi ý "Đối đầu kinh điển" trên feed (trận #kinhdien của @rankev mình chưa vote)
   const [classicItems, setClassicItems] = useState([]);
-  const loadClassics = useCallback(() => { api.posts.classics(18).then((r) => setClassicItems((r.items || []).map(apiSummaryToProto))).catch(() => {}); }, []);
+  // Câu hỏi hôm nay: máy chủ chọn một câu chung cho mọi người theo ngày. Chưa có thì ẩn.
+  const [dailyItem, setDailyItem] = useState(null);
+  const loadClassics = useCallback(() => {
+    api.posts.daily().then((x) => setDailyItem(x?.item ? apiSummaryToProto(x.item) : null)).catch(() => {}); api.posts.classics(18).then((r) => setClassicItems((r.items || []).map(apiSummaryToProto))).catch(() => {}); }, []);
   const refreshFeed = useCallback(async () => {
     if (!authed || feedRefreshing) return;
     setFeedRefreshing(true);
@@ -19965,6 +19928,7 @@ export default function RankevApp() {
           <KeepAlive active={view === "feed"} name="feed">
             <FeedView
               classics={classicItems}
+              daily={dailyItem}
               pathUnlocks={pathUnlocks}
               feedItems={feedItemsGrouped}
               seriesMap={allSeries}
