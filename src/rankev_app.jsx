@@ -53,6 +53,8 @@ const TS = { micro: 10, caption: 11, small: 12, base: 13, body: 14, title: 16, h
 // into a style object and override individual properties as needed, e.g.
 // style={{ ...cardSurface, padding: 12 }}.
 // Nút chính của trang giới thiệu Path/Survey/Exam: bám đáy màn khi ảnh/mô tả dài đẩy nó xuống dưới.
+// Máy cảm ứng giữ trạng thái "hover" ở chỗ vừa chạm → câu sau trông như đã chọn sẵn. Chỉ tô khi có chuột thật.
+const canHover = typeof window !== "undefined" && !!window.matchMedia?.("(hover: hover)").matches;
 const stickyCta = { position: "sticky", bottom: "calc(env(safe-area-inset-bottom, 0px) + 12px)", zIndex: 5, boxShadow: "0 4px 18px rgba(0,0,0,0.35)" };
 const cardSurface = {
   background: C.surface,
@@ -132,6 +134,7 @@ const FONT_IMPORT = (
     input, textarea, select { font-size: 16px !important; }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-thumb { background: ${C.border}; border-radius: 4px; }
+    .rk-on-color::placeholder { color: rgba(255,255,255,.8); opacity: 1; }
     /* Bài nằm trong carousel (series / giải đấu): bỏ vạch ngăn của từng slide — vạch nằm dưới cả carousel */
     .rk-carousel .rk-post { border-bottom: none !important; }
     /* Màn toàn khung (khung chat): cao đúng phần nhìn thấy, kể cả khi thanh địa chỉ iOS co/giãn */
@@ -1468,7 +1471,8 @@ function DurationPicker({ value, onChange, presets = [5, 10, 15, 30, 45, 60, 90]
           onFocus={() => setTyping(value == null ? "" : fmtHM(value))} onBlur={() => setTyping(null)} onChange={(e) => onType(e.target.value)}
           style={{ width: 70, border: "none", background: "transparent", outline: "none", color: value != null ? C.gold : C.textFaint, fontFamily: clockFont, fontSize: 20, fontWeight: 700, letterSpacing: 1, padding: 0 }} />
       </div>
-      <button onClick={() => setOpen((o) => !o)} aria-label="Chọn nhanh thời lượng" aria-expanded={open} style={{ ...digitalBox(false), width: 44, padding: 0, justifyContent: "center" }}><ChevronDown size={18} /></button>
+      <button onClick={() => setOpen((o) => !o)} aria-label="Chọn nhanh thời lượng" title="Chọn nhanh" aria-expanded={open} style={{ ...digitalBox(false), width: 44, padding: 0, justifyContent: "center" }}><ChevronDown size={18} /></button>
+      <span style={{ alignSelf: "center", marginLeft: 6, fontFamily: bodyFont, fontSize: 14, color: C.textMuted }}>{value == null ? "Không giới hạn" : value < 60 ? `${value} phút` : `${Math.floor(value / 60)} giờ${value % 60 ? ` ${value % 60} phút` : ""}`}</span>
       {open && (
         <>
           <div onClick={() => setOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 20 }} />
@@ -1478,7 +1482,7 @@ function DurationPicker({ value, onChange, presets = [5, 10, 15, 30, 45, 60, 90]
               return (
                 <button key={String(p)} role="option" aria-selected={on} onClick={() => { onChange(p); setOpen(false); }}
                   style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%", padding: "8px 10px", borderRadius: 8, border: "none", background: on ? C.goldSoft : "transparent", color: on ? C.gold : C.text, cursor: "pointer", fontFamily: clockFont, fontSize: 16, fontWeight: 700 }}>
-                  {p == null ? "∞" : fmtHM(p)} {on && <Check size={14} />}
+                  {p == null ? "Không giới hạn" : `${p} phút`} {on && <Check size={14} />}
                 </button>
               );
             })}
@@ -4099,7 +4103,7 @@ function LightboxHost() {
   );
 }
 
-function PostMedia({ media, height = 180, radius = 12, fit = "auto", maxHeight = 480, bleed = false, onChange, zoomable = false }) {
+function PostMedia({ media, height = 180, radius = 12, fit = "auto", maxHeight = 480, bleed = false, onChange, zoomable = false, minRatio = MEDIA_MIN_RATIO }) {
   const edge = bleed ? { borderLeft: "none", borderRight: "none" } : null; // tràn viền: bỏ viền 2 bên
   const [nat, setNat] = useState(() => (media?.w && media?.h ? { w: media.w, h: media.h } : null));
   const [imgBroken, setImgBroken] = useState(false); // ảnh 404/hỏng → hiện placeholder thay vì icon vỡ
@@ -4134,7 +4138,7 @@ function PostMedia({ media, height = 180, radius = 12, fit = "auto", maxHeight =
 
   // ẢNH: khung tỉ lệ (cover + điểm lấy nét). fit="cover" giữ chiều cao cố định (thẻ nhỏ).
   if (isImage && fit !== "cover") {
-    const ratio = nat ? Math.min(MEDIA_MAX_RATIO, Math.max(MEDIA_MIN_RATIO, nat.w / nat.h)) : null;
+    const ratio = nat ? Math.min(MEDIA_MAX_RATIO, Math.max(minRatio, nat.w / nat.h)) : null;
     const natRatio = nat ? nat.w / nat.h : 1;
     const axis = !nat ? null : natRatio > MEDIA_MAX_RATIO + 0.01 ? "x" : natRatio < MEDIA_MIN_RATIO - 0.01 ? "y" : null; // trục bị cắt
     const canEdit = !!onChange && !!axis;
@@ -4228,7 +4232,7 @@ function PostMedia({ media, height = 180, radius = 12, fit = "auto", maxHeight =
 // Ở màn CHI TIẾT, truyền `expandable` để mô tả thu gọn `clampLines` dòng + nút "Xem thêm/
 // Thu gọn" mở/đóng TẠI CHỖ (kiểu Facebook) — chỉ hiện nút khi mô tả thực sự bị tràn.
 // `bleed`: ảnh tràn hết chiều ngang bài (ngôn ngữ thiết kế bài viết không khung).
-function PostContent({ caption: rawCaption, media, clampLines = 2, mediaHeight = 180, showMore = true, expandable = false, bleed = false, showCredit = expandable, estimate = false, zoomable = false }) {
+function PostContent({ caption: rawCaption, media, clampLines = 2, mediaHeight = 180, showMore = true, expandable = false, bleed = false, showCredit = expandable, estimate = false, zoomable = false, minRatio }) {
   // Dòng ghi nguồn ảnh ("📷 Ảnh: …", bài kinh điển) tách khỏi mô tả: feed bỏ qua, chi tiết hiện chữ nhỏ cuối.
   const creditAt = rawCaption ? rawCaption.indexOf("📷 Ảnh:") : -1;
   const caption = creditAt >= 0 ? rawCaption.slice(0, creditAt).trim() : rawCaption;
@@ -4297,7 +4301,7 @@ function PostContent({ caption: rawCaption, media, clampLines = 2, mediaHeight =
         <div style={{ marginTop: caption ? 6 : 0, marginBottom: media ? 10 : 0, fontFamily: bodyFont, fontSize: 11.5, lineHeight: 1.4, color: C.textFaint }}>{credit}</div>
       )}
       {media && (bleed
-        ? <div style={postBleed}><PostMedia media={media} height={Math.max(mediaHeight, 220)} radius={0} bleed zoomable={zoomable} /></div>
+        ? <div style={postBleed}><PostMedia media={media} height={Math.max(mediaHeight, 220)} radius={0} bleed zoomable={zoomable} minRatio={minRatio} /></div>
         : <PostMedia media={media} height={mediaHeight} />)}
     </div>
   );
@@ -4386,9 +4390,11 @@ function IconBookmark({ filled, size = 20 }) {
 // đã từng tạo ít nhất 1 phiên; chưa tạo lần nào thì vẫn hiện icon+0 nhưng màu xám.
 // `onJoinClick`: luôn mở màn hình chi tiết — dù đã tham gia (xem lại kết quả)
 // hay chưa (để tham gia thật).
-function EngagementBar({ type = "rankie", joined = false, participants = 0, comments = 0, shares = 0, sessionCount = null, sessionList = [], onSeeAllSessions, onOpenSession, bookmarked = false, onJoinClick, onCommentClick, onShareClick, onBookmarkClick }) {
+const JOIN_VERB = { path: "Chơi", survey: "Trả lời", exam: "Làm bài" };
+function EngagementBar({ type = "rankie", cta = false, joined = false, participants = 0, comments = 0, shares = 0, sessionCount = null, sessionList = [], onSeeAllSessions, onOpenSession, bookmarked = false, onJoinClick, onCommentClick, onShareClick, onBookmarkClick }) {
   const TypeIcon = ENGAGEMENT_TYPE_ICON[type] || BarChart3;
   const joinColor = joined ? C.coral : C.textMuted;
+  const showCta = cta && !joined && !!JOIN_VERB[type]; // thẻ trên bảng tin: nói rõ chạm vào để làm gì
   const hasSessions = (sessionCount || 0) > 0;
   const [showSessions, setShowSessions] = useState(false);
   const visibleSessions = sessionList.slice(0, 3);
@@ -4401,9 +4407,12 @@ function EngagementBar({ type = "rankie", joined = false, participants = 0, comm
             onClick={(e) => { e.stopPropagation(); onJoinClick?.(); }}
             aria-pressed={joined}
             aria-label={joined ? "Đã tham gia" : "Tham gia"}
-            style={{ background: "none", border: "none", padding: 0, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}
+            style={showCta
+              ? { background: C.goldSoft, border: `1px solid ${C.gold}`, borderRadius: 999, padding: "6px 14px 6px 11px", cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }
+              : { background: "none", border: "none", padding: 0, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}
           >
-            <TypeIcon size={20} color={joinColor} />
+            <TypeIcon size={showCta ? 17 : 20} color={showCta ? C.gold : joinColor} />
+            {showCta && <span style={{ fontFamily: bodyFont, fontSize: 14, fontWeight: 700, color: C.gold }}>{JOIN_VERB[type]}</span>}
             {participants > 0 && <span style={{ fontFamily: bodyFont, fontSize: 14, fontWeight: 600, color: C.text }}>{fmtCompact(participants)}</span>}
           </button>
           <button
@@ -4422,8 +4431,8 @@ function EngagementBar({ type = "rankie", joined = false, participants = 0, comm
             <IconShareArrow />
             {shares > 0 && <span style={{ fontFamily: bodyFont, fontSize: 14, fontWeight: 600, color: C.text }}>{fmtCompact(shares)}</span>}
           </button>
-          {/* Trình chiếu: LUÔN hiện icon (xám khi chưa có phiên, vàng khi đã có); số 0 thì ẩn số như các mục khác */}
-          {sessionCount !== null && (
+          {/* Lịch sử trình chiếu: chỉ hiện khi bạn đã có phiên */}
+          {hasSessions && (
             <button
               onClick={(e) => { e.stopPropagation(); setShowSessions((v) => !v); }}
               title={`${sessionCount} phiên trình chiếu đã lưu`}
@@ -4504,24 +4513,24 @@ function DetailHeaderActions({ onPresent, isOwner = false, participated = false,
     return () => clearTimeout(t);
   }, [lockMsg]);
   const iconBtn = { background: "none", border: "none", cursor: "pointer", display: "grid", placeItems: "center", width: 36, height: 36, borderRadius: 10, padding: 0 };
-  // Luôn hiện nút trình chiếu. Khoá (Monitor gạch chéo đỏ) kèm thông báo khi:
-  //  - không phải chủ bài và chủ bài KHÔNG cho phép người khác trình chiếu, hoặc
+  // Khoá (màu xám) kèm thông báo khi:
   //  - được phép nhưng CHƯA hoàn thành bài lần nào.
   let lockReason = null;
   if (onPresent && !isOwner) {
-    if (!allowGuestPresent) lockReason = "Chủ bài chưa cho phép người khác trình chiếu";
-    else if (!participated) lockReason = "Hãy hoàn thành bài trước khi trình chiếu";
+    if (!participated) lockReason = "Hãy hoàn thành bài trước khi trình chiếu";
   }
   const locked = !!lockReason;
+  // Chủ bài không cho phép → người xem không làm gì được với nút này, nên không hiện.
+  if (!onPresent || (!isOwner && !allowGuestPresent)) return null;
   return (
     <div style={{ position: "relative", display: "flex", gap: 4, alignItems: "center" }}>
       {onPresent && (
         <button
           onClick={locked ? () => setLockMsg(lockReason) : onPresent}
           title={lockReason || "Bắt đầu trình chiếu"}
-          style={iconBtn}
+          style={{ ...iconBtn, width: "auto", display: "inline-flex", alignItems: "center", gap: 6, padding: "0 10px", color: locked ? C.textFaint : C.teal, fontFamily: bodyFont, fontWeight: 600, fontSize: 14 }}
         >
-          {locked ? <MonitorOff size={20} color={C.coral} /> : <MonitorPlay size={20} color={C.teal} />}
+          {locked ? <Monitor size={18} /> : <MonitorPlay size={18} />} Trình chiếu
         </button>
       )}
       {lockMsg && (
@@ -5550,7 +5559,8 @@ function RankieCard({ rankie: rankieIn, onOpen, onOpenAuthor, menuSlot, moreMenu
       {/* Thứ tự THỐNG NHẤT mọi loại bài: tiêu đề → mô tả → ảnh/biểu đồ (user 2026-10-21).
           Mô tả ≤3 dòng hiện đủ; dài hơn mới có "xem thêm" — mở ngay trên bài như Facebook. */}
       {(rankie.caption || rankie.media) && (
-        <PostContent caption={rankie.caption} media={rankie.media} clampLines={3} expandable estimate showCredit={false} mediaHeight={140} bleed />
+        // Ảnh bìa bài bình chọn cao nhất là khung vuông, để phần bình chọn không bị đẩy khuất màn hình.
+        <PostContent minRatio={1} caption={rankie.caption} media={rankie.media} clampLines={3} expandable estimate showCredit={false} mediaHeight={140} bleed />
       )}
 
       {/* Results lead the card — this is what viewers scan for first.
@@ -8409,7 +8419,7 @@ function ChoiceButton({ choice, onClick, accent, layout = "col", imageSize = 76 
       <button
         onClick={onClick}
         style={{ flex: 1, width: "100%", position: "relative", height: h, borderRadius: 16, overflow: "hidden", border: `1px solid ${C.border}`, cursor: "pointer", padding: 0, transition: "transform 0.15s ease, border-color 0.15s ease" }}
-        onMouseEnter={(e) => { e.currentTarget.style.transform = "translateY(-2px)"; e.currentTarget.style.borderColor = accent; }}
+        onMouseEnter={(e) => { if (!canHover) return; e.currentTarget.style.transform = "translateY(-2px)"; e.currentTarget.style.borderColor = accent; }}
         onMouseLeave={(e) => { e.currentTarget.style.transform = "translateY(0)"; e.currentTarget.style.borderColor = C.border; }}
       >
         <Pic src={choice.image} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
@@ -8438,6 +8448,7 @@ function ChoiceButton({ choice, onClick, accent, layout = "col", imageSize = 76 
         transition: "transform 0.15s ease, border-color 0.15s ease",
       }}
       onMouseEnter={(e) => {
+        if (!canHover) return;
         e.currentTarget.style.transform = "translateY(-2px)";
         e.currentTarget.style.borderColor = accent;
       }}
@@ -8480,7 +8491,7 @@ function PathView({ path = samplePath, startAtIntro = false, onComplete, onPrese
 
   // Sample discussion for the result screen (support = which result the author got)
   const resultNames = Object.keys(path.results);
-  const pathComments = [
+  const pathComments = isUuid(path.id) ? [] : [
     { id: "pc1", user: "minh_hr", text: "Ra kết quả này chuẩn với mình luôn, làm nghề 6 năm rồi.", rankUp: 340, rankDown: 20, supports: resultNames[0], createdAt: Date.now() - 1000 * 60 * 90 },
     { id: "pc2", user: "devlan", text: "Mình ra kết quả khác nhưng thấy bài test khá vui 😆", rankUp: 512, rankDown: 610, supports: resultNames[Math.min(1, resultNames.length - 1)], createdAt: Date.now() - 1000 * 60 * 30 },
   ];
@@ -8506,6 +8517,11 @@ function PathView({ path = samplePath, startAtIntro = false, onComplete, onPrese
     setStep("intro");
     setAnswered(0);
   };
+  // Bấm "Bắt đầu" khi câu hỏi chưa tải xong → chờ rồi tự vào câu 1.
+  const [wantStart, setWantStart] = useState(false);
+  const firstId = path.questions?.[0]?.id;
+  const start = () => (firstId ? setStep(firstId) : setWantStart(true));
+  useEffect(() => { if (wantStart && firstId) { setWantStart(false); setStep(firstId); } }, [wantStart, firstId]);
 
   const isOwner = path.author?.id === "me";
   const [ownerPreview, setOwnerPreview] = useState(false); // chủ bài bấm "Xem trước" để tự thử qua
@@ -8572,7 +8588,7 @@ function PathView({ path = samplePath, startAtIntro = false, onComplete, onPrese
         {path.author && <AuthorRow author={path.author} size={36} onOpenAuthor={undefined} meta={<PostMeta item={path} />} />}
         <div style={{ fontFamily: displayFont, fontWeight: 600, fontSize: 22, color: C.text, marginBottom: 12, lineHeight: 1.25 }}>{path.title}</div>
         <div style={{ display: "flex", gap: 8, marginBottom: 14, flexWrap: "wrap" }}>
-          <span title="Số câu hỏi" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontFamily: bodyFont, fontSize: 14, fontWeight: 600, color: C.textMuted }}>{path.questions.length} <ListChecks size={15} /></span>
+          <span title="Số câu hỏi" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontFamily: bodyFont, fontSize: 14, fontWeight: 600, color: C.textMuted }}>{(path.questionCount || path.questions.length) > 0 ? `${path.questionCount || path.questions.length} câu hỏi` : ""}{Object.keys(path.results).length > 0 && !path.hideEndingCount ? ` · ${Object.keys(path.results).length} kết quả` : ""}</span>
         </div>
         {(path.caption || path.media) && (
           <PostContent caption={path.caption} media={path.media} clampLines={4} expandable zoomable mediaHeight={240} bleed />
@@ -8593,13 +8609,14 @@ function PathView({ path = samplePath, startAtIntro = false, onComplete, onPrese
           })()}
         </div>
         <button
-          onClick={() => setStep(first.id)}
+          onClick={start}
+          disabled={wantStart}
           style={{ ...primaryButton, ...stickyCta, width: "100%", padding: 15, borderRadius: 14, fontSize: 16 }}
         >
-          Bắt đầu
+          {wantStart ? "Đang tải câu hỏi…" : "Bắt đầu"}
         </button>
         <div style={{ marginTop: 14 }}>
-          <EngagementBar type="path" participants={path.participants} comments={path.comments} shares={path.shares || 0} onJoinClick={() => setStep(first.id)} onShareClick={() => setShareSheet(true)} />
+          <EngagementBar type="path" participants={path.participants} comments={path.comments} shares={path.shares || 0} onJoinClick={start} onShareClick={() => setShareSheet(true)} />
         </div>
         {shareSheet && <ShareModal item={path} onClose={() => setShareSheet(false)} onShareToProfile={onShareToProfile} contacts={contacts ?? []} onShared={onShared} />}
         {!isOwner && <LockedCommentsNotice />}
@@ -8877,7 +8894,7 @@ function PathView({ path = samplePath, startAtIntro = false, onComplete, onPrese
       {flowChoices.length > 0 && (
         <div style={{ display: "grid", gridTemplateColumns: flowChoices.length === 2 ? "1fr 1fr" : flowChoices.length === 4 ? "1fr 1fr" : "1fr", gap: 12 }}>
           {flowChoices.map((choice, i) => (
-            <ChoiceButton key={i} choice={choice} onClick={() => answer(choice)} accent={i % 2 ? C.gold : C.teal} layout={flowChoices.length === 3 ? "row" : "col"} imageSize={choiceImg} />
+            <ChoiceButton key={`${q.id}-${i}`} choice={choice} onClick={() => answer(choice)} accent={i % 2 ? C.gold : C.teal} layout={flowChoices.length === 3 ? "row" : "col"} imageSize={choiceImg} />
           ))}
         </div>
       )}
@@ -9243,6 +9260,7 @@ function PathCard({ path, onOpen, onOpenAuthor, menuSlot, moreMenu, hideCategory
 
       <EngagementBar
         type="path"
+        cta
         joined={joined}
         participants={path.participants}
         comments={path.comments}
@@ -9901,8 +9919,9 @@ function DeckView({ deck, onPresent, onComplete, onCommentAdded, onShareToProfil
   const isOwner = deck.mine || deck.author?.id === "me";
   const [ownerPreview, setOwnerPreview] = useState(false);
 
-  // INTRO
-  if (!started) {
+  // INTRO — cũng giữ ở đây khi đã bấm "Bắt đầu" mà câu hỏi chưa tải xong (trước đây sập màn).
+  const waitingQuestions = started && !submitted && !deck.questions?.length;
+  if (!started || waitingQuestions) {
     // Chủ bài đã biết rõ nội dung & đáp án — hiện màn tổng quan quản lý thay vì bắt
     // làm bài từ đầu. Có nút "Xem trước" nếu họ vẫn muốn tự trải nghiệm như người
     // tham gia thật.
@@ -9972,17 +9991,17 @@ function DeckView({ deck, onPresent, onComplete, onCommentAdded, onShareToProfil
         {deck.author && <AuthorRow author={deck.author} size={36} onOpenAuthor={undefined} meta={<PostMeta item={deck} />} />}
         <div style={{ fontFamily: displayFont, fontWeight: 600, fontSize: 22, color: C.text, marginBottom: 12, lineHeight: 1.25 }}>{deck.title}</div>
         <div style={{ display: "flex", gap: 8, marginBottom: 14, flexWrap: "wrap" }}>
-          <span title="Số câu hỏi" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontFamily: bodyFont, fontSize: 14, fontWeight: 600, color: C.textMuted }}>{deck.questionCount ?? deck.questions?.length ?? 0} <ListChecks size={15} /></span>
-          {deck.deckMode === "exam" && deck.passingScore != null && <span title="Điểm đạt" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontFamily: bodyFont, fontSize: 14, fontWeight: 600, color: C.textMuted }}>≥{deck.passingScore} <CheckCircle2 size={15} /></span>}
+          <span title="Số câu hỏi" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontFamily: bodyFont, fontSize: 14, fontWeight: 600, color: C.textMuted }}>{deck.questionCount ?? deck.questions?.length ?? 0} câu hỏi{deck.deckMode === "exam" && deck.examDurationMinutes != null ? ` · ${fmtExamDuration(deck.examDurationMinutes)}` : ""}{deck.deckMode === "exam" && deck.passingScore != null ? ` · đạt từ ${deck.passingScore}/10` : ""}</span>
         </div>
         {(deck.caption || deck.media) && (
           <PostContent caption={deck.caption} media={deck.media} clampLines={4} expandable zoomable mediaHeight={240} bleed />
         )}
         <button
           onClick={() => setStarted(true)}
+          disabled={waitingQuestions}
           style={{ ...primaryButton, ...stickyCta, width: "100%", padding: 15, borderRadius: 14, fontSize: 16, marginTop: 4 }}
         >
-          Bắt đầu
+          {waitingQuestions ? "Đang tải câu hỏi…" : "Bắt đầu"}
         </button>
         <div style={{ marginTop: 14 }}>
           <EngagementBar type={deck.deckMode === "exam" ? "exam" : "survey"} participants={deck.participants} comments={typeof deck.comments === "number" ? deck.comments : (deck.comments?.length || 0)} shares={deck.shares || 0}
@@ -10387,6 +10406,7 @@ function DeckCard({ deck, onOpen, onOpenAuthor, menuSlot, moreMenu, hideCategory
       )}
 
       <EngagementBar
+        cta
         type={deck.deckMode === "exam" ? "exam" : "survey"}
         joined={joined}
         participants={deck.participants}
@@ -11885,7 +11905,7 @@ function PresenterView({ rankie, initialOptions, onBack, onSessionEnd }) {
           alignItems: "flex-start",
           transition: "border-color 0.15s ease, transform 0.15s ease",
         }}
-        onMouseEnter={(e) => { e.currentTarget.style.borderColor = accent; e.currentTarget.style.transform = "translateY(-2px)"; }}
+        onMouseEnter={(e) => { if (!canHover) return; e.currentTarget.style.borderColor = accent; e.currentTarget.style.transform = "translateY(-2px)"; }}
         onMouseLeave={(e) => { e.currentTarget.style.borderColor = C.border; e.currentTarget.style.transform = "translateY(0)"; }}
       >
         <div style={{ width: 40, height: 40, borderRadius: 10, background: C.surfaceRaised, display: "grid", placeItems: "center", flexShrink: 0, color: accent }}>
@@ -12241,56 +12261,59 @@ function MiniBracket() {
   return <svg viewBox="0 0 60 44" width="100%" height="44" fill="none" stroke={C.gold} strokeWidth="2"><path d="M6 10 H20 M6 22 H20 M20 10 V22 M20 16 H30"/><path d="M6 30 H20 M20 30 H20 M20 30 V16" opacity="0.5"/><path d="M30 16 H40 M40 8 H54 M40 24 H54" stroke={C.teal}/><path d="M40 8 V24" stroke={C.teal}/></svg>;
 }
 
-// Trang đệm trước khi vào trình tạo — GỌN: hình minh hoạ + tên (mô tả để ở tooltip), kiểu Rankie
-// là 3 ô hình + tên, tính năng Path/Survey/Exam là hàng icon + 1–2 chữ, 1 nút Bắt đầu.
-function CreateTypeLanding({ type, onStart, onStartTournament }) {
-  const Hero = { rankie: RankieIllo, path: PathIllo, deck: SurveyIllo, exam: ExamIllo }[type];
-  const meta = {
-    rankie: { name: "Rankie", tagline: "Bình chọn nhanh & xem bảng xếp hạng trực quan." },
-    path: { name: "Path", tagline: "Câu chuyện rẽ nhánh — mỗi lựa chọn mở ra kết cục khác." },
-    deck: { name: "Survey", tagline: "Khảo sát nhiều câu hỏi, thu ý kiến cộng đồng." },
-    exam: { name: "Exam", tagline: "Bài đố/kiểm tra có chấm điểm tự động." },
-  }[type];
-  const kinds = [
-    { label: "Đối đầu", desc: "1 chọi 1 — Kamehameha, kéo co…", visual: <MiniVs />, onClick: () => onStart({ chartType: "head_to_head" }) },
-    { label: "Xếp hạng", desc: "Nhiều lựa chọn — cột, tròn, bục", visual: <MiniBars />, onClick: () => onStart({ chartType: "bar" }) },
-    { label: "Giải đấu", desc: "Đấu loại nhiều vòng", visual: <MiniBracket />, onClick: () => (onStartTournament ? onStartTournament([]) : onStart()) },
+// Màn "Tạo mới": một danh sách duy nhất, chạm là vào soạn luôn (không còn trang đệm + nút Bắt đầu).
+function CreateTypeList({ onPick }) {
+  const groups = [
+    { name: "Bình chọn", items: [
+      { type: "rankie", chart: "head_to_head", label: "Đối đầu", desc: "Hai bên, một câu hỏi: bún bò hay phở?", visual: <MiniVs /> },
+      { type: "rankie", chart: "bar", label: "Xếp hạng", desc: "Nhiều lựa chọn, xem ai dẫn đầu", visual: <MiniBars /> },
+      { type: "tournament", label: "Giải đấu", desc: "Đấu loại nhiều vòng tới khi có vô địch", visual: <MiniBracket /> },
+    ] },
+    { name: "Câu chuyện", items: [
+      { type: "path", label: "Path", desc: "Mỗi lựa chọn dẫn tới một kết thúc khác", Icon: GitBranch },
+    ] },
+    { name: "Hỏi đáp", items: [
+      { type: "deck", label: "Survey", desc: "Khảo sát lấy ý kiến, không chấm điểm", Icon: Layers },
+      { type: "exam", label: "Exam", desc: "Đề thi có đáp án, tự chấm điểm", Icon: Edit3 },
+    ] },
   ];
-  const features = {
-    path: [{ Icon: Split, label: "Rẽ nhánh", desc: "Chọn hướng → kết thúc riêng" }, { Icon: MousePointerClick, label: "Điểm chạm", desc: "Ảnh nền + hotspot bấm được" }, { Icon: ImagePlus, label: "Ảnh · video", desc: "Ảnh/video cho cảnh và kết cục" }],
-    deck: [{ Icon: ListChecks, label: "Trắc nghiệm", desc: "Một hoặc nhiều lựa chọn" }, { Icon: Star, label: "Chấm sao", desc: "Đánh giá 1–5 sao" }, { Icon: PenLine, label: "Tự luận", desc: "Thu câu trả lời chữ" }],
-    exam: [{ Icon: CheckCircle2, label: "Tự chấm", desc: "Đáp án đúng + điểm số" }, { Icon: Timer, label: "Hẹn giờ", desc: "Giới hạn thời gian làm bài" }, { Icon: Target, label: "Điểm đạt", desc: "Đặt mức đạt/không đạt" }],
-  }[type];
   return (
     <div style={{ animation: "popIn .25s ease" }}>
-      <div title={meta.tagline} style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 16, padding: "12px 16px 14px", marginBottom: 14 }}>
-        <Hero />
-        <div style={{ fontFamily: displayFont, fontWeight: 700, fontSize: 20, color: C.text, marginTop: 6 }}>{meta.name}</div>
-      </div>
-
-      {type === "rankie" ? (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8 }}>
-          {kinds.map((v) => (
-            <button key={v.label} onClick={v.onClick} title={v.desc} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8, padding: "12px 6px", borderRadius: 14, border: `1px solid ${C.border}`, background: C.surface, cursor: "pointer" }}>
-              <div style={{ width: "100%", height: 44, display: "flex", alignItems: "center" }}>{v.visual}</div>
-              <div style={{ fontFamily: bodyFont, fontWeight: 600, fontSize: 14, color: C.text }}>{v.label}</div>
-            </button>
-          ))}
-        </div>
-      ) : (
-        <>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8, marginBottom: 16 }}>
-            {features.map(({ Icon, label, desc }) => (
-              <div key={label} title={desc} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8, padding: "14px 6px", borderRadius: 14, border: `1px solid ${C.border}`, background: C.surface }}>
-                <Icon size={22} color={C.text} />
-                <span style={{ fontFamily: bodyFont, fontWeight: 600, fontSize: 12, color: C.textMuted, textAlign: "center" }}>{label}</span>
-              </div>
+      {groups.map((g) => (
+        <div key={g.name} style={{ marginBottom: 20 }}>
+          <div style={{ fontFamily: bodyFont, fontSize: 14, fontWeight: 600, color: C.textMuted, marginBottom: 8 }}>{g.name}</div>
+          <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 16, overflow: "hidden" }}>
+            {g.items.map((it, i) => (
+              <button key={it.label} onClick={() => onPick(it)} style={{ display: "flex", alignItems: "center", gap: 14, width: "100%", minHeight: 72, padding: "12px 14px", background: "none", border: "none", borderTop: i ? `1px solid ${C.border}` : "none", cursor: "pointer", textAlign: "left" }}>
+                <span style={{ width: 52, height: 44, flexShrink: 0, display: "grid", placeItems: "center" }}>{it.visual || <it.Icon size={26} color={C.gold} />}</span>
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <span style={{ display: "block", fontFamily: bodyFont, fontWeight: 700, fontSize: 16, color: C.text }}>{it.label}</span>
+                  <span style={{ display: "block", fontFamily: bodyFont, fontSize: 14, color: C.textMuted, marginTop: 2, lineHeight: 1.35 }}>{it.desc}</span>
+                </span>
+                <ChevronRight size={18} color={C.textFaint} style={{ flexShrink: 0 }} />
+              </button>
             ))}
           </div>
-          <button onClick={() => onStart()} style={{ ...primaryButton, width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
-            Bắt đầu <ChevronRight size={18} />
-          </button>
-        </>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// Nút Đăng dùng chung. Còn thiếu thì vẫn bấm được: bấm vào mới báo đỏ, nên người vừa mở màn không bị "mắng" ngay.
+function SubmitButton({ label, issues, onSubmit }) {
+  const [asked, setAsked] = useState(false);
+  const ok = issues.length === 0;
+  return (
+    <div style={{ marginTop: 8 }}>
+      <button onClick={() => { if (ok) onSubmit(); else { setAsked(true); haptic("light"); } }} aria-disabled={!ok}
+        style={{ width: "100%", padding: 15, borderRadius: 12, border: "none", background: ok ? C.gold : C.surfaceRaised, color: ok ? "#1A1305" : C.textMuted, fontFamily: bodyFont, fontWeight: 700, fontSize: 16, cursor: "pointer" }}>
+        {label}
+      </button>
+      {!ok && (
+        <div role="status" style={{ marginTop: 8, fontFamily: bodyFont, fontSize: 14, color: asked ? C.coral : C.textFaint, lineHeight: 1.5 }}>
+          {asked ? `Còn thiếu: ${issues.join(" · ")}` : `Cần thêm: ${issues[0]}${issues.length > 1 ? ` và ${issues.length - 1} mục nữa` : ""}`}
+        </div>
       )}
     </div>
   );
@@ -12628,6 +12651,17 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
       a.target.type === "question" ? pathQuestions.some((qq) => qq.id === a.target.id) : !!endingName(a.target.id))
   );
 
+  const pathIssues = [];
+  if (!title.trim()) pathIssues.push("tiêu đề");
+  pathQuestions.forEach((q, i) => {
+    const named = q.answers.filter((a) => a.label.trim());
+    if (!q.text.trim()) pathIssues.push(`Câu ${i + 1}: nội dung câu hỏi`);
+    if (named.length < 2) pathIssues.push(`Câu ${i + 1}: ít nhất 2 lựa chọn`);
+    else if (!named.every((a) => (a.target.type === "question" ? pathQuestions.some((qq) => qq.id === a.target.id) : !!endingName(a.target.id)))) pathIssues.push(`Câu ${i + 1}: lựa chọn đang dẫn tới kết quả chưa đặt tên`);
+  });
+  if (validEndings.length < 2) pathIssues.push("tên cho ít nhất 2 kết quả");
+  if (!canSubmitPath && !pathIssues.length) pathIssues.push("kiểm tra lại các câu hỏi");
+
   const submitPath = () => {
     if (!canSubmitPath) return;
     // results (endings) từ danh sách ending có tên; chia % đều cho demo.
@@ -12730,7 +12764,7 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
 
   // Lý do cụ thể khi nút Đăng đang bị khoá — hiển thị cho người dùng biết còn thiếu gì.
   const deckSubmitIssues = [];
-  if (!title.trim()) deckSubmitIssues.push("Nhập tiêu đề");
+  if (!title.trim()) deckSubmitIssues.push("tiêu đề");
   deckQuestions.forEach((q, qi) => {
     if (!q.text.trim()) deckSubmitIssues.push(`Câu ${qi + 1}: chưa nhập nội dung câu hỏi`);
     else if (q.votingType !== "text" && q.votingType !== "rating" && q.options.filter((o) => (o.label||"").trim()).length < 2) {
@@ -12818,6 +12852,9 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
   };
 
   const canSubmit = title.trim() && opts.filter((o) => o.label.trim() || o.refId).length >= 2;
+  const rankieIssues = [];
+  if (!title.trim()) rankieIssues.push("tiêu đề");
+  if (opts.filter((o) => o.label.trim() || o.refId).length < 2) rankieIssues.push(rankieKind === "versus" ? "tên cho cả hai bên" : "ít nhất 2 phương án");
 
   const submit = () => {
     if (!canSubmit) return;
@@ -13036,38 +13073,13 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
     </label>
   );
 
-  const contentTabs = (
-    <div style={{ display: "flex", gap: 6, marginBottom: 20, background: C.surface, border: `1px solid ${C.border}`, borderRadius: 12, padding: 4, flexWrap: "wrap" }}>
-      {[
-        { id: "rankie", label: "Rankie", desc: "Bình chọn", Icon: BarChart3 },
-        { id: "path", label: "Path", desc: "Cây quyết định", Icon: GitBranch },
-        { id: "deck", label: "Survey", desc: "Khảo sát", Icon: Layers },
-        { id: "exam", label: "Exam", desc: "Bài thi", Icon: Edit3 },
-      ].map((t) => {
-        const active = contentType === t.id;
-        return (
-          <button
-            key={t.id}
-            disabled={editing}
-            onClick={editing ? undefined : () => { setContentType(t.id); if (t.id === "exam") { setDeckMode("exam"); setDeckAnswerMode("scroll"); } else if (t.id === "deck") { setDeckMode("survey"); } }}
-            style={{ flex: "1 1 21%", minWidth: 70, padding: "10px 6px", borderRadius: 9, border: "none", display: "flex", flexDirection: "column", alignItems: "center", gap: 3, background: active ? C.gold : "transparent", color: active ? "#1A1305" : C.textMuted, fontFamily: bodyFont, fontWeight: 700, fontSize: 14, cursor: editing ? "default" : "pointer", opacity: editing && contentType !== t.id ? 0.4 : 1, lineHeight: 1.3 }}
-          >
-            <t.Icon size={18} color={active ? "#1A1305" : C.textMuted} />
-            {t.label}
-          </button>
-        );
-      })}
-    </div>
-  );
-
-  // Trang đệm: khi TẠO MỚI, xem giới thiệu + demo các biến thể của loại đang chọn trước
-  // khi vào trình tạo thật. Sửa bài (editing) thì vào thẳng builder.
+  // TẠO MỚI: chọn loại bài (và bản nháp) trước khi vào trình tạo. Sửa bài (editing) thì vào thẳng builder.
   if (!editing && !building) {
     void draftTick; // đọc lại danh sách nháp sau khi lưu/xoá
     const drafts = loadDrafts(); // TẤT CẢ bản nháp (mọi loại), mới nhất trước
     return (
       <div style={{ padding: 16 }}>
-        {contentTabs}
+        <div style={{ fontFamily: displayFont, fontWeight: 700, fontSize: 24, color: C.text, margin: "6px 0 18px" }}>Bạn muốn tạo gì?</div>
         {savedToast && (
           <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 12px", borderRadius: 10, background: C.goldSoft, border: `1px solid ${C.gold}`, marginBottom: 12 }}>
             <Check size={16} color={C.gold} strokeWidth={3} />
@@ -13092,16 +13104,18 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
             </div>
           </div>
         )}
-        <CreateTypeLanding
-          type={contentType}
-          onStart={(o) => {
-            const ct = o && o.chartType;
-            if (ct) setChartType(ct);
-            setRankieKind(ct === "head_to_head" ? "versus" : "ranking");
-            if (ct === "head_to_head") setOpts([{ label: "", emoji: null, image: null }, { label: "", emoji: null, image: null }]); // Đối đầu = đúng 2
+        <CreateTypeList
+          onPick={({ type, chart }) => {
+            if (type === "tournament") { onStartTournament?.([]); return; }
+            setContentType(type);
+            if (type === "exam") { setDeckMode("exam"); setDeckAnswerMode("scroll"); } else if (type === "deck") setDeckMode("survey");
+            if (chart) {
+              setChartType(chart);
+              setRankieKind(chart === "head_to_head" ? "versus" : "ranking");
+              if (chart === "head_to_head") setOpts([{ label: "", emoji: null, image: null }, { label: "", emoji: null, image: null }]); // Đối đầu = đúng 2
+            }
             setBuilding(true);
           }}
-          onStartTournament={onStartTournament}
         />
       </div>
     );
@@ -13187,18 +13201,18 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
         <div ref={toolRef}>
         {/* Thanh icon: media · hashtag · kiểu vote · quyền · thời gian · hẹn giờ · trình chiếu */}
         {(() => {
-          const btn = (id, active) => ({ width: 38, height: 38, borderRadius: 10, display: "grid", placeItems: "center", cursor: "pointer", flexShrink: 0, border: "none", background: openTool === id ? C.goldSoft : "transparent", color: active ? C.gold : C.textMuted });
+          const btn = (id, active) => ({ minWidth: 46, height: 48, padding: "0 1px", borderRadius: 10, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4, cursor: "pointer", flexShrink: 0, border: "none", fontFamily: bodyFont, fontSize: 11, fontWeight: 600, whiteSpace: "nowrap", background: openTool === id ? C.goldSoft : "transparent", color: active ? C.gold : C.textMuted });
           // Cùng nghĩa với menu bài ở Hồ sơ: unlisted = chỉ ai có link; private = chỉ mình tôi.
           const privacyIcon = audience === "public" ? <Globe size={19} /> : audience === "unlisted" ? <Link2 size={19} /> : <Lock size={19} />;
           const privacyOpts = [{ id: "public", t: "Công khai", Icon: Globe }, { id: "unlisted", t: "Theo link", Icon: Link2 }, { id: "private", t: "Chỉ mình tôi", Icon: Lock }];
           return (
-            <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: openTool && openTool !== "privacy" ? 6 : 18, alignItems: "center" }}>
-              <button onClick={() => setOpenTool(openTool === "media" ? null : "media")} title="Ảnh / Video" style={btn("media", !!media)}><ImagePlus size={20} /></button>
-              <button onClick={() => { setShowHashtag((v) => !v); setOpenTool(null); }} title="Hashtag" style={btn("hashtag", tags.length > 0 || showHashtag)}><Hash size={20} /></button>
-              {contentType === "rankie" && <button onClick={() => setOpenTool(openTool === "vote" ? null : "vote")} title={rankieKind === "versus" ? "Bình chọn không giới hạn" : "Kiểu bình chọn"} style={btn("vote", rankieKind === "versus" ? votingType === "unlimited" : votingType !== "single")}>{rankieKind === "versus" ? <Flame size={20} /> : <SlidersHorizontal size={19} />}</button>}
+            <div style={{ display: "flex", columnGap: contentType === "rankie" ? 0 : 10, rowGap: 6, flexWrap: "wrap", justifyContent: contentType === "rankie" ? "space-between" : "flex-start", marginBottom: openTool && openTool !== "privacy" ? 6 : 18, alignItems: "center" }}>
+              <button onClick={() => setOpenTool(openTool === "media" ? null : "media")} title="Ảnh / Video" style={btn("media", !!media)}><ImagePlus size={20} />Ảnh</button>
+              <button onClick={() => { setShowHashtag((v) => !v); setOpenTool(null); }} title="Hashtag" style={btn("hashtag", tags.length > 0 || showHashtag)}><Hash size={20} />Hashtag</button>
+              {contentType === "rankie" && <button onClick={() => setOpenTool(openTool === "vote" ? null : "vote")} title={rankieKind === "versus" ? "Bình chọn không giới hạn" : "Kiểu bình chọn"} style={btn("vote", rankieKind === "versus" ? votingType === "unlimited" : votingType !== "single")}>{rankieKind === "versus" ? <Flame size={20} /> : <SlidersHorizontal size={19} />}{votingType === "unlimited" ? "Không hạn" : votingType === "multiple" ? "Chọn nhiều" : "Chọn 1"}</button>}
               {/* Quyền riêng tư: popup NHỎ GỌN neo ngay dưới icon (không mở frame full-width) */}
               <div style={{ position: "relative" }}>
-                <button onClick={() => setOpenTool(openTool === "privacy" ? null : "privacy")} title="Quyền riêng tư" style={btn("privacy", audience !== "public")}>{privacyIcon}</button>
+                <button onClick={() => setOpenTool(openTool === "privacy" ? null : "privacy")} title="Quyền riêng tư" style={btn("privacy", audience !== "public")}>{privacyIcon}{{ public: "Công khai", unlisted: "Theo link", private: "Riêng tư" }[audience] || "Riêng tư"}</button>
                 {openTool === "privacy" && (
                   <div style={{ position: "absolute", top: "calc(100% + 6px)", left: 0, zIndex: 25, background: C.surface, border: `1px solid ${C.border}`, borderRadius: 10, boxShadow: "0 8px 24px rgba(0,0,0,0.25)", overflow: "hidden", width: "max-content" }}>
                     {privacyOpts.map((o, i) => (
@@ -13231,10 +13245,10 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
                   />
                 </div>
               ) : (
-                <button onClick={() => { setTimeInline(true); setOpenTool(null); }} title="Thời gian vote" style={btn("time", !!closingTime)}><Clock size={19} /></button>
+                <button onClick={() => { setTimeInline(true); setOpenTool(null); }} title="Thời gian vote" style={btn("time", !!closingTime)}><Clock size={19} />{closingTime ? durationInput || "Thời hạn" : "Thời hạn"}</button>
               ))}
-              {contentType === "rankie" && <button onClick={() => setOpenTool(openTool === "schedule" ? null : "schedule")} title="Hẹn giờ lên sóng" style={btn("schedule", !!openAtLocal)}><CalendarClock size={19} /></button>}
-              <button onClick={() => setOpenTool(openTool === "present" ? null : "present")} title={allowGuestPresent ? "Cho phép trình chiếu (đang bật)" : "Trình chiếu đang tắt"} style={{ ...btn("present", false), color: allowGuestPresent ? C.gold : C.coral }}>{allowGuestPresent ? <Monitor size={20} /> : <MonitorOff size={20} />}</button>
+              {contentType === "rankie" && <button onClick={() => setOpenTool(openTool === "schedule" ? null : "schedule")} title="Hẹn giờ lên sóng" style={btn("schedule", !!openAtLocal)}><CalendarClock size={19} />Hẹn giờ</button>}
+              <button onClick={() => setOpenTool(openTool === "present" ? null : "present")} title={allowGuestPresent ? "Cho phép trình chiếu (đang bật)" : "Trình chiếu đang tắt"} style={btn("present", false)}>{allowGuestPresent ? <Monitor size={20} /> : <MonitorOff size={20} />}Khác</button>
             </div>
           );
         })()}
@@ -13325,7 +13339,8 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
                     <textarea
                       value={o.label}
                       onChange={(e) => updateOpt(i, { label: e.target.value })}
-                      placeholder={`Đội ${i + 1}`}
+                      className="rk-on-color"
+                      placeholder={`Bên ${i + 1}`}
                       rows={2}
                       style={{ position: "relative", zIndex: 2, flex: 1, width: "100%", border: "none", background: "transparent", outline: "none", resize: "none", color: "#fff", fontFamily: displayFont, fontWeight: 700, fontSize: 18, lineHeight: 1.2, textAlign: "center", textShadow: "0 1px 8px rgba(0,0,0,0.55)", padding: "80px 8px 44px", boxSizing: "border-box" }}
                     />
@@ -13409,25 +13424,7 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
         <RankieComposerPreview options={opts} votingType={votingType} chartType={chartType} setChartType={setChartType} voteMarker={voteMarker} kind={rankieKind} closingTime={closingTime} />
 
 
-        <button
-          onClick={submit}
-          disabled={!canSubmit}
-          style={{
-            width: "100%",
-            padding: 15,
-            borderRadius: 12,
-            border: "none",
-            background: canSubmit ? C.gold : C.surfaceRaised,
-            color: canSubmit ? "#1A1305" : C.textFaint,
-            fontFamily: bodyFont,
-            fontWeight: 700,
-            fontSize: 16,
-            cursor: canSubmit ? "pointer" : "not-allowed",
-            marginTop: 8,
-          }}
-        >
-          {editing ? "Lưu thay đổi" : openAtLocal ? "Hẹn giờ đăng Rankie" : "Đăng Rankie"}
-        </button>
+        <SubmitButton label={editing ? "Lưu thay đổi" : openAtLocal ? "Hẹn giờ đăng" : "Đăng"} issues={rankieIssues} onSubmit={submit} />
         </>
         )}
 
@@ -13660,8 +13657,8 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
           )}
         </div>
 
-        <div style={field}>
-
+        <details style={field}>
+          <summary style={{ cursor: "pointer", padding: "12px 14px", borderRadius: 12, border: `1px solid ${C.border}`, background: C.surface, fontFamily: bodyFont, fontSize: 14, fontWeight: 600, color: C.text }}>Ẩn hay hiện các kết quả chưa mở</summary>
           {/* Chế độ tiết lộ kết quả cho người chơi (tài liệu PATH: 4 mức) */}
           <div style={{ marginTop: 16 }}>
             <div style={{ fontFamily: bodyFont, fontSize: 14, fontWeight: 700, color: C.text, marginBottom: 3 }}>Tiết lộ kết quả chưa khám phá</div>
@@ -13705,31 +13702,9 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
               </div>
             </button>
           )}
+        </details>
 
-          <div style={{ marginTop: 8, fontFamily: bodyFont, fontSize: 12, color: C.textFaint, lineHeight: 1.4 }}>
-            Path nhiều tầng: mỗi lựa chọn có thể dẫn tới câu hỏi khác hoặc một kết quả. Nhiều lựa chọn có thể về chung một kết quả. Sau khi đăng, Path xuất hiện trên bảng tin và tường cá nhân.
-          </div>
-        </div>
-
-        <button
-          onClick={submitPath}
-          disabled={!canSubmitPath}
-          style={{
-            width: "100%",
-            padding: 15,
-            borderRadius: 12,
-            border: "none",
-            background: canSubmitPath ? C.gold : C.surfaceRaised,
-            color: canSubmitPath ? "#1A1305" : C.textFaint,
-            fontFamily: bodyFont,
-            fontWeight: 700,
-            fontSize: 16,
-            cursor: canSubmitPath ? "pointer" : "not-allowed",
-            marginTop: 8,
-          }}
-        >
-          {editing ? "Lưu thay đổi" : "Đăng Path"}
-        </button>
+        <SubmitButton label={editing ? "Lưu thay đổi" : "Đăng"} issues={pathIssues} onSubmit={submitPath} />
         </>
         )}
 
@@ -13908,8 +13883,8 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
                       </div>
                     ))}
                     {deckMode === "exam" && !q.options.some((o) => o.correct) && (
-                      <div title="Bấm ô tròn/vuông bên trái phương án đúng" style={{ display: "flex", alignItems: "center", gap: 6, fontFamily: bodyFont, fontSize: 12, color: C.coral, marginTop: 2 }}>
-                        <AlertTriangle size={13} /> Chọn đáp án đúng
+                      <div title="Bấm ô tròn/vuông bên trái phương án đúng" style={{ display: "flex", alignItems: "center", gap: 6, fontFamily: bodyFont, fontSize: 12, color: C.textMuted, marginTop: 2 }}>
+                        <CheckCircle2 size={13} /> Chạm vào ô bên trái để đánh dấu đáp án đúng
                       </div>
                     )}
                     <button onClick={() => addDeckOpt(qi)}
@@ -13927,15 +13902,7 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
           </button>
         </div>
 
-        <button onClick={submitDeck} disabled={!canSubmitDeck}
-          style={{ width: "100%", padding: 15, borderRadius: 12, border: "none", background: canSubmitDeck ? C.gold : C.surfaceRaised, color: canSubmitDeck ? "#1A1305" : C.textFaint, fontFamily: bodyFont, fontWeight: 700, fontSize: 16, cursor: canSubmitDeck ? "pointer" : "not-allowed", marginTop: 8 }}>
-          {editing ? "Lưu thay đổi" : (deckMode === "exam" ? "Đăng Exam" : "Đăng Survey")}
-        </button>
-        {!canSubmitDeck && deckSubmitIssues.length > 0 && (
-          <div style={{ marginTop: 8, fontFamily: bodyFont, fontSize: 12, color: C.coral, lineHeight: 1.5 }}>
-            Còn thiếu: {deckSubmitIssues.join(" · ")}
-          </div>
-        )}
+        <SubmitButton label={editing ? "Lưu thay đổi" : "Đăng"} issues={deckSubmitIssues} onSubmit={submitDeck} />
         </>
         )}
       </div>
@@ -15392,11 +15359,11 @@ function CreateTournamentView({ initialContestants = [], initialDraft = null, on
         {/* Thanh icon (giống Rankie): ảnh bìa · hashtag · thời gian mỗi vòng · trình chiếu */}
         <div ref={toolRef}>
           {(() => {
-            const btn = (id, active) => ({ width: 38, height: 38, borderRadius: 10, display: "grid", placeItems: "center", cursor: "pointer", flexShrink: 0, border: "none", background: openTool === id ? C.goldSoft : "transparent", color: active ? C.gold : C.textMuted });
+            const btn = (id, active) => ({ minWidth: 46, height: 48, padding: "0 1px", borderRadius: 10, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4, cursor: "pointer", flexShrink: 0, border: "none", fontFamily: bodyFont, fontSize: 11, fontWeight: 600, whiteSpace: "nowrap", background: openTool === id ? C.goldSoft : "transparent", color: active ? C.gold : C.textMuted });
             return (
               <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: openTool ? 6 : 4, alignItems: "center" }}>
-                <button onClick={() => { setOpenTool(null); addCover(); }} title="Ảnh bìa" style={btn("media", !!media)}><ImagePlus size={20} /></button>
-                <button onClick={() => { setShowHashtag((v) => !v); setOpenTool(null); }} title="Hashtag" style={btn("hashtag", tags.length > 0 || showHashtag)}><Hash size={20} /></button>
+                <button onClick={() => { setOpenTool(null); addCover(); }} title="Ảnh bìa" style={btn("media", !!media)}><ImagePlus size={20} />Ảnh</button>
+                <button onClick={() => { setShowHashtag((v) => !v); setOpenTool(null); }} title="Hashtag" style={btn("hashtag", tags.length > 0 || showHashtag)}><Hash size={20} />Hashtag</button>
                 {/* Thời gian mỗi vòng: ô nhập giờ điện tử HH:MM (giống Rankie) */}
                 {timeInline ? (
                   <div style={{ display: "inline-flex", alignItems: "center", gap: 8, height: 38, padding: "0 12px", borderRadius: 10, border: `1px solid ${C.gold}`, background: C.goldSoft }}>
@@ -15417,9 +15384,9 @@ function CreateTournamentView({ initialContestants = [], initialDraft = null, on
                     />
                   </div>
                 ) : (
-                  <button onClick={() => { setTimeInline(true); setOpenTool(null); }} title="Thời gian mỗi vòng" style={btn("time", closingTime != null)}><Clock size={19} /></button>
+                  <button onClick={() => { setTimeInline(true); setOpenTool(null); }} title="Thời gian mỗi vòng" style={btn("time", closingTime != null)}><Clock size={19} />Mỗi vòng</button>
                 )}
-                <button onClick={() => setOpenTool(openTool === "present" ? null : "present")} title={allowGuestPresent ? "Cho phép trình chiếu (đang bật)" : "Trình chiếu đang tắt"} style={{ ...btn("present", false), color: allowGuestPresent ? C.gold : C.coral }}>{allowGuestPresent ? <Monitor size={20} /> : <MonitorOff size={20} />}</button>
+                <button onClick={() => setOpenTool(openTool === "present" ? null : "present")} title={allowGuestPresent ? "Cho phép trình chiếu (đang bật)" : "Trình chiếu đang tắt"} style={btn("present", false)}>{allowGuestPresent ? <Monitor size={20} /> : <MonitorOff size={20} />}Trình chiếu</button>
               </div>
             );
           })()}
@@ -16110,10 +16077,10 @@ function ProfileView({
 
   // ---- Thiết kế hồ sơ kiểu Instagram (2026-10): đầu trang gọn, chỉ số = SỐ + ICON (không chữ),
   // radar chuyển vào bảng Thống kê, Series/Giải thành hàng vòng tròn nổi bật, bài viết dạng LƯỚI.
-  const statBtn = (n, icon, title) => (
+  const statBtn = (n, label, title) => (
     <button onClick={() => setShowStatsDetail(true)} title={title} aria-label={title}
-      style={{ display: "flex", alignItems: "center", gap: 5, background: "none", border: "none", padding: "4px 2px", cursor: "pointer", color: C.text, fontFamily: bodyFont, fontWeight: 700, fontSize: 18, fontVariantNumeric: "tabular-nums" }}>
-      {fmtCompact(n || 0)}{icon}
+      style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2, background: "none", border: "none", padding: "4px 2px", cursor: "pointer", color: C.text, fontFamily: bodyFont, fontWeight: 700, fontSize: 18, fontVariantNumeric: "tabular-nums" }}>
+      {fmtCompact(n || 0)}<span style={{ fontWeight: 400, fontSize: 12, color: C.textMuted }}>{label}</span>
     </button>
   );
   const iconPill = (IconEl, label, onClick, active) => (
@@ -16170,10 +16137,10 @@ function ProfileView({
             {author.avatarUrl ? <img src={author.avatarUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : (author.avatarEmoji || <User size={28} color={C.gold} />)}
           </div>
           <div style={{ flex: 1, display: "flex", justifyContent: "space-around", alignItems: "center" }}>
-            {statBtn(theirPostsAll.filter((p) => !p.deletedAt).length + tournaments.length, <Grid3x3 size={17} color={C.textMuted} />, "Bài viết")}
+            {statBtn(theirPostsAll.filter((p) => !p.deletedAt).length + tournaments.length, "bài viết", "Bài viết")}
             {/* Tổng số người RankUp (mọi tầng) — cùng icon với nút RankUp; chạm để xem từng tầng */}
-            {statBtn(rankCounts.total, <RankCircleChevrons level={1} color={C.textMuted} size={18} />, "Người đã RankUp (chạm để xem từng tầng)")}
-            {statBtn(totalReach, <Eye size={17} color={C.textMuted} />, "Lượt tương tác")}
+            {statBtn(rankCounts.total, "RankUp", "Người đã RankUp (chạm để xem từng tầng)")}
+            {statBtn(totalReach, "tương tác", "Lượt tương tác")}
           </div>
         </div>
 
@@ -16316,17 +16283,18 @@ function ProfileView({
       {canManage && (
         <div style={{ display: "flex", borderBottom: `1px solid ${C.border}`, marginTop: 10 }}>
           {[
-            { id: "posts", icon: Grid3x3, label: "Bài viết" },
-            { id: "participation", icon: Clock, label: "Lịch sử tham gia" },
-            { id: "presentation", icon: Monitor, label: "Lịch sử trình chiếu" },
-            { id: "bookmarks", icon: null, label: "Đã lưu" },
+            { id: "posts", icon: Grid3x3, label: "Bài viết", short: "Bài viết" },
+            { id: "participation", icon: Clock, label: "Lịch sử tham gia", short: "Đã tham gia" },
+            { id: "presentation", icon: Monitor, label: "Lịch sử trình chiếu", short: "Trình chiếu" },
+            { id: "bookmarks", icon: null, label: "Đã lưu", short: "Đã lưu" },
           ].map((t) => {
             const active = mainTab === t.id;
             const IconEl = t.icon;
             return (
               <button key={t.id} onClick={() => setMainTab(t.id)} title={t.label} aria-label={t.label}
-                style={{ flex: 1, padding: "11px 0", display: "flex", justifyContent: "center", background: "none", border: "none", cursor: "pointer", borderBottom: `2px solid ${active ? C.text : "transparent"}` }}>
+                style={{ flex: 1, padding: "9px 0 8px", display: "flex", flexDirection: "column", alignItems: "center", gap: 4, fontFamily: bodyFont, fontSize: 12, fontWeight: 600, color: active ? C.text : C.textMuted, background: "none", border: "none", cursor: "pointer", borderBottom: `2px solid ${active ? C.text : "transparent"}` }}>
                 {IconEl ? <IconEl size={21} color={active ? C.text : C.textFaint} /> : <IconBookmark filled={active} size={21} />}
+                {t.short}
               </button>
             );
           })}
@@ -16336,7 +16304,7 @@ function ProfileView({
       {/* Bộ lọc loại bài: hàng chip CHỈ ICON (màu theo loại) + nút đổi lưới/danh sách */}
       {mainTab === "posts" && (
       <>
-      <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "10px 16px", borderBottom: `1px solid ${C.border}`, marginTop: canManage ? 0 : 10, borderTop: canManage ? "none" : `1px solid ${C.border}` }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 6, overflowX: "auto", scrollbarWidth: "none", padding: "10px 16px", borderBottom: `1px solid ${C.border}`, marginTop: canManage ? 0 : 10, borderTop: canManage ? "none" : `1px solid ${C.border}` }}>
         {filterOptions.map((o) => {
           const active = tab === o.id;
           const IconEl = o.icon;
@@ -16344,8 +16312,8 @@ function ProfileView({
           if (o.id !== "posts" && o.id !== "trash" && !o.count) return null; // ẩn loại không có bài
           return (
             <button key={o.id} onClick={() => setTab(o.id)} title={`${o.label} (${o.count})`} aria-label={o.label}
-              style={{ height: 32, minWidth: 40, padding: "0 10px", borderRadius: 99, display: "flex", alignItems: "center", justifyContent: "center", gap: 4, cursor: "pointer", background: active ? C.text : "transparent", border: `1px solid ${active ? C.text : C.border}`, color: active ? C.bg : color, fontFamily: bodyFont, fontWeight: 700, fontSize: 12, fontVariantNumeric: "tabular-nums" }}>
-              <IconEl size={15} />
+              style={{ height: 34, flexShrink: 0, whiteSpace: "nowrap", padding: "0 12px", borderRadius: 99, display: "flex", alignItems: "center", justifyContent: "center", gap: 4, cursor: "pointer", background: active ? C.text : "transparent", border: `1px solid ${active ? C.text : C.border}`, color: active ? C.bg : color, fontFamily: bodyFont, fontWeight: 700, fontSize: 12, fontVariantNumeric: "tabular-nums" }}>
+              <IconEl size={15} /> {o.label}
             </button>
           );
         })}
@@ -17524,87 +17492,6 @@ function BasketPickerModal({ basket, onClose, onAdd }) {
   );
 }
 
-function PathIllo() {
-  return (
-    <svg viewBox="0 0 300 116" width="100%" style={{ display: "block" }} aria-label="Minh hoạ Path">
-      <path d="M56 58 H96" fill="none" stroke={C.border} strokeWidth="2.5" />
-      <path d="M96 58 C122 58 124 30 150 30" fill="none" stroke={C.teal} strokeWidth="2.5" />
-      <path d="M96 58 C122 58 124 86 150 86" fill="none" stroke={C.coral} strokeWidth="2.5" />
-      <circle cx="34" cy="58" r="22" fill={C.goldSoft} stroke={C.gold} strokeWidth="2" />
-      <text x="34" y="65" textAnchor="middle" fontSize="20">🧭</text>
-      <circle cx="96" cy="58" r="6" fill={C.gold} />
-      <rect x="150" y="14" width="142" height="32" rx="9" fill={C.surface} stroke={C.teal} strokeWidth="1.5" />
-      <text x="163" y="35" fontSize="15">🏆</text>
-      <text x="185" y="34" fontSize="12.5" fill={C.text} fontFamily={bodyFont} fontWeight="700">Kết thúc vui</text>
-      <rect x="150" y="70" width="142" height="32" rx="9" fill={C.surface} stroke={C.coral} strokeWidth="1.5" />
-      <text x="163" y="91" fontSize="15">💀</text>
-      <text x="185" y="90" fontSize="12.5" fill={C.text} fontFamily={bodyFont} fontWeight="700">Kết thúc buồn</text>
-    </svg>
-  );
-}
-function SurveyIllo() {
-  const rows = [{ y: 20, sel: 0 }, { y: 50, sel: 1 }, { y: 80, sel: 2 }];
-  return (
-    <svg viewBox="0 0 300 116" width="100%" style={{ display: "block" }} aria-label="Minh hoạ Survey">
-      <rect x="8" y="6" width="284" height="104" rx="12" fill={C.surface} stroke={C.border} />
-      {rows.map((r, i) => (
-        <g key={i}>
-          <circle cx="30" cy={r.y + 14} r="5" fill={C.gold} />
-          <rect x="44" y={r.y + 6} width="96" height="8" rx="4" fill={C.border} />
-          {[0, 1, 2].map((c) => (
-            <rect key={c} x={168 + c * 40} y={r.y + 4} width="32" height="20" rx="10"
-              fill={c === r.sel ? (i === 1 ? C.teal : C.gold) : C.surfaceRaised} stroke={c === r.sel ? "none" : C.border} strokeWidth="1" />
-          ))}
-        </g>
-      ))}
-    </svg>
-  );
-}
-function ExamIllo() {
-  return (
-    <svg viewBox="0 0 300 116" width="100%" style={{ display: "block" }} aria-label="Minh hoạ Exam">
-      <rect x="8" y="6" width="284" height="104" rx="12" fill={C.surface} stroke={C.border} />
-      <rect x="26" y="22" width="150" height="9" rx="4" fill={C.textFaint} opacity="0.45" />
-      {/* đáp án sai */}
-      <rect x="26" y="44" width="158" height="22" rx="8" fill={C.surfaceRaised} stroke={C.border} />
-      <text x="40" y="61" textAnchor="middle" fontSize="13" fill={C.coral} fontWeight="700">✕</text>
-      <rect x="56" y="51" width="96" height="8" rx="4" fill={C.border} />
-      {/* đáp án đúng */}
-      <rect x="26" y="72" width="158" height="22" rx="8" fill={C.surface} stroke={C.teal} strokeWidth="2" />
-      <circle cx="40" cy="83" r="8" fill={C.teal} />
-      <path d="M36 83 l3 3 l5 -6" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-      <rect x="56" y="79" width="96" height="8" rx="4" fill={C.teal} opacity="0.5" />
-      {/* điểm */}
-      <circle cx="245" cy="58" r="26" fill={C.goldSoft} stroke={C.gold} strokeWidth="2" />
-      <text x="245" y="56" textAnchor="middle" fontSize="16" fontWeight="800" fill={C.gold} fontFamily={bodyFont}>8/10</text>
-      <text x="245" y="72" textAnchor="middle" fontSize="8" fill={C.textMuted} fontFamily={bodyFont} letterSpacing="0.5">ĐIỂM</text>
-    </svg>
-  );
-}
-
-// Rankie: minh hoạ bục xếp hạng (bảng ranking) — 1 vàng, 2 teal, 3 coral, kèm huy chương.
-function RankieIllo() {
-  const base = 100;
-  const cols = [
-    { x: 50, w: 56, h: 50, fill: C.teal, medal: "🥈", n: "2" },
-    { x: 122, w: 56, h: 72, fill: C.gold, medal: "🥇", n: "1" },
-    { x: 194, w: 56, h: 34, fill: C.coral, medal: "🥉", n: "3" },
-  ];
-  return (
-    <svg viewBox="0 0 300 116" width="100%" style={{ display: "block" }} aria-label="Minh hoạ bảng xếp hạng">
-      <line x1="34" y1={base} x2="266" y2={base} stroke={C.border} strokeWidth="2" />
-      {cols.map((c, i) => (
-        <g key={i}>
-          <rect x={c.x} y={base - c.h} width={c.w} height={c.h} rx="6" fill={c.fill} />
-          <text x={c.x + c.w / 2} y={base - c.h - 7} textAnchor="middle" fontSize="19">{c.medal}</text>
-          <text x={c.x + c.w / 2} y={base - c.h / 2 + 7} textAnchor="middle" fontSize="19" fontWeight="800" fill="#fff" fontFamily={bodyFont}>{c.n}</text>
-        </g>
-      ))}
-    </svg>
-  );
-}
-
-// Một hàng kết quả cộng đồng: nhãn + thanh % + số phiếu. Tô đậm lựa chọn của mình.
 function OnbResultRow({ label, count, total, mine }) {
   const pct = total > 0 ? Math.round((count / total) * 100) : 0;
   return (
@@ -18142,8 +18029,8 @@ function IntroDeck({ onStart }) {
         <div style={{ ...slide, textAlign: "center" }}>
           <div style={{ display: "flex", justifyContent: "center", marginBottom: 4, animation: "popIn .4s ease" }}><BrandLogo height={84} /></div>
           <div style={{ fontFamily: logoFont, fontStyle: "italic", fontWeight: 700, fontSize: 30, color: C.gold, lineHeight: 1.05 }}>Rank everything</div>
-          <div style={{ marginTop: 26, fontFamily: displayFont, fontWeight: 800, fontSize: 64, lineHeight: 1, color: C.text, fontVariantNumeric: "tabular-nums", letterSpacing: -2 }}>{tot ? fmt(bigVotes) : "…"}</div>
-          <div style={{ fontFamily: bodyFont, fontSize: 15, color: C.textMuted, marginTop: 6 }}>lượt bình chọn & tham gia trên Rankev</div>
+          <div style={{ marginTop: 26, fontFamily: displayFont, fontWeight: 800, fontSize: 64, lineHeight: 1, color: C.text, fontVariantNumeric: "tabular-nums", letterSpacing: -2 }}>{tot ? fmt(bigVotes) : ""}</div>
+          <div style={{ fontFamily: bodyFont, fontSize: 15, color: C.textMuted, marginTop: 6 }}>{tot ? "lượt bình chọn & tham gia trên Rankev" : "Bình chọn, xếp hạng và so ý kiến với mọi người"}</div>
           {tot && <div style={{ display: "flex", gap: 8, marginTop: 22 }}>{stat(Users, tot.users, "người dùng")}{stat(Grid3x3, tot.posts, "bài đăng")}{stat(MessageCircle, tot.comments, "bình luận")}</div>}
           <div style={{ fontFamily: bodyFont, fontSize: 13, color: C.textFaint, marginTop: 18 }}>Mỗi lựa chọn là một lá phiếu · số liệu cập nhật trực tiếp</div>
         </div>
@@ -18226,7 +18113,7 @@ function OnboardingFlow({ onDone, theme, setTheme }) {
   const [occQuery, setOccQuery] = useState(""); // ô tìm nghề
   const [occOpen, setOccOpen] = useState(false);
   // 4 màn chơi thử (đối đầu · path · survey · exam) giới thiệu tính năng thật, rồi tới cá nhân hoá.
-  const steps = ["intro", "h2h", "path", "survey", "exam", "terms", "theme", "age", "gender", "occupation", "rating", "outro"];
+  const steps = ["intro", "h2h", "path", "survey", "exam", "terms", "theme", "age", "gender", "occupation", "outro"];
   const [legalDoc, setLegalDoc] = useState(null);
   const s = steps[step];
   const next = () => setStep((i) => Math.min(i + 1, steps.length - 1));
@@ -18253,12 +18140,6 @@ function OnboardingFlow({ onDone, theme, setTheme }) {
     const st = stats[key]; if (!st || !st.voters) return null;
     const mine = (st.mine || [])[0]; if (!mine) return null;
     return Math.round(((st.counts?.[mine] || 0) / st.voters) * 100);
-  };
-
-  const ratingAvg = () => {
-    const c = stats.rating?.counts || {}; let n = 0, sum = 0;
-    for (let i = 1; i <= 5; i++) { const k = c[String(i)] || 0; n += k; sum += i * k; }
-    return n ? (sum / n).toFixed(1) : null;
   };
 
   const primaryFull = { ...primaryButton, width: "100%", marginTop: 22 };
@@ -18369,32 +18250,6 @@ function OnboardingFlow({ onDone, theme, setTheme }) {
                 </div>
               )}
               <button onClick={next} disabled={!revealed.theme} style={{ ...primaryFull, opacity: revealed.theme ? 1 : 0.5, cursor: revealed.theme ? "pointer" : "default" }}>Tiếp tục</button>
-            </div>
-          )}
-
-          {s === "rating" && (
-            <div style={{ textAlign: "center" }}>
-              <div style={{ fontFamily: displayFont, fontWeight: 600, fontSize: 24, color: C.text, marginBottom: 4 }}>Ứng dụng Rankev đáng mấy sao?</div>
-              <div style={{ fontFamily: bodyFont, fontSize: 14, color: C.textFaint, marginBottom: 20 }}>Ấn tượng đầu của bạn về Rankev — rồi xem mọi người chấm bao nhiêu.</div>
-              <div style={{ display: "flex", justifyContent: "center", gap: 8 }}>
-                {[1, 2, 3, 4, 5].map((n) => (
-                  <button key={n} disabled={busy || revealed.rating} onClick={() => { setChoice((c) => ({ ...c, rating: n })); submitVote("rating", [String(n)]); }} style={{ background: "none", border: "none", cursor: revealed.rating ? "default" : "pointer", padding: 2 }}>
-                    <Star size={38} color={C.gold} fill={(choice.rating || 0) >= n ? C.gold : "none"} />
-                  </button>
-                ))}
-              </div>
-              {revealed.rating && (
-                <div style={{ marginTop: 20, padding: 14, borderRadius: 14, background: C.surface, border: `1px solid ${C.border}`, textAlign: "left", animation: "popIn .3s ease" }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 10 }}>
-                    <span style={{ fontFamily: bodyFont, fontWeight: 700, fontSize: 12, color: C.textFaint, textTransform: "uppercase", letterSpacing: 0.4 }}>Điểm cộng đồng</span>
-                    {ratingAvg() && <span style={{ fontFamily: displayFont, fontWeight: 700, fontSize: 20, color: C.gold }}>{ratingAvg()} ★</span>}
-                  </div>
-                  {[5, 4, 3, 2, 1].map((n) => (
-                    <OnbResultRow key={n} label={`${n} ★`} count={stats.rating?.counts?.[String(n)] || 0} total={stats.rating?.voters || 0} mine={choice.rating === n} />
-                  ))}
-                </div>
-              )}
-              <button onClick={next} disabled={!revealed.rating} style={{ ...primaryFull, opacity: revealed.rating ? 1 : 0.5, cursor: revealed.rating ? "pointer" : "default" }}>Tiếp tục</button>
             </div>
           )}
 
@@ -19660,10 +19515,17 @@ export default function RankevApp() {
     }
   };
   const openCreateNew = () => { setEditStructPost(null); setView("create"); };
+  const updatingRef = useRef(false);
   const handleUpdate = (item) => {
+    if (updatingRef.current) return;
+    updatingRef.current = true;
+    showToast("Đang lưu…");
     api.posts
       .update(item.id, protoToCreatePayload(item))
       .then((full) => {
+        setEditStructPost(null);
+        setView("feed");
+        showToast("Đã lưu thay đổi");
         if (!full || !full.type) return;
         pathFullCache.delete(full.id);
         const real = full.type === "path" ? apiPathToProto(full) : full.type === "deck" ? apiDeckToProto(full) : apiRankieToProto(full);
@@ -19673,9 +19535,8 @@ export default function RankevApp() {
         if (full.type === "path") setSelectedPath((p) => (p && p.id === full.id ? merged : p));
         if (full.type === "deck") setSelectedDeck((d) => (d && d.id === full.id ? merged : d));
       })
-      .catch((err) => showToast(err?.message || "Lưu chỉnh sửa thất bại"));
-    setEditStructPost(null);
-    setView("feed");
+      .catch((err) => showToast(`Chưa lưu được: ${err?.message || "lỗi mạng"}. Nội dung vẫn còn, bấm Lưu để thử lại.`))
+      .finally(() => { updatingRef.current = false; });
   };
 
   // ---- CHAT STATE (thật, qua API) ----
@@ -20115,6 +19976,16 @@ export default function RankevApp() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view, selectedId, authed]);
 
+  // Tải câu hỏi lỗi → tự thử lại mỗi 4 giây (tối đa ~1 phút), để nút "Bắt đầu" không kẹt ở "Đang tải".
+  const [detailRetry, setDetailRetry] = useState(0);
+  const retryTimer = useRef(null);
+  const retryDetail = () => {
+    clearTimeout(retryTimer.current);
+    if (detailRetry < 15) retryTimer.current = setTimeout(() => setDetailRetry((n) => n + 1), 4000);
+    else showToast("Chưa tải được câu hỏi. Bạn quay lại rồi mở bài lần nữa nhé.");
+  };
+  useEffect(() => { setDetailRetry(0); return () => clearTimeout(retryTimer.current); }, [view, selectedDeck?.id, selectedPath?.id]);
+
   // --- Nạp full DECK khi mở chi tiết một Deck THẬT (mọi opener dùng chung). ---
   useEffect(() => {
     if (view !== "deckDetail" || !selectedDeck || !selectedDeck._api) return;
@@ -20129,10 +20000,10 @@ export default function RankevApp() {
         setSelectedDeck(proto);
         setApiPosts((prev) => prev.map((p) => (p.id === proto.id ? proto : p)));
       })
-      .catch(() => {});
+      .catch(() => { if (alive) retryDetail(); });
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view, selectedDeck]);
+  }, [view, selectedDeck, detailRetry]);
 
   // --- Nạp kết quả của mình + thống kê cho Deck THẬT (Phần 5). ---
   useEffect(() => {
@@ -20164,7 +20035,8 @@ export default function RankevApp() {
       // Dùng chung bộ đệm với thẻ feed (đã nạp trước) — 1 request trả cả nội dung lẫn
       // ending đã mở khoá của người xem.
       prefetchPath(p.id).then((entry) => {
-        if (!alive || !entry) return;
+        if (!alive) return;
+        if (!entry) { if (needFull) retryDetail(); return; }
         if (pathUnlocks[p.id] === undefined) {
           if (entry.unlocked) setPathUnlocks((prev) => (prev[p.id] === undefined ? { ...prev, [p.id]: entry.unlocked } : prev));
           else if (authed) {
@@ -20183,7 +20055,7 @@ export default function RankevApp() {
     }
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view, selectedPath]);
+  }, [view, selectedPath, detailRetry]);
 
   const selected = [...rankies, ...apiRankies, ...extraAuthorPosts].find((r) => r.id === selectedId);
   const isOverlay =

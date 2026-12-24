@@ -18,15 +18,25 @@ Mạng xã hội bình chọn/xếp hạng: Rankie (bình chọn, đối đầu,
 - `FeedRow` chỉ vẽ lại khi `rowDeps` đổi: thêm dữ liệu mới vào thẻ feed thì phải thêm vào `rowDeps`.
 - Không hiện số liệu hay người tham gia giả cho bài thật.
 
+## Hướng thiết kế (chủ dự án giao Claude tự quyết, 24/12/2026)
+- Giữ ý tưởng lõi (Rankie, Path, Survey, Exam); được tự do sắp xếp lại giao diện, không cần hỏi từng chi tiết.
+- Người mới phải hiểu ngay: nút và số liệu quan trọng có chữ, không chỉ biểu tượng.
+- Mở màn không báo đỏ; bấm Đăng khi còn thiếu mới nêu lỗi (`SubmitButton`).
+- Thứ người xem không dùng được thì ẩn, không hiện dạng khoá đỏ.
+
 ## Trạng thái (24/12/2026)
-Đã xong, đã lên `main` (`925783c`), mới thử với máy chủ giả lập, chưa thử trên điện thoại thật:
-- Bảng tin tải thêm khi cuộn; báo lỗi + Thử lại; giữ phiên khi mất mạng; WebSocket tự nối lại.
-- Bình chọn lỗi thì hoàn lại; "không giới hạn" lưu phiếu thật.
-- Tự lưu bản nháp; đăng lỗi không mất bài; đăng xuất không lộ dữ liệu cho tài khoản sau.
-- Trình chiếu Rankie/Path dùng QR và số liệu thật; phòng thi tải lại trang vẫn giữ bài làm.
+Mới thử với máy chủ giả lập, chưa thử trên điện thoại thật.
+
+Đã lên `main` (`925783c`): bảng tin tải thêm khi cuộn; giữ phiên khi mất mạng; bình chọn lỗi thì hoàn lại; tự lưu bản nháp; đăng xuất sạch dữ liệu; trình chiếu dùng QR và số liệu thật.
+
+Trên nhánh `claude/adoring-allen-do8lm4`, chờ chủ dự án duyệt rồi mới gộp:
+- Sửa sập màn khi bấm "Bắt đầu" lúc câu hỏi chưa tải xong (Survey/Exam/Path); tải lỗi tự thử lại.
+- "Tạo mới" thành một danh sách, chạm là soạn luôn; thanh công cụ và hồ sơ có chữ; nút Đăng nêu rõ còn thiếu gì.
+- Thẻ Path/Survey/Exam có nút Chơi/Trả lời/Làm bài; ảnh bìa bài bình chọn tối đa khung vuông.
+- Sửa bài lỗi mạng không mất nội dung; bỏ bình luận mẫu ở Path thật; bỏ bước chấm sao trong phần giới thiệu.
 
 Đề xuất, chờ chủ dự án chọn:
 1. Nâng gói máy chủ Render nếu còn dùng gói miễn phí (loại này ngủ khi vắng khách, lần mở đầu chậm).
 2. Cho người quét QR tham gia trình chiếu Path/Rankie mà không cần đăng nhập (cần sửa backend).
 3. Lưu lịch sử trình chiếu Path/Rankie lên máy chủ (hiện mất khi tải lại trang).
-4. Thêm nhãn chữ cho các số liệu chỉ có biểu tượng; bỏ khung trống ở phương án không có ảnh.
+4. Rút ngắn phần giới thiệu (còn 11 bước); gọn lại trình soạn Path.
