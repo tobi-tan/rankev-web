@@ -39,6 +39,7 @@ const C = {
 // đếm ngược (clockFont — kiểu số điện tử 00:00:00). Cỡ chữ: 10·12·14·16·18 (+ tiêu đề lớn ≥20);
 // độ đậm 400·600·700.
 const SYS_FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
+const PAGE_W = 480; // bề ngang tối đa của cột nội dung: điện thoại lớn (430–440) phải phủ kín, không hở viền hai bên
 const displayFont = SYS_FONT;
 const bodyFont = SYS_FONT;
 const monoFont = SYS_FONT; // số đi kèm chữ: cùng font, căn đều nhờ tabular-nums (CSS toàn cục)
@@ -1728,7 +1729,7 @@ function PostHead({ item, joined, onOpen }) {
         <div style={{ fontFamily: displayFont, fontWeight: 700, fontSize: 17, lineHeight: 1.25, color: C.text, overflowWrap: "anywhere" }}>{item.title}</div>
       </div>
       <button onClick={(e) => { e.stopPropagation(); onOpen?.(); }}
-        style={{ flexShrink: 0, display: "inline-flex", alignItems: "center", gap: 6, padding: "10px 15px", borderRadius: 999, border: joined ? `1.5px solid ${C.border}` : "none", background: joined ? "transparent" : C.gold, color: joined ? C.text : "#1A1305", fontFamily: bodyFont, fontWeight: 700, fontSize: 14, cursor: "pointer" }}>
+        style={{ flexShrink: 0, display: "inline-flex", alignItems: "center", gap: 6, padding: "10px 15px", borderRadius: 999, border: joined ? `1.5px solid ${C.border}` : "none", background: joined ? "transparent" : C.goldFill, color: joined ? C.text : "#1A1305", fontFamily: bodyFont, fontWeight: 700, fontSize: 14, cursor: "pointer" }}>
         {!joined && <Play size={14} />}{joined ? "Kết quả" : JOIN_VERB[key]}
       </button>
     </div>
@@ -12945,7 +12946,7 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
     <div style={{ padding: 16 }}>
       {pathPreview && createPortal(
         <div role="dialog" aria-label="Xem thử câu chuyện" style={{ position: "fixed", inset: 0, zIndex: 90, background: C.frame, overflowY: "auto", display: "flex", justifyContent: "center", paddingTop: "env(safe-area-inset-top)" }}>
-          <div style={{ width: "100%", maxWidth: 420, minHeight: "100%", background: C.bg }}>
+          <div style={{ width: "100%", maxWidth: PAGE_W, minHeight: "100%", background: C.bg }}>
             <TopBar title="Xem thử" onBack={() => setPathPreview(null)} right={<button onClick={() => setPathPreview(null)} style={headerPill}>Đóng</button>} />
             <PathView path={pathPreview} startAtIntro preview />
           </div>
@@ -14214,7 +14215,7 @@ function ChatDetailView({ conversation, currentUserId, onOpenShare, onAfterSend,
   return (
     // Khung chat cao ĐÚNG phần nhìn thấy (100dvh — iOS Safari: 100vh lớn hơn màn hình vì thanh
     // địa chỉ) → trang không cuộn được nữa, thanh tên người chat luôn nằm trên cùng.
-    <div className="rk-fullh" style={{ position: "fixed", top: 0, bottom: 0, left: "50%", transform: "translateX(-50%)", width: "100%", maxWidth: 420, zIndex: 45, display: "flex", flexDirection: "column", background: C.bg, overflow: "hidden" }}>
+    <div className="rk-fullh" style={{ position: "fixed", top: 0, bottom: 0, left: "50%", transform: "translateX(-50%)", width: "100%", maxWidth: PAGE_W, zIndex: 45, display: "flex", flexDirection: "column", background: C.bg, overflow: "hidden" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 4, padding: "8px 6px", paddingTop: "max(8px, env(safe-area-inset-top, 8px))", borderBottom: `1px solid ${C.border}`, background: C.bg, flexShrink: 0 }}>
         <button onClick={onBack} aria-label="Quay lại" style={{ width: 40, height: 40, display: "grid", placeItems: "center", background: "none", border: "none", color: C.text, cursor: "pointer" }}><ChevronLeft size={26} /></button>
         <button onClick={() => canOpenProfile && onOpenAuthor(author.id)} style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, background: "none", border: "none", cursor: canOpenProfile ? "pointer" : "default", padding: 0 }}>
@@ -16968,7 +16969,7 @@ function GuestPostView({ url, onLogin }) {
   return (
     <div style={{ display: "flex", justifyContent: "center", background: C.frame, minHeight: "100vh", fontFamily: bodyFont }}>
       {FONT_IMPORT}
-      <div style={{ width: "100%", maxWidth: 420, minHeight: "100vh", background: C.bg, display: "flex", flexDirection: "column" }}>
+      <div style={{ width: "100%", maxWidth: PAGE_W, minHeight: "100vh", background: C.bg, display: "flex", flexDirection: "column" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 16px" }}>
           <BrandLogo height={42} />
           <button onClick={onLogin} style={headerPill}>Đăng nhập</button>
@@ -17282,7 +17283,7 @@ const BASKET_GROUPS = [
 function RankieSaveOverlay({ pending, onConfirm, onCancel, basket, basketOpen, setBasketOpen, basketHidden, setBasketHidden, onRemove, onOpenRef, onCreateTournament }) {
   const [q, setQ] = useState("");
   const sheetWrap = { position: "fixed", inset: 0, zIndex: 10000, background: "rgba(0,0,0,.55)", display: "flex", alignItems: "flex-end", justifyContent: "center" };
-  const sheet = { width: "100%", maxWidth: 420, background: C.surface, borderTop: `1px solid ${C.border}`, borderRadius: "18px 18px 0 0", padding: "16px 16px 24px" };
+  const sheet = { width: "100%", maxWidth: PAGE_W, background: C.surface, borderTop: `1px solid ${C.border}`, borderRadius: "18px 18px 0 0", padding: "16px 16px 24px" };
   const kw = normalizeVi(q);
   const match = (it) => !kw || normalizeVi((it.label || "") + " " + (it.preview?.user || "") + " " + (it.preview?.text || "")).includes(kw);
   const filtered = basket.filter(match);
@@ -17368,7 +17369,7 @@ function BasketPickerModal({ basket, onClose, onAdd }) {
   const selectedItems = basket.filter((it) => sel.has(rankieRefKey(it)));
   return (
     <div onClick={onClose} style={{ position: "fixed", inset: 0, zIndex: 10000, background: "rgba(0,0,0,.55)", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
-      <div onClick={(e) => e.stopPropagation()} style={{ width: "100%", maxWidth: 420, background: C.surface, borderTop: `1px solid ${C.border}`, borderRadius: "18px 18px 0 0", padding: "16px 16px 20px", maxHeight: "84vh", display: "flex", flexDirection: "column" }}>
+      <div onClick={(e) => e.stopPropagation()} style={{ width: "100%", maxWidth: PAGE_W, background: C.surface, borderTop: `1px solid ${C.border}`, borderRadius: "18px 18px 0 0", padding: "16px 16px 20px", maxHeight: "84vh", display: "flex", flexDirection: "column" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
           <div style={{ fontFamily: displayFont, fontWeight: 700, fontSize: 16, color: C.text }}>Chọn từ Đã lưu</div>
           <button onClick={onClose} style={{ background: "none", border: "none", color: C.textFaint, cursor: "pointer" }}><X size={18} /></button>
@@ -17553,7 +17554,7 @@ function HandlePickerScreen({ user, onDone, onLogout }) {
   return (
     <div style={{ minHeight: "100vh", background: C.bg, display: "flex", justifyContent: "center" }}>
       {FONT_IMPORT}
-      <div style={{ width: "100%", maxWidth: 430, padding: "max(28px, env(safe-area-inset-top)) 22px 28px", boxSizing: "border-box", display: "flex", flexDirection: "column" }}>
+      <div style={{ width: "100%", maxWidth: PAGE_W, padding: "max(28px, env(safe-area-inset-top)) 22px 28px", boxSizing: "border-box", display: "flex", flexDirection: "column" }}>
         <div style={{ display: "flex", justifyContent: "center", marginBottom: 14 }}>
           <span style={{ width: 84, height: 84, borderRadius: 99, overflow: "hidden", display: "grid", placeItems: "center", background: user?.avatarColor || C.surfaceRaised, fontSize: 38 }}>
             {user?.avatarUrl ? <img src={user.avatarUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : (user?.avatarEmoji || "🙂")}
@@ -17982,7 +17983,7 @@ function OnboardingFlow({ onDone, theme, setTheme }) {
     <div style={{ display: "flex", justifyContent: "center", background: C.frame, minHeight: "100vh", fontFamily: bodyFont }}>
       {FONT_IMPORT}
       <style>{ONB_CSS}</style>
-      <div style={{ width: "100%", maxWidth: 430, minHeight: "100vh", background: C.bg, display: "flex", flexDirection: "column", padding: "20px 22px 28px", boxSizing: "border-box" }}>
+      <div style={{ width: "100%", maxWidth: PAGE_W, minHeight: "100vh", background: C.bg, display: "flex", flexDirection: "column", padding: "20px 22px 28px", boxSizing: "border-box" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
           {step > 0 && step < steps.length - 1 && (
             <button onClick={back} title="Quay lại" style={{ background: "none", border: "none", padding: 0, cursor: "pointer", display: "grid", placeItems: "center", color: C.textMuted }}><ChevronLeft size={20} /></button>
@@ -18103,6 +18104,7 @@ export default function RankevApp() {
     const y = currentFeedScroll();
     const last = lastNavScrollRef.current;
     if (y < 48) setNavHidden(false);            // gần đầu → luôn hiện
+    else if (window.innerHeight + (window.scrollY || 0) >= document.documentElement.scrollHeight - 24) setNavHidden(false); // cuối trang → hiện, không để trống
     else if (y - last > 6) setNavHidden(true);   // lướt xuống → ẩn
     else if (last - y > 6) setNavHidden(false);  // lướt lên → hiện
     lastNavScrollRef.current = y;
@@ -19908,7 +19910,7 @@ export default function RankevApp() {
       <div
         style={{
           width: "100%",
-          maxWidth: 420,
+          maxWidth: PAGE_W,
           minHeight: "100vh",
           background: C.bg,
           display: "flex",

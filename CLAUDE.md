@@ -66,5 +66,7 @@ Chủ dự án (24/12/2026): Claude tự thử hết, họ chỉ kiểm tra khi 
 - Tạm ẩn tin nhắn riêng: `CHAT_ENABLED = false` (mã và máy chủ còn đủ).
 - "Ảnh mời" trong bảng Chia sẻ (`inviteCard`), không lộ tỉ lệ.
 
+Trên nhánh `claude/adoring-allen-do8lm4`, chờ duyệt gộp (chỉ web): điện thoại lớn không còn hở viền hai bên (`PAGE_W`), thanh dưới hiện lại ở cuối bảng tin, nút Chơi/Trả lời đúng màu ở nền sáng. Chủ dự án dùng nền SÁNG trên iPhone cỡ lớn: luôn thử cả nền sáng, bề ngang 440.
+
 Đề xuất, chờ chủ dự án chọn:
 1. Trước khi ra mắt: nâng gói máy chủ Render (gói miễn phí ngủ khi vắng khách, lần mở đầu chậm).
