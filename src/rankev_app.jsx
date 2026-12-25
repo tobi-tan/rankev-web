@@ -1105,6 +1105,7 @@ const fmt = (n) => (Number.isFinite(Number(n)) ? Number(n) : 0).toLocaleString("
 let _statMode = "count"; // "count" | "pct"
 const _statSubs = new Set();
 function _setStatMode(m) { if (m !== _statMode) { _statMode = m; _statSubs.forEach((fn) => fn()); } }
+const StatModeCtx = React.createContext(null); // màn trình chiếu: hiện % trước, không đụng lựa chọn chung
 function useStatMode() {
   const subscribe = useCallback((fn) => { _statSubs.add(fn); return () => _statSubs.delete(fn); }, []);
   const mode = React.useSyncExternalStore(subscribe, () => _statMode, () => _statMode);
@@ -1113,7 +1114,8 @@ function useStatMode() {
 }
 // Con số vote bấm-để-đổi (số phiếu ↔ %). total để tính %. Bấm KHÔNG kích hoạt vote/mở thẻ.
 function VoteStat({ votes = 0, total = 0, style, title }) {
-  const { mode, toggle } = useStatMode();
+  const shared = useStatMode();
+  const { mode, toggle } = React.useContext(StatModeCtx) || shared;
   const pct = total > 0 ? Math.round((votes / total) * 100) : 0;
   const text = mode === "pct" ? `${pct}%` : fmt(votes);
   return (
@@ -4529,7 +4531,7 @@ function VersusBanner({ rankie, options, onVote, votedId, isClosed, aspect = "4 
   const winnerIdx = forced != null ? forced : decided ? (pctA > pctB ? 0 : 1) : -1;
   const flag = (o, col, pct, i) => {
     const mine = votedId === o.id;
-    const leading = i === 0 ? pctA >= pctB && pctA > 0 : pctB > pctA;
+    const leading = i === 0 ? pctA > pctB : pctB > pctA; // hoà thì chưa ai dẫn
     const isWinner = decided && i === winnerIdx;
     const isLoser = decided && i !== winnerIdx;
     const level = isClosed ? 0 : fireLevel(pct, leading);
@@ -4720,12 +4722,12 @@ function FireFrame({ level, radius = 12, inner = false }) {
   );
 }
 
-function HeadToHead({ rankie, options, onVote, votedId, isClosed, tapCounts, activeTapId }) {
-  const [showPct, setShowPct] = useState(false); // phải đứng trước mọi return sớm
+function HeadToHead({ rankie, options, onVote, votedId, isClosed, tapCounts, activeTapId, pctFirst = false }) {
+  const [showPct, setShowPct] = useState(pctFirst); // phải đứng trước mọi return sớm
   const [a, b] = options;
   if (!a || !b) return null; // not enough data to render a 1v1 comparison
   const total = a.votes + b.votes || 1;
-  const pctA = Math.round((a.votes / total) * 1000) / 10;
+  const pctA = a.votes + b.votes ? Math.round((a.votes / total) * 1000) / 10 : 50; // chưa có phiếu → chia đôi
   const pctB = Math.round((100 - pctA) * 10) / 10;
   const leaderIsA = a.votes >= b.votes;
   const clickable = !!onVote && !isClosed;
@@ -4980,19 +4982,20 @@ function useRecharts() {
   return mod;
 }
 
-function PieViz({ options }) {
+function PieViz({ options, large = false }) {
+  const size = large ? 230 : 130;
   const R = useRecharts();
   const data = options.map((o) => ({ name: o.label, value: o.votes, color: o.color }));
   const total = options.reduce((s, o) => s + o.votes, 0);
-  if (!R) return <div style={{ height: 130 }} />;
+  if (!R) return <div style={{ height: size }} />;
   const { ResponsiveContainer, PieChart, Pie, Cell, Tooltip } = R;
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-      <div style={{ width: 130, height: 130, flexShrink: 0 }}>
+    <div style={{ display: "flex", flexDirection: large ? "column" : "row", alignItems: large ? "stretch" : "center", gap: 16 }}>
+      <div style={{ width: size, height: size, flexShrink: 0, alignSelf: "center" }}>
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
-            <Pie data={data} dataKey="value" nameKey="name" innerRadius={35} outerRadius={62} paddingAngle={2}>
-              {data.map((d, i) => (
+            <Pie data={total ? data : [{ name: "Chưa có phiếu", value: 1, color: "#8A8574" }]} dataKey="value" nameKey="name" innerRadius={large ? 62 : 35} outerRadius={large ? 112 : 62} paddingAngle={2}>
+              {(total ? data : [{ color: "#8A857455" }]).map((d, i) => (
                 <Cell key={i} fill={d.color} stroke={C.bg} strokeWidth={2} />
               ))}
             </Pie>
@@ -5002,9 +5005,9 @@ function PieViz({ options }) {
       </div>
       <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 6 }}>
         {options.map((o) => {
-          const pct = Math.round((o.votes / total) * 1000) / 10;
+          const pct = total ? Math.round((o.votes / total) * 1000) / 10 : 0;
           return (
-            <div key={o.id} style={{ display: "flex", alignItems: "center", gap: 6, fontFamily: bodyFont, fontSize: 12 }}>
+            <div key={o.id} style={{ display: "flex", alignItems: "center", gap: large ? 9 : 6, fontFamily: bodyFont, fontSize: large ? 16 : 12 }}>
               <span style={{ width: 8, height: 8, borderRadius: 99, background: o.color, flexShrink: 0 }} />
               <span style={{ color: C.text, flex: 1 }}>{o.label}</span>
               <span style={{ color: C.textMuted, fontFamily: monoFont }}>{pct}%</span>
@@ -7223,10 +7226,10 @@ function PodiumViz({ options, onVote, votedId, isClosed }) {
   const max = top[0]?.votes || 1;
   const total = options.reduce((s, o) => s + o.votes, 0) || 1;
   const order = [top[1], top[0], top[2]].filter(Boolean); // bạc · vàng · đồng
-  const medalFor = (o) => (o === top[0] ? "🥇" : o === top[1] ? "🥈" : "🥉");
+  const medalFor = (o) => (!o.votes ? "" : o === top[0] ? "🥇" : o === top[1] ? "🥈" : "🥉");
   return (
     <div>
-      <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "center", gap: 12, height: 252, paddingTop: 10 }}>
+      <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "center", gap: 12, height: 262, paddingTop: 10 }}>
         {order.map((c) => {
           const isWin = c === top[0];
           const ht = 66 + Math.round((c.votes / max) * 128);
@@ -7236,7 +7239,7 @@ function PodiumViz({ options, onVote, votedId, isClosed }) {
             <div key={c.id} onClick={clickable ? (e) => onVote(c.id, e) : undefined}
               style={{ display: "flex", flexDirection: "column", alignItems: "center", width: "32%", maxWidth: 150, cursor: clickable ? "pointer" : "default", justifyContent: "flex-end" }}>
               <div style={{ fontFamily: bodyFont, fontWeight: 700, fontSize: isWin ? 14 : 13, color: C.text, textAlign: "center", lineHeight: 1.2, marginBottom: 1, ...ellip }}>{c.label}</div>
-              <div style={{ fontFamily: monoFont, fontSize: 12, color: C.gold, marginBottom: 8 }}>{pct}%</div>
+              <div style={{ fontFamily: monoFont, fontSize: 12, color: C.gold, marginBottom: 18 }}>{pct}%</div>
               <div style={{ width: "100%", height: ht, borderRadius: "12px 12px 0 0", position: "relative", display: "flex", alignItems: "flex-start", justifyContent: "center", paddingTop: 10, border: `1px solid ${picked ? C.gold : "rgba(255,255,255,.10)"}`, borderBottom: "none", background: `linear-gradient(180deg, ${c.color} 0%, ${c.color} 55%, rgba(0,0,0,.34) 100%)`, transition: "height .6s cubic-bezier(.2,1,.3,1)", boxShadow: picked ? `0 0 0 2px ${C.gold} inset` : "none" }}>
                 {c.image ? (
                   <div style={{ position: "absolute", inset: 0, overflow: "hidden", borderRadius: "12px 12px 0 0", pointerEvents: "none", background: "linear-gradient(0deg, rgba(0,0,0,.30), rgba(0,0,0,0) 62%)" }}>
@@ -7282,6 +7285,26 @@ function PodiumViz({ options, onVote, votedId, isClosed }) {
       <div style={{ textAlign: "center", color: C.textFaint, fontFamily: bodyFont, fontSize: 12, marginTop: 12 }}>{clickable ? "Chạm vào một người để bình chọn" : rest.length > 0 ? `Bục vinh danh · ${sorted.length} hạng` : "Bục vinh danh · Top 3"}</div>
     </div>
   );
+}
+
+// Kết quả vẽ đúng kiểu biểu đồ người tạo đã chọn, chỉ xem (màn trình chiếu dọc).
+// "Theo thời gian" vẽ đường quá khứ ước tính từ lúc đăng bài, không đúng với phiên → dùng Cột.
+function PostChart(props) {
+  const [mode, setMode] = useState("pct");
+  const stat = useMemo(() => ({ mode, toggle: () => setMode((m) => (m === "pct" ? "count" : "pct")) }), [mode]);
+  return <StatModeCtx.Provider value={stat}><PostChartBody {...props} /></StatModeCtx.Provider>;
+}
+function PostChartBody({ rankie, options, isClosed }) {
+  const kind = rankie.chartType;
+  const colored = options.map((o, i) => ({ ...o, color: o.color || (options.length === 2 ? [rankie.colorA, rankie.colorB][i] || DUEL[i] : OPT_FALLBACK[i % OPT_FALLBACK.length]) }));
+  if (colored.length === 2) {
+    if (kind === "h2h_bar" || rankie.votingType === "unlimited") return <HeadToHead rankie={rankie} options={colored} isClosed={isClosed} pctFirst />;
+    if (kind === "hh_classic") return <VersusBanner rankie={rankie} options={colored} isClosed={isClosed} variant="overlay" />;
+    return <VersusSplit rankie={rankie} options={colored} isClosed={isClosed} large />;
+  }
+  if (rankie.votingType !== "rating" && kind === "podium") return <PodiumViz options={colored} isClosed={isClosed} />;
+  if (rankie.votingType !== "rating" && kind === "pie") return <PieViz options={colored} large />;
+  return <BarViz options={colored} isClosed={isClosed} />;
 }
 
 function RankieDetailView({ rankie, options, setOptions, voted, setVoted, onBack, onPresent, sessions, onParticipate, contacts, onOpenSession, onCommentAdded, onOpenTournament, bookmarked = false, onToggleBookmark }) {
@@ -11727,9 +11750,6 @@ function PresenterView({ rankie, initialOptions, onBack, onSessionEnd }) {
     );
   }
 
-  const total = options.reduce((s, o) => s + o.votes, 0) || 1;
-  const sorted = [...options].sort((a, b) => b.votes - a.votes);
-
   const ctrlBtn = (onClick, active, icon, txt) => (
     <button
       onClick={onClick}
@@ -11791,28 +11811,7 @@ function PresenterView({ rankie, initialOptions, onBack, onSessionEnd }) {
         {/* Chart */}
         <div style={{ flex: 1 }}>
           {revealed ? (
-            options.length === 2 ? (
-              <VersusSplit rankie={rankie} options={options} large />
-            ) : (
-              <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-                {sorted.map((o, i) => {
-                  const pct = Math.round((o.votes / total) * 1000) / 10;
-                  return (
-                    <div key={o.id}>
-                      <div style={{ display: "flex", justifyContent: "space-between", fontFamily: bodyFont, fontSize: 16, marginBottom: 6 }}>
-                        <span style={{ color: C.text, fontWeight: 700 }}>
-                          {`#${i + 1} `}{o.label}
-                        </span>
-                        <span style={{ color: C.gold, fontFamily: monoFont, fontWeight: 700 }}>{pct}%</span>
-                      </div>
-                      <div style={{ height: 26, borderRadius: 8, background: C.surface, border: `1px solid ${C.border}`, overflow: "hidden" }}>
-                        <div style={{ height: "100%", width: `${pct}%`, background: o.color || C.teal, transition: "width 0.6s cubic-bezier(.22,1,.36,1)", borderRadius: 8 }} />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )
+            <PostChart rankie={rankie} options={options} isClosed={expired || sessionEnded} />
           ) : (
             <div style={{ textAlign: "center", padding: "48px 20px", color: C.textMuted, fontFamily: bodyFont, fontSize: 16 }}>
               🙈 Kết quả đang được ẩn.
