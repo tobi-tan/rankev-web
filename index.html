@@ -12,17 +12,17 @@
 
     <!-- PWA: cài lên màn hình chính như app thật -->
     <link rel="manifest" href="/manifest.json" />
-    <meta name="theme-color" content="#0A1C14" />
+    <meta name="theme-color" content="#0B1A13" />
     <script>
       // Đặt sáng/tối trước khi app chạy: nền không nháy sai màu lúc mở.
       try {
         if (localStorage.getItem("rankev.theme") === "light") {
           document.documentElement.setAttribute("data-theme", "light");
-          document.querySelector('meta[name="theme-color"]').setAttribute("content", "#F4F1E8");
+          document.querySelector('meta[name="theme-color"]').setAttribute("content", "#E7EFEA");
         }
       } catch (e) {}
     </script>
-    <style>body { background: #0a1c14; } [data-theme="light"] body { background: #f4f1e8; }</style>
+    <style>body { background: #0b1a13; } [data-theme="light"] body { background: #e7efea; }</style>
 
     <!-- iOS Safari: Add to Home Screen -->
     <meta name="apple-mobile-web-app-capable" content="yes" />

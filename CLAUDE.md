@@ -24,6 +24,8 @@ Mạng xã hội bình chọn/xếp hạng: Rankie (bình chọn, đối đầu,
 - Người mới phải hiểu ngay: nút và số liệu quan trọng có chữ, không chỉ biểu tượng.
 - Mở màn không báo đỏ; bấm Đăng khi còn thiếu mới nêu lỗi (`SubmitButton`).
 - Thứ người xem không dùng được thì ẩn, không hiện dạng khoá đỏ.
+- Chủ dự án chọn hướng "Sân chơi" (25/12/2026): khối màu phẳng, bo góc lớn, không viền, chữ Lexend; mỗi loại bài một màu (`TYPE_HUE`), hai phe dùng `SIDE`, khối câu hỏi/kết quả nền `STAGE`. Form soạn bài là các hàng "nhãn + giá trị" (`SettingRows`), không dùng thanh biểu tượng.
+- "Màn hình lớn" (`BigScreen`) giữ nguyên màu `DUEL` cũ, đừng đổi theo.
 
 ## Trạng thái (24/12/2026)
 Đã thử với bản sao máy chủ thật chạy tại chỗ (Postgres + `rankev-backend`, dữ liệu mẫu) và máy giả lập; chưa thử trên điện thoại thật.
@@ -84,6 +86,11 @@ Chủ dự án (24/12/2026): Claude tự thử hết, họ chỉ kiểm tra khi 
 - Đo máy chủ thật: mỗi vòng máy chủ ↔ Postgres tốn khoảng 0,17 giây, nên số vòng hỏi nối tiếp quyết định độ trễ. Mở bài còn khoảng 0,3 giây (trước 0,85); bình luận 0,33 (trước 0,5); bảng tin vẫn khoảng 0,7. Thêm truy vấn thì phải chạy song song, đừng nối tiếp (`readWithAccess`).
 - Mở app hiện ngay bảng tin lần trước (`bootCache` trong `src/api.js`, gắn theo tài khoản, xoá khi đăng xuất).
 - `Pic` chỉ tải ảnh khi sắp thấy; chỗ hiện nhỏ thì truyền `w` (dùng 160 / 400 / 1080, đừng thêm cỡ mới).
+
+Đợt giao diện "Sân chơi" (chỉ web), đã lên `main` 25/12/2026:
+- Thanh dưới có chữ: Sân chơi / Tạo mới / Của tôi. Bảng tin: Câu hỏi hôm nay, "Chơi gì tiếp?" (ô màu, ưu tiên bài chưa chơi, bài ở ô không lặp bên dưới), rồi "Mới đăng".
+- Đối đầu: chạm nguyên khối màu để chọn; chọn xong hiện "Bạn thuộc phe X" và cột cao thấp (`VersusSplit`, `DuelStage`). Kết quả bài nào cũng có "Chơi tiếp" (`PlayNext`).
+- Tạo mới là lưới ô màu; cài đặt bài (ảnh bìa, mô tả, cách chọn, ai xem được, thời hạn, hẹn giờ) gom thành hàng.
 
 Đề xuất, chờ chủ dự án chọn:
 1. Trước khi ra mắt: nâng gói máy chủ Render (gói miễn phí ngủ khi vắng khách, lần mở đầu chậm).

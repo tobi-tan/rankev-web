@@ -32,7 +32,7 @@ export async function initNative({ onOpenUrl } = {}) {
     StatusBar.setStyle({ style: light ? Style.Light : Style.Dark }).catch(() => {});
     if (platform === "android") {
       StatusBar.setOverlaysWebView({ overlay: false }).catch(() => {});
-      StatusBar.setBackgroundColor({ color: light ? "#F4F1E8" : "#101C15" }).catch(() => {});
+      StatusBar.setBackgroundColor({ color: light ? "#E7EFEA" : "#0B1A13" }).catch(() => {});
     }
   };
   applyBar();

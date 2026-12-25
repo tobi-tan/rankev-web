@@ -19,6 +19,7 @@
     "@capacitor/splash-screen": "^8.0.2",
     "@capacitor/status-bar": "^8.0.4",
     "@capgo/capacitor-social-login": "8.5.11",
+    "@fontsource-variable/lexend": "^5.3.1",
     "emojibase-data": "^17.0.0",
     "lucide-react": "^0.400.0",
     "qrcode": "^1.5.4",
