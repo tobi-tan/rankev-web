@@ -9,7 +9,7 @@ import {
   Megaphone, MonitorOff, Star, LogOut, RefreshCw, Settings, Paperclip, Bookmark, Library, Sun, Moon, Bell, BellRing, AtSign, Hash, CalendarClock,
   MoreHorizontal, Ban, Flag, UserX, ShieldCheck, List, FileText, Mail, MoveVertical, MoveHorizontal, Swords, Sparkles, Repeat, BadgeCheck, Compass, Scissors,
   ListChecks, Timer, Target, Split, MousePointerClick, PenLine, CheckCircle2, CalendarDays, TrendingUp, TrendingDown, MonitorPlay, UserPlus, UserCheck, ImageDown } from "lucide-react";
-import api, { auth, setAuthLostHandler, BASE_URL, pageSession, prefetch, uploadsBusy, onUploadsChange } from "./api.js";
+import api, { auth, bootCache, setAuthLostHandler, BASE_URL, pageSession, prefetch, uploadsBusy, onUploadsChange } from "./api.js";
 import { isNative, initNative, haptic, systemShare, canSystemShare, SHARE_BASE, nativeGoogleIdToken, shareImageBlob } from "./native.js";
 import { pushStatus, enablePush, disablePush, resyncPush, iosNeedsInstall } from "./push.js";
 const SHARE_HOST = SHARE_BASE.replace(/^https?:\/\//, ""); // hiển thị gọn: rankev-web.vercel.app
@@ -386,7 +386,7 @@ function NotificationsPanel({ items = [], onClose, onOpenItem, onOpenHandle }) {
                     onClick={(e) => { e.stopPropagation(); if (a.handle) onOpenHandle?.(a.handle); }}
                     style={{ width: 42, height: 42, borderRadius: 99, flexShrink: 0, background: a.avatarColor || C.surfaceRaised, display: "grid", placeItems: "center", overflow: "hidden", fontSize: 20 }}
                   >
-                    {n.type === "report_resolved" ? <ShieldCheck size={20} color={C.gold} /> : a.avatarUrl ? <Pic src={a.avatarUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : (a.avatarEmoji || <AtSign size={18} color={C.gold} />)}
+                    {n.type === "report_resolved" ? <ShieldCheck size={20} color={C.gold} /> : a.avatarUrl ? <Pic src={a.avatarUrl} w={160} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : (a.avatarEmoji || <AtSign size={18} color={C.gold} />)}
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontFamily: bodyFont, fontSize: 14, color: C.text, lineHeight: 1.4 }}>
@@ -1937,7 +1937,7 @@ function AuthorRow({ author, onOpenAuthor: openAuthorProp, size = 30, rightSlot,
           }}
         >
           {author.avatarUrl ? (
-            <Pic src={author.avatarUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+            <Pic src={author.avatarUrl} w={160} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
           ) : (
             author.avatarEmoji || "🙂"
           )}
@@ -2222,7 +2222,7 @@ function SheetRow({ icon: Icon, label, hint, danger, onClick }) {
 function MiniAvatar({ u, size = 36 }) {
   return (
     <div style={{ width: size, height: size, borderRadius: 99, background: u?.avatarColor || C.surfaceRaised, display: "grid", placeItems: "center", fontSize: size * 0.5, overflow: "hidden", flexShrink: 0 }}>
-      {u?.avatarUrl ? <Pic src={u.avatarUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : (u?.avatarEmoji || "🙂")}
+      {u?.avatarUrl ? <Pic src={u.avatarUrl} w={160} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : (u?.avatarEmoji || "🙂")}
     </div>
   );
 }
@@ -2602,7 +2602,7 @@ const companionsCache = new Map(); // `${pathId}|${ending|*}` → { companions, 
 function CompanionAvatar({ u, i }) {
   return (
     <div style={{ width: 32, height: 32, borderRadius: "50%", background: u.avatarColor || C.surfaceRaised, display: "grid", placeItems: "center", fontSize: 16, border: `2px solid ${C.surface}`, marginLeft: i ? -10 : 0, overflow: "hidden", flexShrink: 0 }}>
-      {u.avatarUrl ? <Pic src={u.avatarUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : (u.avatarEmoji || "🙂")}
+      {u.avatarUrl ? <Pic src={u.avatarUrl} w={160} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : (u.avatarEmoji || "🙂")}
     </div>
   );
 }
@@ -3463,7 +3463,7 @@ function QuestionPic({ src, h = 200 }) {
 }
 // Đầu dòng đáp án: ảnh thu nhỏ nếu có, không thì emoji.
 function OptLead({ o }) {
-  if (o?.image) return <Pic src={o.image} style={{ width: 20, height: 20, borderRadius: 4, objectFit: "cover", verticalAlign: "-5px", marginRight: 6, display: "inline-block" }} />;
+  if (o?.image) return <Pic src={o.image} w={160} style={{ width: 20, height: 20, borderRadius: 4, objectFit: "cover", verticalAlign: "-5px", marginRight: 6, display: "inline-block" }} />;
   return o?.emoji ? o.emoji + " " : null;
 }
 
@@ -3514,7 +3514,7 @@ const Pic = React.forwardRef(function Pic({ src, alt = "", style, onError, w, ..
   // Ảnh hỏng: ẩn biểu tượng "ảnh vỡ" của trình duyệt, để lộ nền thẻ phía sau.
   const hideBroken = (e) => { e.currentTarget.style.visibility = "hidden"; };
   const unhide = (e) => { if (e.currentTarget.style.visibility === "hidden") e.currentTarget.style.visibility = ""; };
-  return <img ref={ref} src={optImg(src, w)} alt={alt} style={style} onLoad={unhide} onError={onError || hideBroken} decoding="async" {...rest} />;
+  return <img ref={ref} loading="lazy" src={optImg(src, w)} alt={alt} style={style} onLoad={unhide} onError={onError || hideBroken} decoding="async" {...rest} />;
 });
 
 // ---------- Bộ chọn đính kèm: 3 mục RIÊNG — Emoji · Ảnh/Video · GIF ----------
@@ -4336,7 +4336,7 @@ function ShareModal({ item, onClose, contacts = [], onShared }) {
   );
   const avatar = (a, size) => (
     <span style={{ width: size, height: size, borderRadius: 99, overflow: "hidden", display: "grid", placeItems: "center", background: a.avatarColor || C.goldSoft, fontSize: size * 0.45, flexShrink: 0 }}>
-      {a.avatarUrl ? <Pic src={a.avatarUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : (a.avatarEmoji || initialOf(a.name))}
+      {a.avatarUrl ? <Pic src={a.avatarUrl} w={160} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : (a.avatarEmoji || initialOf(a.name))}
     </span>
   );
 
@@ -6375,7 +6375,7 @@ function CommentComposer({ value, onChange, onSubmit, placeholder, image, setIma
       />
       {image && (
         <div style={{ marginTop: 6, display: "inline-block", position: "relative" }}>
-          <Pic src={image} alt="Ảnh đính kèm" style={{ display: "block", width: 72, height: 72, borderRadius: 8, objectFit: "cover", opacity: uploading ? 0.5 : 1 }} />
+          <Pic src={image} w={160} alt="Ảnh đính kèm" style={{ display: "block", width: 72, height: 72, borderRadius: 8, objectFit: "cover", opacity: uploading ? 0.5 : 1 }} />
           <button onClick={clearImage} aria-label="Bỏ ảnh" style={{ position: "absolute", top: -6, right: -6, width: 18, height: 18, borderRadius: 999, background: C.bg, border: `1px solid ${C.border}`, color: C.textMuted, cursor: "pointer", display: "grid", placeItems: "center", fontSize: 10 }}>✕</button>
         </div>
       )}
@@ -6944,7 +6944,7 @@ function ChapterCover({ p }) {
       {a.name ? (
         <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "16px 16px 10px" }}>
           <span style={{ width: 36, height: 36, borderRadius: 99, overflow: "hidden", display: "grid", placeItems: "center", background: a.avatarColor || C.surfaceRaised, fontSize: 18, flexShrink: 0 }}>
-            {a.avatarUrl ? <Pic src={a.avatarUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : (a.avatarEmoji || initialOf(a.name))}
+            {a.avatarUrl ? <Pic src={a.avatarUrl} w={160} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : (a.avatarEmoji || initialOf(a.name))}
           </span>
           <div style={{ minWidth: 0 }}>
             <div style={{ fontFamily: bodyFont, fontWeight: 600, fontSize: 14, color: C.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{a.name}</div>
@@ -9315,7 +9315,7 @@ function DeckQuestion({ q, answer, onAnswer, showResults, graded, hue = TYPE_HUE
                   {isSel ? <Check size={18} strokeWidth={3} /> : String.fromCharCode(65 + oi)}
                 </span>
               )}
-              {o.image && <Pic src={o.image} style={{ width: 44, height: 44, borderRadius: 8, objectFit: "cover", flexShrink: 0 }} />}
+              {o.image && <Pic src={o.image} w={160} style={{ width: 44, height: 44, borderRadius: 8, objectFit: "cover", flexShrink: 0 }} />}
               <span style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
                 <span style={{ color: showResults && graded ? resultBorder : C.text }}>{o.label}</span>
                 {showGradeIcon && (
@@ -13968,7 +13968,7 @@ function ChatShareCard({ msg, onOpenShare }) {
                 <div style={{ display: "flex", justifyContent: "space-between", gap: 8, fontFamily: bodyFont, fontSize: 12, marginBottom: 3 }}>
                   <span style={{ display: "inline-flex", alignItems: "center", gap: 5, minWidth: 0, color: C.text, fontWeight: i === 0 && total > 0 ? 700 : 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                     {/* Ảnh của lựa chọn ưu tiên hơn emoji */}
-                    {o.imageUrl ? <Pic src={o.imageUrl} alt="" style={{ width: 16, height: 16, borderRadius: 4, objectFit: "cover", flexShrink: 0 }} /> : o.emoji ? <span>{o.emoji}</span> : null}
+                    {o.imageUrl ? <Pic src={o.imageUrl} w={160} alt="" style={{ width: 16, height: 16, borderRadius: 4, objectFit: "cover", flexShrink: 0 }} /> : o.emoji ? <span>{o.emoji}</span> : null}
                     <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{o.label || `Lựa chọn ${i + 1}`}</span>
                   </span>
                   <VoteStat votes={o.votes || 0} total={total} style={{ fontSize: 12, color: C.textFaint, flexShrink: 0 }} />
@@ -15623,7 +15623,7 @@ function EditProfileSheet({ onClose, onChangeAvatar, onSaved }) {
         <div style={{ display: "grid", placeItems: "center", margin: "6px 0 4px" }}>
           <button onClick={onChangeAvatar} style={{ background: "none", border: "none", cursor: "pointer", display: "grid", placeItems: "center", gap: 6 }}>
             <div style={{ width: 76, height: 76, borderRadius: 99, background: currentUser.avatarColor || C.surfaceRaised, display: "grid", placeItems: "center", overflow: "hidden", fontSize: 34 }}>
-              {currentUser.avatarUrl ? <Pic src={currentUser.avatarUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : (currentUser.avatarEmoji || "🙂")}
+              {currentUser.avatarUrl ? <Pic src={currentUser.avatarUrl} w={160} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : (currentUser.avatarEmoji || "🙂")}
             </div>
             <span style={{ fontFamily: bodyFont, fontSize: 14, fontWeight: 700, color: C.gold }}>Đổi ảnh đại diện</span>
           </button>
@@ -15954,7 +15954,7 @@ function ProfileView({
             style={{ position: "relative", flexShrink: 0, border: "none", padding: 0, background: "none", cursor: "pointer" }}
           >
             <div style={{ width: 104, height: 104, borderRadius: 99, background: author.avatarColor || C.surfaceRaised, border: `3px solid ${C.teal}`, display: "grid", placeItems: "center", fontSize: 50, overflow: "hidden" }}>
-              {author.avatarUrl ? <Pic src={author.avatarUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : (author.avatarEmoji || <User size={36} color={C.gold} />)}
+              {author.avatarUrl ? <Pic src={author.avatarUrl} w={400} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : (author.avatarEmoji || <User size={36} color={C.gold} />)}
             </div>
             {isMe && onChangeAvatar && <span style={{ position: "absolute", right: 0, bottom: 2, width: 32, height: 32, borderRadius: 99, display: "grid", placeItems: "center", background: C.surfaceRaised, border: `2px solid ${C.bg}`, color: C.text }}><Edit3 size={14} /></span>}
           </button>
@@ -17207,7 +17207,7 @@ function RankieRefPreview({ item }) {
     return (
       <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
         <div style={{ width: 36, height: 36, borderRadius: 99, background: p.avatarColor || C.surfaceRaised, display: "grid", placeItems: "center", overflow: "hidden", fontSize: 18, flexShrink: 0 }}>
-          {p.avatarUrl ? <Pic src={p.avatarUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : (p.avatarEmoji || "🙂")}
+          {p.avatarUrl ? <Pic src={p.avatarUrl} w={160} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : (p.avatarEmoji || "🙂")}
         </div>
         <div style={{ minWidth: 0 }}>
           <div style={{ fontFamily: bodyFont, fontWeight: 700, fontSize: 14, color: C.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{item.label}</div>
@@ -17524,7 +17524,7 @@ function HandlePickerScreen({ user, onDone, onLogout }) {
       <div style={{ width: "100%", maxWidth: PAGE_W, padding: "max(28px, env(safe-area-inset-top)) 22px 28px", boxSizing: "border-box", display: "flex", flexDirection: "column" }}>
         <div style={{ display: "flex", justifyContent: "center", marginBottom: 14 }}>
           <span style={{ width: 84, height: 84, borderRadius: 99, overflow: "hidden", display: "grid", placeItems: "center", background: user?.avatarColor || C.surfaceRaised, fontSize: 38 }}>
-            {user?.avatarUrl ? <Pic src={user.avatarUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : (user?.avatarEmoji || "🙂")}
+            {user?.avatarUrl ? <Pic src={user.avatarUrl} w={160} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : (user?.avatarEmoji || "🙂")}
           </span>
         </div>
         <div style={{ fontFamily: bodyFont, fontWeight: 700, fontSize: 22, color: C.text, textAlign: "center" }}>Chọn tên người dùng</div>
@@ -19156,6 +19156,7 @@ export default function RankevApp() {
   // ---------- AUTH (Phần 1) ----------
   // Hydrate hồ sơ thật vào `currentUser` (giữ id="me" để không vỡ mọi logic isMe),
   // giữ nguyên giá trị mock làm fallback khi API lỗi.
+  const feedFromCache = useRef(false); // đang hiện bảng tin lưu từ lần mở trước
   const [authReady, setAuthReady] = useState(false);
   const [bootSlow, setBootSlow] = useState(false); // chờ máy chủ lâu / mất mạng lúc mở app
   const [authed, setAuthed] = useState(false);
@@ -19166,7 +19167,7 @@ export default function RankevApp() {
   useEffect(() => {
     if (!authed) return undefined;
     let alive = true;
-    api.social.history().then((r) => {
+    const apply = (r) => {
       if (!alive) return;
       const mapped = ((r && r.items) || []).filter((it) => it.type === "path" || it.type === "deck" || it.type === "rankie").map((it) => {
         const type = it.type;
@@ -19189,7 +19190,9 @@ export default function RankevApp() {
       });
       setVotedMap((prev) => ({ ...mine, ...prev }));
       setParticipationHistory((prev) => { const have = new Set(prev.map((h) => h.key)); return [...prev, ...mapped.filter((m) => !have.has(m.key))]; });
-    }).catch(() => {});
+    };
+    if (feedFromCache.current) { const h = bootCache.read()?.history; if (h) apply(h); }
+    api.social.history().then((r) => { apply(r); bootCache.save({ history: r }); }).catch(() => {});
     return () => { alive = false; };
   }, [authed]);
   // Bản đệm Path chứa ending đã mở khoá của người xem → đổi phiên đăng nhập thì bỏ.
@@ -19300,19 +19303,30 @@ export default function RankevApp() {
     setAuthLostHandler(() => window.location.reload());
     let stop = false, timer = 0;
     const slow = setTimeout(() => setBootSlow(true), 5000);
+    // Mở app: hiện ngay bảng tin lần trước của đúng tài khoản này, bản mới tải xong thì thay vào.
+    const last = api.isLoggedIn() ? bootCache.read() : null;
+    if (last?.me && last.feed?.items?.length) {
+      hydrateFromApi(last.me);
+      setApiPosts(last.feed.items.map(apiSummaryToProto));
+      feedFromCache.current = true;
+      setFeedStatus("ok");
+      setAuthed(true);
+      setAuthReady(true);
+    }
     const boot = async () => {
       if (!api.isLoggedIn()) { setAuthReady(true); return; }
       try {
         const me = await auth.me();
         if (stop) return;
         hydrateFromApi(me);
+        bootCache.save({ me });
         setAuthed(true);
         setAuthReady(true);
         loadConversations();
       } catch (e) {
         if (stop) return;
         // Chỉ hiện đăng nhập khi PHIÊN hỏng. Mất mạng / máy chủ đang khởi động → giữ phiên, tự thử lại.
-        if (e?.status >= 400 && e.status < 500 && e.status !== 429) { setAuthReady(true); return; }
+        if (e?.status >= 400 && e.status < 500 && e.status !== 429) { if (last) { auth.logout().finally(() => window.location.reload()); return; } setAuthReady(true); return; }
         setBootSlow(true);
         timer = setTimeout(boot, 4000);
       }
@@ -19419,9 +19433,11 @@ export default function RankevApp() {
   // --- Nạp feed thật khi đã đăng nhập (Phần 2). Lỗi → báo + nút Thử lại (không giả vờ "chưa có bài"). ---
   const [feedStatus, setFeedStatus] = useState("loading"); // loading | ok | error
   const loadFirstFeed = useCallback(async () => {
-    setFeedStatus("loading");
+    if (!feedFromCache.current) setFeedStatus("loading");
     try {
       const res = await api.posts.feed();
+      feedFromCache.current = false;
+      bootCache.save({ feed: res });
       setApiPosts((res.items || []).map(apiSummaryToProto));
       setApiCursor(res.nextCursor || null);
       if (currentFeedScroll() < 120) setFeedEpoch((e) => e + 1); // tải lần đầu → xếp thứ tự

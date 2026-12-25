@@ -80,5 +80,10 @@ Chủ dự án (24/12/2026): Claude tự thử hết, họ chỉ kiểm tra khi 
 - Câu chuyện: bấm "Kết quả" khi bài chưa tải xong không còn sập màn (`lost` trong `PathView`). Thử màn chi tiết phải thử cả mạng chậm (hoãn `GET /posts/:id`).
 - Mỗi kết thúc có "Lời nhắn" tuỳ chọn (cột `comment` của kết thúc, không phải bình luận); câu tự điền "Hãy là người đầu tiên bình luận!" ở bài cũ bị ẩn (`endingMessage`).
 
+Đợt tốc độ (web + backend `74f59a7`), đã lên `main` 25/12/2026:
+- Đo máy chủ thật: mỗi vòng máy chủ ↔ Postgres tốn khoảng 0,17 giây, nên số vòng hỏi nối tiếp quyết định độ trễ. Mở bài còn khoảng 0,3 giây (trước 0,85); bình luận 0,33 (trước 0,5); bảng tin vẫn khoảng 0,7. Thêm truy vấn thì phải chạy song song, đừng nối tiếp (`readWithAccess`).
+- Mở app hiện ngay bảng tin lần trước (`bootCache` trong `src/api.js`, gắn theo tài khoản, xoá khi đăng xuất).
+- `Pic` chỉ tải ảnh khi sắp thấy; chỗ hiện nhỏ thì truyền `w` (dùng 160 / 400 / 1080, đừng thêm cỡ mới).
+
 Đề xuất, chờ chủ dự án chọn:
 1. Trước khi ra mắt: nâng gói máy chủ Render (gói miễn phí ngủ khi vắng khách, lần mở đầu chậm).

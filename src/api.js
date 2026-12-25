@@ -33,7 +33,25 @@ export function setTokens({ accessToken, refreshToken }) {
     if (refreshToken) localStorage.setItem(REFRESH_KEY, refreshToken);
   } catch { /* ignore */ }
 }
+// Dữ liệu mở app lần trước (hồ sơ, bảng tin, phiếu đã chọn) để lần sau hiện ngay, khỏi chờ máy chủ.
+// Gắn với id tài khoản trong token: đổi tài khoản thì không dùng; đăng xuất thì xoá.
+const BOOT_KEY = 'rankev.boot';
+function tokenUid() {
+  try { return JSON.parse(atob(getAccessToken().split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub || null; } catch { return null; }
+}
+export const bootCache = {
+  read() {
+    try { const d = JSON.parse(localStorage.getItem(BOOT_KEY) || 'null'); return d && d.uid && d.uid === tokenUid() ? d : null; } catch { return null; }
+  },
+  save(part) {
+    const uid = tokenUid();
+    if (!uid) return;
+    try { localStorage.setItem(BOOT_KEY, JSON.stringify({ ...(this.read() || {}), ...part, uid })); } catch { try { localStorage.removeItem(BOOT_KEY); } catch { /* ignore */ } }
+  },
+};
+
 export function clearTokens() {
+  try { localStorage.removeItem(BOOT_KEY); } catch { /* ignore */ }
   try { localStorage.removeItem(ACCESS_KEY); localStorage.removeItem(REFRESH_KEY); } catch { /* ignore */ }
 }
 export function isLoggedIn() { return Boolean(getAccessToken()); }
