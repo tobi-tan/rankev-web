@@ -73,5 +73,9 @@ Chủ dự án (24/12/2026): Claude tự thử hết, họ chỉ kiểm tra khi 
 - Màn trả lời Khảo sát/Bài thi: thẻ có tiến độ, ô A/B/C theo màu loại bài; kết quả bài thi có nhãn chữ, chỉ hiện "Top %" khi ≤ 50.
 - Điện thoại lớn phủ kín màn (`PAGE_W`). Chủ dự án dùng nền SÁNG trên iPhone cỡ lớn: luôn thử nền sáng, bề ngang 440.
 
+Đã lên `main` 25/12/2026, chủ dự án báo lỗi "nút Ảnh không hoạt động":
+- Bảng chọn ảnh bìa bị đóng ngay khi chạm (bộ nghe "bấm ra ngoài" của thanh công cụ). Bảng nào vẽ bằng portal thì phải loại khỏi bộ nghe đó. Khi thử màn tạo bài phải chọn tệp thật, cả chuột lẫn chạm.
+- Ảnh lớn tự thu về 2000px trước khi gửi (`shrinkImage`); đang tải ảnh thì khoá nút Đăng/Lưu (`useUploading`); tải lỗi thì bỏ ảnh xem trước và báo.
+
 Đề xuất, chờ chủ dự án chọn:
 1. Trước khi ra mắt: nâng gói máy chủ Render (gói miễn phí ngủ khi vắng khách, lần mở đầu chậm).

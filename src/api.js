@@ -432,17 +432,52 @@ export const live = {
 };
 
 // ---------------- Uploads ----------------
-export async function uploadImage(file, kind = 'image') {
-  const fd = new FormData();
-  fd.append('file', file);
-  return apiFetch(`/uploads/${kind === 'scene' ? 'scene' : 'image'}`, { method: 'POST', body: fd });
+let uploading = 0;
+const uploadListeners = new Set();
+export const uploadsBusy = () => uploading > 0;
+export function onUploadsChange(fn) { uploadListeners.add(fn); return () => { uploadListeners.delete(fn); }; }
+async function tracked(run) {
+  uploading += 1; uploadListeners.forEach((f) => f());
+  try { return await run(); } finally { uploading -= 1; uploadListeners.forEach((f) => f()); }
+}
+
+// Ảnh chụp điện thoại thường 3–15MB: thu về tối đa 2000px để tải nhanh và không vượt mức 8MB của
+// máy chủ. PNG giữ nguyên định dạng (nền trong suốt); GIF không đụng vào. Không đọc được thì gửi ảnh gốc.
+async function shrinkImage(file) {
+  if (file.type === 'image/gif' || file.size < 700 * 1024) return file;
+  const src = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = src;
+    await img.decode();
+    const k = Math.min(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight));
+    const cv = document.createElement('canvas');
+    cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k);
+    cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+    const type = file.type === 'image/png' || file.type === 'image/webp' ? file.type : 'image/jpeg';
+    const blob = await new Promise((ok) => cv.toBlob(ok, type, 0.86));
+    if (!blob || blob.size >= file.size) return file;
+    return new File([blob], `anh.${blob.type.split('/')[1].replace('jpeg', 'jpg')}`, { type: blob.type });
+  } catch { return file; } finally { URL.revokeObjectURL(src); }
+}
+
+export function uploadImage(file, kind = 'image') {
+  return tracked(async () => {
+    const small = await shrinkImage(file);
+    if (small.size > 8 * 1024 * 1024) throw new ApiError(400, 'TOO_LARGE', 'Ảnh quá lớn, chọn ảnh dưới 8MB nhé.');
+    const fd = new FormData();
+    fd.append('file', small);
+    return apiFetch(`/uploads/${kind === 'scene' ? 'scene' : 'image'}`, { method: 'POST', body: fd });
+  });
 }
 
 /** Video ngắn (mp4/webm/mov ≤ 40MB) → { url }. */
-export async function uploadVideo(file) {
-  const fd = new FormData();
-  fd.append('file', file);
-  return apiFetch('/uploads/video', { method: 'POST', body: fd });
+export function uploadVideo(file) {
+  return tracked(() => {
+    const fd = new FormData();
+    fd.append('file', file);
+    return apiFetch('/uploads/video', { method: 'POST', body: fd });
+  });
 }
 
 // ---------------- Realtime (single shared WebSocket) ----------------

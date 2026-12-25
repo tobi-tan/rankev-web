@@ -9,7 +9,7 @@ import {
   Megaphone, MonitorOff, Star, LogOut, RefreshCw, Settings, Paperclip, Bookmark, Library, Sun, Moon, Bell, BellRing, AtSign, Hash, CalendarClock,
   MoreHorizontal, Ban, Flag, UserX, ShieldCheck, List, FileText, Mail, MoveVertical, MoveHorizontal, Swords, Sparkles, Repeat, BadgeCheck, Compass, Scissors,
   ListChecks, Timer, Target, Split, MousePointerClick, PenLine, CheckCircle2, CalendarDays, TrendingUp, TrendingDown, MonitorPlay, UserPlus, UserCheck, ImageDown } from "lucide-react";
-import api, { auth, setAuthLostHandler, BASE_URL, pageSession, prefetch } from "./api.js";
+import api, { auth, setAuthLostHandler, BASE_URL, pageSession, prefetch, uploadsBusy, onUploadsChange } from "./api.js";
 import { isNative, initNative, haptic, systemShare, canSystemShare, SHARE_BASE, nativeGoogleIdToken, shareImageBlob } from "./native.js";
 import { pushStatus, enablePush, disablePush, resyncPush, iosNeedsInstall } from "./push.js";
 const SHARE_HOST = SHARE_BASE.replace(/^https?:\/\//, ""); // hiển thị gọn: rankev-web.vercel.app
@@ -3268,6 +3268,7 @@ function EditPostModal({ post, onClose, onSave }) {
   }, [isRankie, post.id]);
 
   const inputStyle = { width: "100%", padding: "11px 12px", borderRadius: 10, border: `1px solid ${C.border}`, background: C.surfaceRaised, color: C.text, fontFamily: bodyFont, fontSize: 14, marginTop: 6 };
+  const uploading = useUploading();
   const urlOK = (v) => (typeof v === "string" && /^(https?:|data:)/.test(v) ? v : undefined);
   const uploadInto = (apply) => {
     const input = document.createElement("input");
@@ -3313,12 +3314,12 @@ function EditPostModal({ post, onClose, onSave }) {
           <div style={{ marginTop: 8, position: "relative" }}>
             <PostMedia media={media} onChange={setMedia} />
             <div style={{ position: "absolute", top: 8, right: 8, display: "flex", gap: 6 }}>
-              <button onClick={() => uploadInto((url) => setMedia({ type: "image", url }))} style={{ width: 30, height: 30, borderRadius: 99, background: "rgba(0,0,0,0.6)", border: "none", color: "#fff", cursor: "pointer", display: "grid", placeItems: "center" }} title="Đổi ảnh"><ImagePlus size={15} /></button>
+              <button onClick={() => uploadInto((url) => setMedia(url ? { type: "image", url } : null))} style={{ width: 30, height: 30, borderRadius: 99, background: "rgba(0,0,0,0.6)", border: "none", color: "#fff", cursor: "pointer", display: "grid", placeItems: "center" }} title="Đổi ảnh"><ImagePlus size={15} /></button>
               <button onClick={() => setMedia(null)} style={{ width: 30, height: 30, borderRadius: 99, background: "rgba(0,0,0,0.6)", border: "none", color: "#fff", cursor: "pointer", display: "grid", placeItems: "center" }} title="Xoá ảnh"><X size={15} /></button>
             </div>
           </div>
         ) : (
-          <button onClick={() => uploadInto((url) => setMedia({ type: "image", url }))} style={{ ...inputStyle, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, cursor: "pointer", color: C.textMuted }}><ImagePlus size={15} /> Thêm ảnh bìa</button>
+          <button onClick={() => uploadInto((url) => setMedia(url ? { type: "image", url } : null))} style={{ ...inputStyle, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, cursor: "pointer", color: C.textMuted }}><ImagePlus size={15} /> Thêm ảnh bìa</button>
         )}
       </div>
 
@@ -3353,7 +3354,7 @@ function EditPostModal({ post, onClose, onSave }) {
           <span style={{ width: 40, height: 22, borderRadius: 999, background: allowGuestPresent ? C.goldFill : C.border, position: "relative", flexShrink: 0, transition: "background .2s" }}><span style={{ position: "absolute", top: 2, left: allowGuestPresent ? 20 : 2, width: 18, height: 18, borderRadius: 999, background: "#fff", transition: "left .2s" }} /></span>
         </button>
       </div>
-      <button
+      <button disabled={uploading}
         onClick={save}
         style={{
           width: "100%",
@@ -3368,7 +3369,7 @@ function EditPostModal({ post, onClose, onSave }) {
           cursor: "pointer",
         }}
       >
-        Lưu thay đổi
+        {uploading ? "Đang tải ảnh lên…" : "Lưu thay đổi"}
       </button>
     </ModalShell>
   );
@@ -3577,12 +3578,17 @@ function pickMediaUpload(accept, apply, onFail) {
     if (!file) return;
     const video = file.type.startsWith("video/");
     if (video && file.size > 40 * 1024 * 1024) { window.alert("Video tối đa 40MB."); return; }
-    if (!video && file.size > 8 * 1024 * 1024) { window.alert("Ảnh tối đa 8MB."); return; }
+    if (file.type === "image/gif" && file.size > 8 * 1024 * 1024) { window.alert("GIF tối đa 8MB."); return; }
     apply(URL.createObjectURL(file) + (video ? "#rk-video" : ""));
     (video ? api.uploadVideo(file) : api.uploadImage(file, "image"))
       .then((res) => { if (res && res.url) apply(res.url); })
-      .catch(() => { onFail?.(); window.alert("Tải lên thất bại, thử lại sau."); });
+      .catch((e) => { if (onFail) onFail(); else apply(null); window.alert(`Chưa tải được ${video ? "video" : "ảnh"} lên. ${e?.message || "Thử lại nhé."}`); }); // bỏ ảnh xem trước: để lại thì tưởng đã đính
+    input.remove();
   };
+  // iPhone: ô chọn tệp không nằm trong trang có thể bị dọn mất trước khi chọn xong ảnh.
+  input.style.display = "none";
+  document.body.appendChild(input);
+  input.addEventListener("cancel", () => input.remove());
   input.click();
 }
 
@@ -3693,7 +3699,7 @@ function MediaPickerSheet({ title, value = {}, onEmoji, onMedia, onClear, onClos
             {bigBtn(ImageIcon, "Ảnh", () => pickMediaUpload("image/png,image/jpeg,image/webp", (u) => { media(u); onClose(); }))}
             {allowVideo && bigBtn(Video, "Video", () => pickMediaUpload("video/mp4,video/webm,video/quicktime", (u) => { media(u); onClose(); }))}
           </div>
-          <div style={{ fontFamily: bodyFont, fontSize: 12, color: C.textFaint, textAlign: "center", marginTop: 10 }}>Ảnh tối đa 8MB{allowVideo ? " · video mp4/webm/mov tối đa 40MB (tự phát, không tiếng)" : ""}</div>
+          <div style={{ fontFamily: bodyFont, fontSize: 12, color: C.textFaint, textAlign: "center", marginTop: 10 }}>{allowVideo ? "Video tối đa 40MB, tự phát không tiếng" : "Ảnh lớn được tự thu nhỏ"}</div>
         </div>
       )}
 
@@ -12049,14 +12055,21 @@ function JoinByCodeButton({ style }) {
 }
 
 // Nút Đăng dùng chung. Còn thiếu thì vẫn bấm được: bấm vào mới báo đỏ, nên người vừa mở màn không bị "mắng" ngay.
+// Đang có ảnh/video tải lên: khoá nút đăng, vì đăng lúc này là bài mất ảnh.
+function useUploading() {
+  const [busy, setBusy] = useState(uploadsBusy);
+  useEffect(() => { setBusy(uploadsBusy()); return onUploadsChange(() => setBusy(uploadsBusy())); }, []);
+  return busy;
+}
 function SubmitButton({ label, issues, onSubmit }) {
   const [asked, setAsked] = useState(false);
+  const uploading = useUploading();
   const ok = issues.length === 0;
   return (
     <div style={{ marginTop: 8 }}>
-      <button onClick={() => { if (ok) onSubmit(); else { setAsked(true); haptic("light"); } }} aria-disabled={!ok}
-        style={{ width: "100%", padding: 15, borderRadius: 999, border: "none", background: ok ? C.goldFill : C.surfaceRaised, color: ok ? "#1A1305" : C.textMuted, fontFamily: bodyFont, fontWeight: 700, fontSize: 16, cursor: "pointer" }}>
-        {label}
+      <button onClick={() => { if (ok) onSubmit(); else { setAsked(true); haptic("light"); } }} aria-disabled={!ok} disabled={uploading}
+        style={{ opacity: uploading ? 0.6 : 1, width: "100%", padding: 15, borderRadius: 999, border: "none", background: ok ? C.goldFill : C.surfaceRaised, color: ok ? "#1A1305" : C.textMuted, fontFamily: bodyFont, fontWeight: 700, fontSize: 16, cursor: "pointer" }}>
+        {uploading ? "Đang tải ảnh lên…" : label}
       </button>
       {!ok && (
         <div role="status" style={{ marginTop: 8, fontFamily: bodyFont, fontSize: 14, color: asked ? C.coral : C.textFaint, lineHeight: 1.5 }}>
@@ -12260,9 +12273,10 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
     return d > 0 ? `${d}D:${p(h)}:${p(mm)}` : `${p(h)}:${p(mm)}`;
   };
   // Click ra ngoài thanh tính năng → tự thoát (đóng ô thời gian inline + popover đang mở).
+  // Trừ bảng chọn ảnh: nó nằm ngoài thanh (portal) và tự đóng, đóng hộ ở đây là chạm mục nào cũng tắt bảng.
   const toolRef = useRef(null);
   useEffect(() => {
-    if (!timeInline && !openTool) return;
+    if (!timeInline && (!openTool || openTool === "media")) return;
     const onDown = (e) => { if (toolRef.current && !toolRef.current.contains(e.target)) { setTimeInline(false); setOpenTool(null); } };
     document.addEventListener("mousedown", onDown); document.addEventListener("touchstart", onDown);
     return () => { document.removeEventListener("mousedown", onDown); document.removeEventListener("touchstart", onDown); };
@@ -12275,7 +12289,7 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
   const addImageMedia = () => {
     const svg = `data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='240'><rect width='400' height='240' fill='%232E5D4E'/><text x='200' y='135' font-size='64' text-anchor='middle'>🖼️</text></svg>`;
     void svg; // ảnh bìa nhận cả VIDEO (mp4/webm/mov) — video tự phát, không tiếng
-    pickMediaUpload("image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm,video/quicktime", (url) => setMedia({ type: isVideoUrl(url) ? "video" : "image", url, color: "#2E5D4E", emoji: isVideoUrl(url) ? "🎬" : "🖼️" }));
+    pickMediaUpload("image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm,video/quicktime", (url) => setMedia(url ? { type: isVideoUrl(url) ? "video" : "image", url, color: "#2E5D4E", emoji: isVideoUrl(url) ? "🎬" : "🖼️" } : null));
   };
 
   // ----- PATH builder state -----
@@ -13053,7 +13067,7 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
             {openTool === "media" && (
               <MediaPickerSheet allowEmoji={false} title="Ảnh · video · GIF" value={{ image: media?.url || null }}
                 onEmoji={() => {}}
-                onMedia={(url) => { setMedia({ type: isVideoUrl(url) ? "video" : "image", url, color: "#2E5D4E" }); setOpenTool(null); }}
+                onMedia={(url) => { setMedia(url ? { type: isVideoUrl(url) ? "video" : "image", url, color: "#2E5D4E" } : null); setOpenTool(null); }}
                 onClear={() => { setMedia(null); setOpenTool(null); }}
                 onClose={() => setOpenTool(null)} />
             )}
@@ -14965,6 +14979,7 @@ function CreateTournamentView({ initialContestants = [], initialDraft = null, on
   const [caption, setCaption] = useState("");
   const [category, setCategory] = useState(Object.values(CATEGORY_NAMES)[0]);
   const [tags, setTags] = useState([]); // hashtag tự do
+  const uploading = useUploading();
   const [closingTime, setClosingTime] = useState(null); // null = vô hạn | số giờ | { custom }
   const [allowGuestPresent, setAllowGuestPresent] = useState(false);
   const [advanceMode, setAdvanceMode] = useState("vote"); // 'vote' | 'result' (giải dự đoán)
@@ -14972,7 +14987,7 @@ function CreateTournamentView({ initialContestants = [], initialDraft = null, on
   const addCover = () => {
     const svg = `data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='200'><rect width='400' height='200' fill='%232E5D4E'/><text x='200' y='115' font-size='56' text-anchor='middle'>🏆</text></svg>`;
     void svg;
-    pickMediaUpload("image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm,video/quicktime", (url) => setMedia({ type: isVideoUrl(url) ? "video" : "image", url }));
+    pickMediaUpload("image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm,video/quicktime", (url) => setMedia(url ? { type: isVideoUrl(url) ? "video" : "image", url } : null));
   };
   const [contestants, setContestants] = useState(initialContestants);
   const [emojiPickerFor, setEmojiPickerFor] = useState(null);
@@ -15299,7 +15314,7 @@ function CreateTournamentView({ initialContestants = [], initialDraft = null, on
           </div>
         </div>
 
-        <button onClick={create} disabled={busy} style={{ ...primaryButton, width: "100%", opacity: (!canCreate || busy) ? 0.6 : 1 }}>{busy ? "Đang tạo…" : "Tạo giải đấu"}</button>
+        <button onClick={create} disabled={busy || uploading} style={{ ...primaryButton, width: "100%", opacity: (!canCreate || busy || uploading) ? 0.6 : 1 }}>{uploading ? "Đang tải ảnh lên…" : busy ? "Đang tạo…" : "Tạo giải đấu"}</button>
         {!canCreate && <div style={{ fontFamily: bodyFont, fontSize: 12, color: C.textFaint, textAlign: "center" }}>Cần có tên giải và ít nhất 2 đấu thủ.</div>}
       </div>
     </div>
