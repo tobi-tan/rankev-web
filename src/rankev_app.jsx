@@ -8193,6 +8193,15 @@ function PathView({ path = samplePath, startAtIntro = false, onComplete, onPrese
   // Bản xem thử của người tạo / khách chưa đăng nhập: chơi được, không có phần cộng đồng.
   const solo = preview || !!onLogin;
 
+  // Mở thẳng kết quả cũ khi bài chưa tải xong → chờ. Tải xong mà kết quả đó không còn
+  // (tác giả đã đổi tên / xoá kết thúc) → về màn mở đầu.
+  const loaded = path.questions.length > 0;
+  const lost = step !== "intro" && !isResultStep && !path.questions.some((q) => q.id === step);
+  useEffect(() => { if (lost && loaded) { setStep("intro"); setAnswered(0); } }, [lost, loaded]);
+  if (lost) {
+    return <div role="status" style={{ padding: "64px 24px", textAlign: "center", fontFamily: bodyFont, fontSize: 16, color: C.textMuted }}>Đang tải kết quả…</div>;
+  }
+
   // INTRO SCREEN
   if (step === "intro") {
     const first = path.questions[0];
@@ -8328,7 +8337,7 @@ function PathView({ path = samplePath, startAtIntro = false, onComplete, onPrese
             : <div style={{ display: "grid", placeItems: "center", padding: "26px 0 6px", fontSize: 92, lineHeight: 1, animation: "popIn 0.4s ease" }}>{r.emoji || "🏁"}</div>}
           <div style={{ padding: "18px 18px 20px", textAlign: "center" }}>
             <div style={{ fontFamily: displayFont, fontWeight: 800, fontSize: 28, lineHeight: 1.15, color: C.text, overflowWrap: "anywhere" }}>{step}</div>
-            {r.comment && !/^Hãy là người đầu tiên bình luận/.test(r.comment) && <div style={{ fontFamily: bodyFont, fontSize: 15, lineHeight: 1.45, color: C.textMuted, marginTop: 8 }}>{r.comment}</div>}
+            {r.comment && <div style={{ fontFamily: bodyFont, fontSize: 15, lineHeight: 1.45, color: C.textMuted, marginTop: 8 }}>{r.comment}</div>}
             {!solo && r.count > 1 && (
               <div style={{ marginTop: 10, fontFamily: bodyFont, fontSize: 16, fontWeight: 600, color: C.text }}>
                 <span style={{ fontSize: 30, fontWeight: 800, color: C.gold }}>{r.pct}%</span> giống bạn
@@ -12430,7 +12439,7 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
     // results (endings) từ danh sách ending có tên; chia % đều cho demo.
     const results = {};
     validEndings.forEach((e) => {
-      results[e.name.trim()] = { emoji: e.emoji, image: e.image, pct: Math.round(100 / validEndings.length), count: 0, comment: "Hãy là người đầu tiên bình luận!" };
+      results[e.name.trim()] = { emoji: e.emoji, image: e.image, pct: Math.round(100 / validEndings.length), count: 0, comment: (e.message || "").trim() };
     });
     // Mỗi câu hỏi → answers[].next trỏ tới TÊN ending (kết thúc) hoặc ID câu hỏi (đi tiếp).
     // Câu 2 đáp án dùng yes/no cho tương thích runner cũ; nhiều hơn dùng mảng answers.
@@ -13388,7 +13397,7 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
           <div style={{ fontFamily: bodyFont, fontSize: 12, color: validEndings.length >= 2 && validEndings.length <= 5 ? C.textFaint : C.gold, marginBottom: 10, lineHeight: 1.4 }}>
             {validEndings.length > 5
               ? "Trên 5 kết thúc: bình luận sẽ gộp chung cho cả câu chuyện."
-              : "Nên có 2–5 kết thúc. Nhiều lựa chọn có thể dẫn về cùng một kết thúc."}
+              : "Nên có 2–5 kết thúc. Nhiều lựa chọn có thể dẫn về cùng một kết thúc. Lời nhắn hiện dưới tên kết thúc khi người chơi đến đó."}
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10 }}>
             {pathEndings.map((e, ei) => (
@@ -13404,6 +13413,7 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
                   </button>
                 )}
                 <input style={{ ...input, marginTop: 8, padding: "10px 10px", minWidth: 0 }} placeholder={`Kết quả ${ei + 1} (VD: Nhà quản lý)`} value={e.name} onChange={(ev) => updateEnding(e.id, { name: ev.target.value })} />
+                <textarea rows={2} maxLength={200} aria-label={`Lời nhắn cho kết thúc ${ei + 1}`} style={{ ...input, marginTop: 6, padding: "10px 10px", minWidth: 0, fontSize: 14, lineHeight: 1.4, resize: "none", display: "block" }} placeholder="Lời nhắn (không bắt buộc)" value={e.message || ""} onChange={(ev) => updateEnding(e.id, { message: ev.target.value })} />
                 {pathEmojiPickerFor === `e:${e.id}` && (
                   <MediaPickerSheet
                     title={`Đính kèm · ${e.name.trim() || `Kết quả ${ei + 1}`}`}
@@ -16564,6 +16574,8 @@ function hotspotAnchor(h) {
   return { ...pos, transform: `translate(${tx}, ${ty})` };
 }
 
+// Bản cũ tự điền câu này vào mọi kết thúc, trông như bình luận thật → coi như chưa có lời nhắn.
+const endingMessage = (t) => (!t || /^Hãy là người đầu tiên bình luận/.test(t) ? "" : t);
 function apiPathToProto(p) {
   const qs = (p.questions || []).slice().sort((a, b) => (a.position || 0) - (b.position || 0));
   const entry = qs.find((q) => q.isEntry) || qs[0];
@@ -16592,7 +16604,7 @@ function apiPathToProto(p) {
   const total = (p.endings || []).reduce((s, e) => s + (e.count || 0), 0) || 1;
   const results = {};
   (p.endings || []).forEach((e) => {
-    results[e.name] = { emoji: e.emoji || "🏁", _noEmoji: !e.emoji, image: e.imageUrl || null, pct: Math.round(((e.count || 0) / total) * 100), count: e.count || 0, comment: e.comment || "" };
+    results[e.name] = { emoji: e.emoji || "🏁", _noEmoji: !e.emoji, image: e.imageUrl || null, pct: Math.round(((e.count || 0) / total) * 100), count: e.count || 0, comment: endingMessage(e.comment) };
   });
   return {
     id: p.id, type: "path", title: p.title,
@@ -16656,7 +16668,7 @@ function apiDeckToProto(d) {
 // Proto path (mở để SỬA) → state builder của CreateView (endings + questions với target/hotspot).
 function protoPathToBuilder(item) {
   // Không có emoji thật → để trống (trước tự chèn 🎯 / 🏁 rồi LƯU lại khi sửa bài).
-  const endings = Object.entries(item.results || {}).map(([name, e], i) => ({ id: "e" + (i + 1), name, emoji: e._noEmoji ? null : (e.emoji || null), image: e.image || null }));
+  const endings = Object.entries(item.results || {}).map(([name, e], i) => ({ id: "e" + (i + 1), name, emoji: e._noEmoji ? null : (e.emoji || null), image: e.image || null, message: e.comment || "" }));
   const nameToEndingId = new Map(endings.map((e) => [e.name, e.id]));
   const questions = (item.questions || []).map((q) => {
     const branches = q.answers ? q.answers : [q.yes, q.no].filter(Boolean);
