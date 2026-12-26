@@ -3523,11 +3523,6 @@ function loadEmojiData() {
     return list;
   });
 }
-const EMOJI_GROUPS = [
-  [0, "😀", "Mặt cười & cảm xúc"], [1, "👋", "Người & cơ thể"], [3, "🐶", "Động vật & thiên nhiên"],
-  [4, "🍔", "Ăn uống"], [5, "✈️", "Du lịch & địa điểm"], [6, "⚽", "Hoạt động"], [7, "💡", "Đồ vật"],
-  [8, "🔣", "Ký hiệu"], [9, "🏁", "Cờ"],
-];
 const RECENT_EMOJI_KEY = "rankev.recentEmoji";
 const readRecentEmoji = () => { try { return JSON.parse(localStorage.getItem(RECENT_EMOJI_KEY) || "[]").slice(0, 16); } catch { return []; } };
 const pushRecentEmoji = (em) => { try { localStorage.setItem(RECENT_EMOJI_KEY, JSON.stringify([em, ...readRecentEmoji().filter((x) => x !== em)].slice(0, 16))); } catch { /* ignore */ } };
@@ -3561,6 +3556,7 @@ async function removeBackgroundBlob(src, onStage) {
   return await new Promise((res, rej) => o.toBlob((b) => (b ? res(b) : rej(new Error("Không xuất được ảnh"))), "image/png"));
 }
 
+const MEDIA_ACCEPT = "image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm,video/quicktime";
 // Chọn file từ máy → xem trước tức thì (blob) → upload → URL thật. Video đi /uploads/video.
 function pickMediaUpload(accept, apply, onFail) {
   const input = document.createElement("input");
@@ -3585,6 +3581,10 @@ function pickMediaUpload(accept, apply, onFail) {
   input.click();
 }
 
+// Emoji đầu tiên trong chuỗi (giữ nguyên cụm ghép: cờ, màu da, gia đình, phím số).
+const EMOJI_RE = /\p{Regional_Indicator}{2}|[0-9#*]\uFE0F?\u20E3|\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})?(?:[\u{E0020}-\u{E007F}]+)?(?:\u200D\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})?)*/u;
+const firstEmoji = (t) => (String(t).match(EMOJI_RE) || [null])[0];
+
 function MediaPickerSheet({ title, value = {}, onEmoji, onMedia, onClear, onClose, allowVideo = true, allowEmoji = true }) {
   const [bgStage, setBgStage] = useState(null); // đang xoá nền: chuỗi trạng thái
   const [bgErr, setBgErr] = useState(null);
@@ -3605,114 +3605,54 @@ function MediaPickerSheet({ title, value = {}, onEmoji, onMedia, onClear, onClos
       setBgErr("Chưa xoá nền được: " + (e?.message || "lỗi không rõ") + ". Ảnh gốc vẫn giữ nguyên.");
     }
   };
-  const [tab, setTab] = useState(value.image ? (isGifUrl(value.image) ? "gif" : "media") : allowEmoji ? "emoji" : "media");
-  const [data, setData] = useState(EMOJI_DATA);
-  const [group, setGroup] = useState(0);
-  const [q, setQ] = useState("");
-  const [gifLink, setGifLink] = useState("");
-  const recent = useMemo(readRecentEmoji, []);
-  useEffect(() => { if (!data) loadEmojiData().then(setData).catch(() => setData([])); }, [data]);
-  const kw = normalizeVi(q.trim());
-  const shown = !data ? [] : kw ? data.filter((e) => e._k.includes(kw)).slice(0, 320) : data.filter((e) => e.group === group);
+  // Emoji gõ từ bàn phím của máy (iPhone/Android có sẵn), không dựng bảng emoji riêng.
+  const [typed, setTyped] = useState("");
+  const [hint, setHint] = useState(false);
+  const quick = useMemo(() => [...new Set([...readRecentEmoji(), "😀", "❤️", "🔥", "⭐", "👍", "🎉", "🍜", "⚽"])].slice(0, 7), []);
   const pickEmoji = (em) => { pushRecentEmoji(em); onEmoji(em); onClose(); };
-  const media = (url) => { onMedia(url); };
-  const tabBtn = (id, content, label) => (
-    <button key={id} onClick={() => setTab(id)} title={label} aria-label={label}
-      style={{ flex: 1, height: 40, display: "grid", placeItems: "center", background: "none", border: "none", borderBottom: `2px solid ${tab === id ? C.text : "transparent"}`, color: tab === id ? C.text : C.textFaint, cursor: "pointer", fontFamily: bodyFont, fontWeight: 700, fontSize: 14 }}>
-      {content}
-    </button>
-  );
-  const emojiBtn = (em, key) => (
-    <button key={key} onClick={() => pickEmoji(em)} style={{ fontSize: 26, lineHeight: 1, height: 42, borderRadius: 10, border: "none", background: value.emoji === em && !value.image ? C.goldSoft : "transparent", cursor: "pointer", padding: 0 }}>{em}</button>
-  );
-  const bigBtn = (Icon, label, onClick) => (
-    <button onClick={onClick} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6, height: 86, borderRadius: 14, border: `1px dashed ${C.border}`, background: C.surfaceRaised, color: C.text, cursor: "pointer", fontFamily: bodyFont, fontWeight: 700, fontSize: 14 }}>
-      <Icon size={24} />{label}
-    </button>
-  );
+  const onType = (e) => {
+    const v = e.target.value;
+    const link = v.trim();
+    if (/^https?:\/\/\S+\.\S+/i.test(link)) { onMedia(link); onClose(); return; }
+    const em = firstEmoji(v);
+    if (em && !e.nativeEvent.isComposing) { pickEmoji(em); return; }
+    setTyped(v); setHint(!!link && !/^h(t(t(p.*)?)?)?$/i.test(link));
+  };
+  const pick = () => pickMediaUpload(allowVideo ? MEDIA_ACCEPT : "image/png,image/jpeg,image/webp,image/gif", (u) => { onMedia(u); onClose(); });
   return (
     <BottomSheet onClose={onClose}>
-      <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "0 16px 6px" }}>
-        <div style={{ flex: 1, minWidth: 0, fontFamily: bodyFont, fontWeight: 700, fontSize: 16, color: C.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{title || "Đính kèm"}</div>
-        {(value.emoji || value.image) && onClear && (
-          <button onClick={() => { onClear(); onClose(); }} title="Bỏ đính kèm" aria-label="Bỏ đính kèm" style={{ width: 32, height: 32, borderRadius: 99, display: "grid", placeItems: "center", background: C.surfaceRaised, border: `1px solid ${C.border}`, color: C.coral, cursor: "pointer" }}><Trash2 size={15} /></button>
-        )}
-      </div>
-      <div style={{ display: "flex", borderBottom: `1px solid ${C.border}` }}>
-        {allowEmoji && tabBtn("emoji", <Smile size={20} />, "Emoji")}
-        {tabBtn("media", allowVideo ? <span style={{ display: "flex", gap: 4 }}><ImageIcon size={20} /><Video size={20} /></span> : <ImageIcon size={20} />, allowVideo ? "Ảnh / Video" : "Ảnh")}
-        {tabBtn("gif", <span style={{ border: "2px solid currentColor", borderRadius: 6, padding: "0 5px", fontSize: 12, letterSpacing: 0.5 }}>GIF</span>, "GIF")}
-      </div>
-
-      {tab === "emoji" && (
-        <div style={{ padding: "10px 12px 4px" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 8, background: C.surfaceRaised, border: `1px solid ${C.border}`, borderRadius: 10, padding: "8px 11px" }}>
-            <Search size={15} color={C.textFaint} />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm emoji (vd: mèo, bóng đá, tim)…" style={{ flex: 1, minWidth: 0, background: "none", border: "none", outline: "none", color: C.text, fontFamily: bodyFont, fontSize: 14 }} />
-            {q && <button onClick={() => setQ("")} style={{ background: "none", border: "none", color: C.textFaint, cursor: "pointer", padding: 0 }}><X size={14} /></button>}
+      <div style={{ padding: "0 16px 8px", display: "flex", flexDirection: "column", gap: 12 }}>
+        <div style={{ fontFamily: bodyFont, fontWeight: 700, fontSize: 17, color: C.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{title || "Thêm hình"}</div>
+        {value.image && (
+          <div style={{ width: 132, height: 132, margin: "0 auto", borderRadius: 24, overflow: "hidden", background: isNoBg(value.image) ? `repeating-conic-gradient(${C.surfaceRaised} 0 25%, ${C.surface} 0 50%) 0 0 / 16px 16px` : C.surfaceRaised }}>
+            <Pic src={value.image} w={400} style={{ width: "100%", height: "100%", objectFit: isNoBg(value.image) ? "contain" : "cover" }} />
           </div>
-          {!kw && (
-            <div style={{ display: "flex", gap: 2, overflowX: "auto", scrollbarWidth: "none", margin: "8px 0 2px" }}>
-              {recent.length > 0 && (
-                <button onClick={() => setGroup(-1)} title="Dùng gần đây" style={{ flexShrink: 0, width: 38, height: 34, borderRadius: 9, border: "none", background: group === -1 ? C.surfaceRaised : "transparent", color: C.textMuted, cursor: "pointer", display: "grid", placeItems: "center" }}><Clock size={17} /></button>
-              )}
-              {EMOJI_GROUPS.map(([g, icon, label]) => (
-                <button key={g} onClick={() => setGroup(g)} title={label} style={{ flexShrink: 0, width: 38, height: 34, borderRadius: 9, border: "none", background: group === g ? C.surfaceRaised : "transparent", fontSize: 18, cursor: "pointer", opacity: group === g ? 1 : 0.6 }}>{icon}</button>
+        )}
+        <button onClick={pick} disabled={!!bgStage} style={{ width: "100%", minHeight: 56, padding: "8px 14px", display: "flex", alignItems: "center", justifyContent: "center", gap: 10, border: "none", borderRadius: 20, background: C.goldFill, color: ON_SIDE, fontFamily: bodyFont, fontWeight: 700, fontSize: 16, cursor: "pointer" }}>
+          <ImagePlus size={21} /> {value.image ? "Đổi hình khác" : allowVideo ? "Chọn ảnh, video, GIF" : "Chọn ảnh"}
+        </button>
+        {canRemoveBg && (
+          <button onClick={doRemoveBg} disabled={!!bgStage} style={{ width: "100%", minHeight: 50, padding: "8px 14px", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, borderRadius: 18, border: "none", background: C.surfaceRaised, color: C.text, fontFamily: bodyFont, fontWeight: 600, fontSize: 15, cursor: bgStage ? "default" : "pointer" }}>
+            <Scissors size={18} /> {bgStage || "Xoá nền ảnh"}
+          </button>
+        )}
+        {bgErr && <div style={{ fontFamily: bodyFont, fontSize: 13, color: C.coral, textAlign: "center" }}>{bgErr}</div>}
+        {allowEmoji && !value.image && (
+          <div>
+            <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 10 }}>
+              {quick.map((em) => (
+                <button key={em} onClick={() => pickEmoji(em)} aria-label={`Dùng ${em}`} style={{ width: 44, height: 44, padding: 0, border: "none", borderRadius: 14, background: value.emoji === em ? C.goldSoft : "transparent", fontSize: 27, lineHeight: 1, cursor: "pointer" }}>{em}</button>
               ))}
             </div>
-          )}
-          <div style={{ height: "42vh", overflowY: "auto", marginTop: 6 }}>
-            {!data ? (
-              <div style={{ textAlign: "center", padding: 30, color: C.textFaint, fontFamily: bodyFont, fontSize: 14 }}>Đang tải emoji…</div>
-            ) : (
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(8, minmax(0, 1fr))", gap: 2 }}>
-                {!kw && group === -1 ? recent.map((em, i) => emojiBtn(em, "r" + i)) : shown.map((e) => emojiBtn(e.unicode, e.hexcode))}
-              </div>
-            )}
-            {data && kw && shown.length === 0 && <div style={{ textAlign: "center", padding: 24, color: C.textFaint, fontFamily: bodyFont, fontSize: 14 }}>Không tìm thấy emoji nào.</div>}
+            <input value={typed} onChange={onType} placeholder="Gõ emoji khác từ bàn phím" aria-label="Gõ emoji hoặc dán link GIF" autoComplete="off" autoCorrect="off" autoCapitalize="none"
+              style={{ width: "100%", boxSizing: "border-box", height: 50, padding: "0 16px", borderRadius: 18, border: "none", outline: "none", background: C.surfaceRaised, color: C.text, fontFamily: bodyFont, fontSize: 16 }} />
+            {hint && <div style={{ marginTop: 8, fontFamily: bodyFont, fontSize: 13, color: C.textMuted }}>Chỉ nhận emoji hoặc link GIF. Bấm nút mặt cười trên bàn phím để chọn.</div>}
           </div>
-        </div>
-      )}
-
-      {tab === "media" && (
-        <div style={{ padding: "14px 16px 8px" }}>
-          {value.image && !isGifUrl(value.image) && (
-            <div style={{ width: 120, height: 120, margin: "0 auto 12px", borderRadius: 14, overflow: "hidden", background: isNoBg(value.image) ? `repeating-conic-gradient(${C.surfaceRaised} 0 25%, ${C.surface} 0 50%) 0 0 / 16px 16px` : C.surfaceRaised }}>
-              <Pic src={value.image} style={{ width: "100%", height: "100%", objectFit: isNoBg(value.image) ? "contain" : "cover" }} />
-            </div>
-          )}
-          {canRemoveBg && (
-            <button onClick={doRemoveBg} disabled={!!bgStage}
-              style={{ width: "100%", marginBottom: 12, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, padding: "11px 14px", borderRadius: 12, border: `1px solid ${C.gold}`, background: C.goldSoft, color: C.gold, fontFamily: bodyFont, fontWeight: 700, fontSize: 14, cursor: bgStage ? "default" : "pointer" }}>
-              <Scissors size={16} /> {bgStage || "Xoá nền — tôn chủ thể lên"}
-            </button>
-          )}
-          {bgErr && <div style={{ fontFamily: bodyFont, fontSize: 12.5, color: C.coral, textAlign: "center", marginBottom: 10 }}>{bgErr}</div>}
-          <div style={{ display: "flex", gap: 10 }}>
-            {bigBtn(ImageIcon, "Ảnh", () => pickMediaUpload("image/png,image/jpeg,image/webp", (u) => { media(u); onClose(); }))}
-            {allowVideo && bigBtn(Video, "Video", () => pickMediaUpload("video/mp4,video/webm,video/quicktime", (u) => { media(u); onClose(); }))}
-          </div>
-          <div style={{ fontFamily: bodyFont, fontSize: 12, color: C.textFaint, textAlign: "center", marginTop: 10 }}>{allowVideo ? "Video tối đa 40MB, tự phát không tiếng" : "Ảnh lớn được tự thu nhỏ"}</div>
-        </div>
-      )}
-
-      {tab === "gif" && (
-        <div style={{ padding: "14px 16px 8px" }}>
-          {value.image && isGifUrl(value.image) && (
-            <div style={{ width: 120, height: 120, margin: "0 auto 12px", borderRadius: 14, overflow: "hidden", background: C.surfaceRaised }}>
-              <img src={value.image} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-            </div>
-          )}
-          <div style={{ display: "flex", gap: 10 }}>
-            {bigBtn(ImagePlus, "Tải GIF từ máy", () => pickMediaUpload("image/gif", (u) => { media(u); onClose(); }))}
-          </div>
-          <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
-            <input value={gifLink} onChange={(e) => setGifLink(e.target.value)} placeholder="…hoặc dán link GIF (Giphy, Tenor…)" style={{ flex: 1, minWidth: 0, padding: "10px 12px", borderRadius: 10, border: `1px solid ${C.border}`, background: C.surfaceRaised, color: C.text, fontFamily: bodyFont, fontSize: 14, outline: "none" }} />
-            <button disabled={!/^https?:\/\/\S+$/i.test(gifLink.trim())} onClick={() => { media(gifLink.trim()); onClose(); }}
-              style={{ padding: "0 14px", borderRadius: 10, border: "none", background: /^https?:\/\/\S+$/i.test(gifLink.trim()) ? C.goldFill : C.surfaceRaised, color: /^https?:\/\/\S+$/i.test(gifLink.trim()) ? "#231a05" : C.textFaint, fontFamily: bodyFont, fontWeight: 700, fontSize: 14, cursor: "pointer" }}>Dùng</button>
-          </div>
-        </div>
-      )}
+        )}
+        {(value.emoji || value.image) && onClear && (
+          <button onClick={() => { onClear(); onClose(); }} disabled={!!bgStage} style={{ minHeight: 46, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, border: "none", background: "none", color: C.coral, fontFamily: bodyFont, fontWeight: 600, fontSize: 15, cursor: "pointer" }}><Trash2 size={17} /> Bỏ hình này</button>
+        )}
+      </div>
     </BottomSheet>
   );
 }
@@ -7723,7 +7663,7 @@ function RankieDetailView({ rankie, options, setOptions, voted, setVoted, onBack
                   (rankie.winnerIdx === 0 || rankie.winnerIdx === 1 || ((options?.[0]?.votes || 0) !== (options?.[1]?.votes || 0)))) ? null : closedMeta)
               : notYetOpen ? <span key="soon" style={{ display: "inline-flex", alignItems: "center", gap: 3, color: C.gold }}><Clock size={11} /> Sắp lên sóng</span>
               : rankie.live ? liveMeta : null,
-            isUnlimited ? <span key="ul" style={{ display: "inline-flex", alignItems: "center", gap: 3, color: C.teal }}><Flame size={11} /> Không giới hạn</span> : null,
+            isUnlimited && !isClosed ? <span key="ul" style={{ display: "inline-flex", alignItems: "center", gap: 3, color: C.teal }}><Flame size={11} /> Không giới hạn</span> : null,
           ]} />} />
         )}
         {/* #13: ẩn tiêu đề tự tạo "A vs B" (trùng tên 2 phương án) — chỉ hiện tiêu đề riêng của chủ post. */}
@@ -12697,7 +12637,12 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
 
   const updateDeckQ = (qi, patch) =>
     setDeckQuestions((prev) => prev.map((q, i) => (i === qi ? { ...q, ...patch } : q)));
-  const [deckMediaFor, setDeckMediaFor] = useState(null); // { qi, oi|null } — đang đính kèm cho câu hỏi / đáp án
+  const [deckMediaFor, setDeckMediaFor] = useState(null); // { qi, oi|null } — đang đổi hình cho câu hỏi / đáp án
+  // Chưa có hình: mở thẳng thư viện ảnh của máy. Có rồi: mở bảng đổi / xoá nền / bỏ.
+  const pickDeckMedia = (qi, oi, has) => {
+    if (has) { setDeckMediaFor({ qi, oi }); return; }
+    pickMediaUpload(MEDIA_ACCEPT, (url) => (oi == null ? updateDeckQ(qi, { image: url }) : updateDeckOpt(qi, oi, { image: url })));
+  };
   const updateDeckOpt = (qi, oi, patch) =>
     setDeckQuestions((prev) =>
       prev.map((q, i) => i === qi ? { ...q, options: q.options.map((o, j) => j === oi ? (typeof patch === "string" ? { ...o, label: patch } : { ...o, ...patch }) : o) } : q)
@@ -13097,11 +13042,12 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
   const privacyOpts = [{ id: "public", t: "Công khai", Icon: Globe }, { id: "unlisted", t: "Ai có link", Icon: Link2 }, { id: "private", t: "Chỉ mình tôi", Icon: Lock }];
   const privacyNow = privacyOpts.find((o) => o.id === audience) || privacyOpts[2];
   const voteOpts = [{ id: "single", t: "Chọn 1" }, ...(rankieKind === "versus" ? [] : [{ id: "multiple", t: "Chọn nhiều" }]), { id: "unlimited", t: "Bấm không giới hạn", Icon: Flame }];
+  const pickCover = () => pickMediaUpload(MEDIA_ACCEPT, (url) => setMedia(url ? { type: isVideoUrl(url) ? "video" : "image", url, color: "#2E5D4E" } : null));
   const settingsBlock = (
     <SettingRows>
-      {!(isPath && !media) && <SettingRow first icon={ImagePlus} label={media?.type === "video" ? "Video bìa" : "Ảnh bìa"} value={media ? "Đổi" : "Thêm"} on={!!media} thumb={media?.url && !isVideoUrl(media.url) ? media.url : null} open={openTool === "media"} onClick={() => toggleTool("media")} />}
+      {!(isPath && !media) && <SettingRow first icon={ImagePlus} label={media?.type === "video" ? "Video bìa" : "Ảnh bìa"} value={media ? "Đổi" : "Thêm"} on={!!media} thumb={media?.url && !isVideoUrl(media.url) ? media.url : null} open={openTool === "media"} onClick={() => (media ? toggleTool("media") : pickCover())} />}
       {openTool === "media" && (
-        <MediaPickerSheet allowEmoji={false} title="Ảnh · video · GIF" value={{ image: media?.url || null }}
+        <MediaPickerSheet allowEmoji={false} title="Ảnh bìa" value={{ image: media?.url || null }}
           onEmoji={() => {}}
           onMedia={(url) => { setMedia(url ? { type: isVideoUrl(url) ? "video" : "image", url, color: "#2E5D4E" } : null); setOpenTool(null); }}
           onClear={() => { setMedia(null); setOpenTool(null); }}
@@ -13213,7 +13159,7 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
         {/* Path: phần dùng chung này là bước 1 */}
         <div style={{ display: isPath && pathStep !== 1 ? "none" : "block" }}>
         {isPath && !media && (
-          <button onClick={() => setOpenTool("media")} style={{ width: "100%", aspectRatio: "16 / 8", marginBottom: 14, borderRadius: 20, border: `2px dashed ${C.border}`, background: C.surface, color: C.textMuted, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8, cursor: "pointer", fontFamily: bodyFont, fontWeight: 600, fontSize: 15 }}>
+          <button onClick={pickCover} style={{ width: "100%", aspectRatio: "16 / 8", marginBottom: 14, borderRadius: 20, border: `2px dashed ${C.border}`, background: C.surface, color: C.textMuted, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8, cursor: "pointer", fontFamily: bodyFont, fontWeight: 600, fontSize: 15 }}>
             <ImagePlus size={30} color={C.teal} /> Thêm ảnh bìa
           </button>
         )}
@@ -13303,7 +13249,7 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
           {/* Đính kèm cho phương án: bảng 3 mục riêng Emoji · Ảnh/Video · GIF */}
           {emojiPickerFor != null && opts[emojiPickerFor] && !opts[emojiPickerFor].refType && (
             <MediaPickerSheet
-              title={`Đính kèm · ${opts[emojiPickerFor].label.trim() || `Phương án ${emojiPickerFor + 1}`}`}
+              title={`Hình cho ${opts[emojiPickerFor].label.trim() || `lựa chọn ${emojiPickerFor + 1}`}`}
               value={opts[emojiPickerFor]}
               onEmoji={(em) => updateOpt(emojiPickerFor, { emoji: em, image: null })}
               onMedia={((i) => (url) => updateOpt(i, { image: url }))(emojiPickerFor)}
@@ -13467,7 +13413,7 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
                     </label>
                     {pathEmojiPickerFor === `a:${q.id}:${a.id}` && (
                       <MediaPickerSheet
-                        title={`Đính kèm · ${a.label.trim() || "Lựa chọn"}`}
+                        title={`Hình cho ${a.label.trim() || "lựa chọn"}`}
                         value={a}
                         onEmoji={(em) => updateAnswer(q.id, a.id, { emoji: em, image: null })}
                         onMedia={(url) => updateAnswer(q.id, a.id, { image: url })}
@@ -13516,7 +13462,7 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
                 <textarea rows={2} maxLength={200} aria-label={`Lời nhắn cho kết thúc ${ei + 1}`} style={{ ...input, marginTop: 6, padding: "10px 10px", minWidth: 0, fontSize: 14, lineHeight: 1.4, resize: "none", display: "block" }} placeholder="Lời nhắn (không bắt buộc)" value={e.message || ""} onChange={(ev) => updateEnding(e.id, { message: ev.target.value })} />
                 {pathEmojiPickerFor === `e:${e.id}` && (
                   <MediaPickerSheet
-                    title={`Đính kèm · ${e.name.trim() || `Kết quả ${ei + 1}`}`}
+                    title={`Hình cho ${e.name.trim() || `kết quả ${ei + 1}`}`}
                     value={e}
                     onEmoji={(em) => updateEnding(e.id, { emoji: em, image: null })}
                     onMedia={(url) => updateEnding(e.id, { image: url })}
@@ -13674,7 +13620,7 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
               const apply = (patch) => (oi == null ? updateDeckQ(qi, patch) : updateDeckOpt(qi, oi, patch));
               return (
                 <MediaPickerSheet allowEmoji={false}
-                  title={oi == null ? `Câu ${qi + 1}` : `Câu ${qi + 1} · phương án ${oi + 1}`}
+                  title={oi == null ? `Hình cho câu ${qi + 1}` : `Hình cho đáp án ${oi + 1}, câu ${qi + 1}`}
                   value={{ image: target.image }}
                   onEmoji={() => {}}
                   onMedia={(url) => apply({ image: url })}
@@ -13717,7 +13663,7 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
                 <div style={{ display: "flex", gap: 6, alignItems: "center", marginBottom: 8 }}>
                   <input style={{ ...input, flex: 1 }} placeholder="Nội dung câu hỏi"
                     value={q.text} onChange={(e) => updateDeckQ(qi, { text: e.target.value })} />
-                  <button onClick={() => setDeckMediaFor({ qi, oi: null })} title="Ảnh / video / GIF cho câu hỏi" aria-label="Đính kèm cho câu hỏi"
+                  <button onClick={() => pickDeckMedia(qi, null, !!q.image)} title="Ảnh / video / GIF cho câu hỏi" aria-label="Đính kèm cho câu hỏi"
                     style={{ width: 42, height: 42, borderRadius: 10, flexShrink: 0, overflow: "hidden", padding: 0, display: "grid", placeItems: "center", border: `1px solid ${q.image ? C.gold : C.border}`, background: C.surface, color: C.textMuted, cursor: "pointer" }}>
                     {q.image ? <Pic src={q.image} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <Paperclip size={16} />}
                   </button>
@@ -13784,7 +13730,7 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
                           value={o.label}
                           onChange={(e) => updateDeckOpt(qi, oi, e.target.value)}
                         />
-                        <button onClick={() => setDeckMediaFor({ qi, oi })} title="Ảnh / video / GIF cho đáp án" aria-label={`Đính kèm cho phương án ${oi + 1}`}
+                        <button onClick={() => pickDeckMedia(qi, oi, !!q.options[oi]?.image)} title="Ảnh / video / GIF cho đáp án" aria-label={`Đính kèm cho phương án ${oi + 1}`}
                           style={{ width: 36, height: 36, borderRadius: 9, flexShrink: 0, overflow: "hidden", padding: 0, display: "grid", placeItems: "center", border: `1px solid ${o.image ? C.gold : C.border}`, background: C.surface, color: C.textMuted, cursor: "pointer" }}>
                           {o.image ? <Pic src={o.image} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <Paperclip size={14} />}
                         </button>
@@ -15220,7 +15166,7 @@ function CreateTournamentView({ initialContestants = [], initialDraft = null, on
             rows={1}
             className="rk-title"
             style={{ width: "100%", border: "none", background: "transparent", outline: "none", resize: "none", color: C.text, fontFamily: displayFont, fontWeight: 600, fontSize: 21, lineHeight: 1.3, padding: 0, display: "block", overflow: "hidden" }}
-            placeholder="VD: Cầu thủ vĩ đại nhất mọi thời đại?"
+            placeholder="VD: Món Việt ngon nhất?"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             onInput={(e) => { e.target.style.height = "auto"; e.target.style.height = e.target.scrollHeight + "px"; }}
@@ -15267,7 +15213,7 @@ function CreateTournamentView({ initialContestants = [], initialDraft = null, on
           {/* Bảng chọn ảnh / emoji cho khung đang chọn */}
           {emojiPickerFor != null && contestants[emojiPickerFor] && !contestants[emojiPickerFor].refType && (
             <MediaPickerSheet
-              title={`Đính kèm · ${contestants[emojiPickerFor].name?.trim() || `Đấu thủ ${emojiPickerFor + 1}`}`}
+              title={`Hình cho ${contestants[emojiPickerFor].name?.trim() || `đấu thủ ${emojiPickerFor + 1}`}`}
               value={contestants[emojiPickerFor]}
               onEmoji={(em) => updateC(emojiPickerFor, { emoji: em, image: null })}
               onMedia={((i) => (url) => updateC(i, { image: url }))(emojiPickerFor)}
