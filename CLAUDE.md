@@ -95,5 +95,10 @@ Chủ dự án (24/12/2026): Claude tự thử hết, họ chỉ kiểm tra khi 
 Rút gọn bảng đính kèm (chủ dự án góp ý bảng emoji/ảnh/GIF rườm rà), đã lên `main` 26/12/2026:
 - Ảnh bìa, hình câu hỏi/đáp án: còn trống thì chạm là mở thẳng thư viện của máy (`MEDIA_ACCEPT`). Lựa chọn/đấu thủ/kết thúc: bảng gọn (`MediaPickerSheet`) một nút "Chọn ảnh, video, GIF" + vài emoji + ô gõ emoji bằng bàn phím máy (dán link GIF cũng được). Đừng dựng lại bảng emoji riêng.
 
+Ưu tiên hình ảnh (chủ dự án góp ý), đã lên `main` 26/12/2026:
+- Ảnh luôn rõ màu, không phủ màu/làm mờ; màu của phe chỉ làm viền. Đối đầu chọn xong giữ nguyên cỡ ảnh hai bên (kể cả 0%), tỉ lệ nằm dưới ảnh và ở thanh chia đôi (`VersusSplit`, thay kiểu cột cao thấp).
+- Bục vinh danh: ảnh đứng trên bệ, bệ cao thấp theo phiếu (`PodiumViz`). Thẻ xếp hạng ngoài bảng tin có ảnh nhỏ từng lựa chọn.
+- Tạo giải đấu cùng bố cục với Tạo xếp hạng: hàng ảnh + tên, "Ai đi tiếp" nằm trong hàng cài đặt, dòng trống không tính là đấu thủ.
+
 Đề xuất, chờ chủ dự án chọn:
 1. Trước khi ra mắt: nâng gói máy chủ Render (gói miễn phí ngủ khi vắng khách, lần mở đầu chậm).
