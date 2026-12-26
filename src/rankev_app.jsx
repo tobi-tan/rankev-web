@@ -714,7 +714,7 @@ const initialRankies = [
     chartType: "bar",
     votingType: "single",
     title: "Ngôn ngữ lập trình yêu thích 2026?",
-    subtitle: "Chọn 1 phương án",
+    subtitle: "Chọn 1 lựa chọn",
     category: "Công nghệ",
     live: true,
     mine: false,
@@ -1179,7 +1179,7 @@ function tapCountsFor(votedValue) {
 // Excel/Sheets outside the app. Works for rankie (options), path (per-answer
 // counts derived from `results`), and deck (per-question options).
 function exportPostToCSV(post) {
-  const rows = [["Phương án", "Lượt bình chọn", "Tỷ lệ (%)"]];
+  const rows = [["Lựa chọn", "Lượt bình chọn", "Tỷ lệ (%)"]];
   const pushOptions = (opts) => {
     const total = opts.reduce((s, o) => s + (o.votes || 0), 0) || 1;
     opts.forEach((o) => {
@@ -3314,23 +3314,23 @@ function EditPostModal({ post, onClose, onSave }) {
         )}
       </div>
 
-      {/* Phương án bình chọn (chỉ rankie) */}
+      {/* Lựa chọn bình chọn (chỉ rankie) */}
       {isRankie && (
         <div style={{ marginBottom: 16 }}>
-          <span style={{ fontFamily: bodyFont, fontSize: 14, color: C.textFaint, fontWeight: 600 }}>Phương án bình chọn</span>
+          <span style={{ fontFamily: bodyFont, fontSize: 14, color: C.textFaint, fontWeight: 600 }}>Lựa chọn bình chọn</span>
           <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 8 }}>
             {options.map((o, i) => (
               <div key={i} style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <button onClick={() => uploadInto((url) => setOpt(i, { image: url }))} title="Ảnh phương án" style={{ width: 40, height: 40, borderRadius: 10, border: `1px solid ${C.border}`, background: C.surfaceRaised, cursor: "pointer", display: "grid", placeItems: "center", overflow: "hidden", flexShrink: 0, fontSize: 18 }}>
-                  {o.image ? <Pic src={o.image} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : (o.emoji || "🔘")}
+                <button onClick={() => uploadInto((url) => setOpt(i, { image: url }))} title="Ảnh lựa chọn" style={{ width: 40, height: 40, borderRadius: 10, border: `1px solid ${C.border}`, background: C.surfaceRaised, cursor: "pointer", display: "grid", placeItems: "center", overflow: "hidden", flexShrink: 0, fontSize: 18 }}>
+                  {o.image ? <Pic w={160} src={o.image} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : (o.emoji || "🔘")}
                 </button>
-                <input value={o.label} onChange={(e) => setOpt(i, { label: e.target.value })} placeholder={`Phương án ${i + 1}`} style={{ ...inputStyle, marginTop: 0, flex: 1 }} />
-                <button onClick={() => delOpt(i)} disabled={options.length <= 2} title="Xoá phương án" style={{ width: 34, height: 34, borderRadius: 8, border: "none", background: "transparent", color: options.length <= 2 ? C.textFaint : "#E4634A", cursor: options.length <= 2 ? "default" : "pointer", flexShrink: 0 }}><Trash2 size={16} /></button>
+                <input value={o.label} onChange={(e) => setOpt(i, { label: e.target.value })} placeholder={`Lựa chọn ${i + 1}`} style={{ ...inputStyle, marginTop: 0, flex: 1 }} />
+                <button onClick={() => delOpt(i)} disabled={options.length <= 2} title="Xoá lựa chọn" style={{ width: 34, height: 34, borderRadius: 8, border: "none", background: "transparent", color: options.length <= 2 ? C.textFaint : "#E4634A", cursor: options.length <= 2 ? "default" : "pointer", flexShrink: 0 }}><Trash2 size={16} /></button>
               </div>
             ))}
           </div>
-          <button onClick={addOpt} style={{ marginTop: 8, display: "flex", alignItems: "center", gap: 6, padding: "8px 12px", borderRadius: 9, border: `1px dashed ${C.border}`, background: "transparent", color: C.textMuted, fontFamily: bodyFont, fontSize: 14, cursor: "pointer" }}><PlusCircle size={15} /> Thêm phương án</button>
-          <div style={{ fontFamily: bodyFont, fontSize: 12, color: C.textFaint, marginTop: 8, lineHeight: 1.4 }}>Phương án cũ giữ nguyên số phiếu; thêm mới bắt đầu từ 0; xoá thì bỏ phiếu của phương án đó. Phần trăm tự tính lại.</div>
+          <button onClick={addOpt} style={{ marginTop: 8, display: "flex", alignItems: "center", gap: 6, padding: "8px 12px", borderRadius: 9, border: `1px dashed ${C.border}`, background: "transparent", color: C.textMuted, fontFamily: bodyFont, fontSize: 14, cursor: "pointer" }}><PlusCircle size={15} /> Thêm lựa chọn</button>
+          <div style={{ fontFamily: bodyFont, fontSize: 12, color: C.textFaint, marginTop: 8, lineHeight: 1.4 }}>Lựa chọn cũ giữ nguyên số phiếu; thêm mới bắt đầu từ 0; xoá thì bỏ phiếu của lựa chọn đó. Phần trăm tự tính lại.</div>
         </div>
       )}
       {!isRankie && (
@@ -3684,7 +3684,7 @@ function Illustration({ emoji, image, size = 56, radius = 12, w }) {
 
 // Marks "you voted for this one" next to an option's label. Uses the rankie
 // creator's custom sticker/image (voteMarker) if they set one when creating the
-// rankie; otherwise falls back to the default "VOTED" text badge.
+// rankie; otherwise falls back to the default "Đã chọn" text badge.
 function VotedMarker({ voteMarker, size = 16 }) {
   if (voteMarker && (voteMarker.emoji || voteMarker.image)) {
     return (
@@ -3702,14 +3702,14 @@ function VotedMarker({ voteMarker, size = 16 }) {
         borderRadius: 4,
         background: C.goldFill,
         color: "#1A1305",
-        fontFamily: monoFont,
-        fontSize: 10,
-        fontWeight: 700,
-        letterSpacing: 0.3,
+        fontFamily: bodyFont,
+        fontSize: 11,
+        fontWeight: 600,
+        whiteSpace: "nowrap",
         verticalAlign: "middle",
       }}
     >
-      VOTED
+      Đã chọn
     </span>
   );
 }
@@ -3741,7 +3741,7 @@ function VoteBubble({ emoji, image, avatarColor, left, bottom, drift1, drift2, d
         "--drift2": `${drift2}px`,
       }}
     >
-      {image ? <Pic src={image} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : emoji || "👍"}
+      {image ? <Pic w={160} src={image} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : emoji || "👍"}
     </div>
   );
 }
@@ -4544,10 +4544,10 @@ function VersusBanner({ rankie, options, onVote, votedId, isClosed, aspect = "4 
             {o.image && /twemoji/.test(o.image) ? (
               // Ảnh emoji: nằm gọn giữa nền màu đội (phóng kín khung trông vỡ/thô)
               <div style={{ position: "absolute", inset: 0, background: `linear-gradient(160deg, ${sideCol}, ${sideCol}99)`, display: "grid", placeItems: "center" }}>
-                <Pic src={o.image} alt="" style={{ width: "62%", height: "62%", objectFit: "contain", filter: imgFx }} />
+                <Pic w={400} src={o.image} alt="" style={{ width: "62%", height: "62%", objectFit: "contain", filter: imgFx }} />
               </div>
             ) : o.image ? (
-              <Pic src={o.image} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", filter: imgFx }} />
+              <Pic w={400} src={o.image} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", filter: imgFx }} />
             ) : (
               <div style={{ position: "absolute", inset: 0, background: `linear-gradient(160deg, ${sideCol}, ${sideCol}bb)`, display: "grid", placeItems: "center", fontSize: 56, filter: imgFx }}>{o.emoji || null}</div>
             )}
@@ -4935,7 +4935,7 @@ function BarViz({ options, onVote, votedId, isClosed, tapCounts, activeTapId, vo
       })}
       {clickable && (
         <div style={{ fontFamily: bodyFont, fontSize: 12, color: C.textFaint, textAlign: "center", marginTop: 2 }}>
-          {votedId ? "Bấm lại để hủy, hoặc chọn phương án khác" : "Bấm vào một phương án để bình chọn"}
+          {votedId ? "Bấm lại để hủy, hoặc chọn lựa chọn khác" : "Bấm vào một lựa chọn để bình chọn"}
         </div>
       )}
     </div>
@@ -5161,7 +5161,7 @@ function RankieCard({ rankie: rankieIn, onOpen, onOpenAuthor, menuSlot, moreMenu
       ? [sorted[0], sorted[1], sorted[myVoteRank]]
       : sorted.slice(0, 3);
   const extraCount = Math.max(0, rankie.options.length - 3);
-  // Vote trực tiếp trên feed: chỉ với Rankie 1-lựa-chọn, ≤4 phương án, không dùng ảnh,
+  // Vote trực tiếp trên feed: chỉ với Rankie 1-lựa-chọn, ≤4 lựa chọn, không dùng ảnh,
   // và chưa đóng. Vote xong biểu đồ cập nhật tại chỗ (Twitter-poll style).
   const canVoteInline =
     !!onVote && !closed && !scheduled && rankie.votingType === "single" &&
@@ -5206,7 +5206,7 @@ function RankieCard({ rankie: rankieIn, onOpen, onOpenAuthor, menuSlot, moreMenu
         <TypePill item={rankie} />
         {!hideCategory && <TagPills tags={rankie.tags} />}
       </div>
-      {/* #13: ẩn tiêu đề tự tạo "A vs B" (trùng đúng tên 2 phương án) — lá cờ VS đã nói lên
+      {/* #13: ẩn tiêu đề tự tạo "A vs B" (trùng đúng tên 2 lựa chọn) — lá cờ VS đã nói lên
           đối đầu; chỉ hiện tiêu đề khi chủ post đặt tiêu đề riêng. */}
       {!isRedundantVersusTitle(rankie) && (
         <div style={{ fontFamily: displayFont, fontWeight: 700, fontSize: 20, lineHeight: 1.25, color: C.text, marginBottom: 12, overflowWrap: "anywhere" }}>
@@ -5310,7 +5310,7 @@ function RankieCard({ rankie: rankieIn, onOpen, onOpenAuthor, menuSlot, moreMenu
             );
           })}
           {extraCount > 0 && (
-            <div style={captionText}>+{extraCount} phương án khác</div>
+            <div style={captionText}>+{extraCount} lựa chọn khác</div>
           )}
         </div>
       )}
@@ -5397,7 +5397,7 @@ function TournamentFeedHero({ t, data, roundName }) {
     const border = v === "win" ? "#F2BC48" : v === "lose" ? "#6b6b6b" : col;
     return (
       <div style={{ width: size, height: size, borderRadius: Math.round(size * 0.22), overflow: "hidden", position: "relative", flexShrink: 0, border: `${size >= 56 ? 3 : 2.5}px solid ${border}`, background: `linear-gradient(160deg, ${col}, ${col}bb)`, display: "grid", placeItems: "center", boxShadow: v === "win" ? "0 0 14px rgba(242,188,72,0.5)" : v === "live" ? `0 0 12px ${col}66` : "none", filter: v === "lose" ? "grayscale(1)" : "none", opacity: v === "lose" ? 0.5 : 1 }}>
-        {ref.imageUrl ? <Pic src={ref.imageUrl} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} /> : <span style={{ fontSize: Math.round(size * (ref.emoji ? 0.5 : 0.42)), fontFamily: bodyFont, fontWeight: 700, color: "#fff" }}>{ref.emoji || initialOf(ref.name)}</span>}
+        {ref.imageUrl ? <Pic w={400} src={ref.imageUrl} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} /> : <span style={{ fontSize: Math.round(size * (ref.emoji ? 0.5 : 0.42)), fontFamily: bodyFont, fontWeight: 700, color: "#fff" }}>{ref.emoji || initialOf(ref.name)}</span>}
         {ribbon && (
           <div style={{ position: "absolute", top: 0, right: 0, width: size * 0.8, height: size * 0.8, overflow: "hidden", pointerEvents: "none" }}>
             <div style={{ position: "absolute", top: size * 0.14, right: -size * 0.26, transform: "rotate(45deg)", width: size * 1.1, textAlign: "center", background: C.goldFill, color: "#1B1205", fontFamily: bodyFont, fontWeight: 700, fontSize: 10, letterSpacing: 0.8, padding: "2px 0" }}>WINNER</div>
@@ -5689,7 +5689,7 @@ function TournamentCarousel({ t, onOpenTournament, onOpenRankie, onOpenAuthor, o
 // Carousel Series trên feed: vuốt ngang qua từng chapter (kiểu bài nhiều ảnh của Instagram).
 // Dùng scroll-snap gốc của trình duyệt → mượt, không cần bắt cử chỉ tay thủ công; chấm tròn
 // (dots) đồng bộ vị trí. Giới hạn maxInline chapter render sẵn; quá số đó → slide cuối mời vào
-// chi tiết series (tránh nặng khi series quá dài — đúng phương án dự phòng).
+// chi tiết series (tránh nặng khi series quá dài — đúng lựa chọn dự phòng).
 function SeriesFeedCarousel({ chapters, seriesName, renderCard, onOpenChapter, maxInline = 6 }) {
   const [idx, setIdx] = useState(0);
   // Lazy-mount: chỉ dựng slide đang xem ± 1 (còn lại là khung rỗng nhẹ) → feed không phải
@@ -6115,7 +6115,7 @@ function PinTile({ item, onOpen, rank, fixedRatio }) {
     ? <Pic src={o.image} w={400} alt="" style={fill} />
     : <div style={{ position: "absolute", inset: 0, background: col }}>
         <div style={{ position: "absolute", top: 0, bottom: 0, left: side ? "50%" : 0, width: "50%", display: "grid", placeItems: "center", fontSize: 30 }}>
-          {o?.image ? <Pic src={o.image} alt="" style={{ width: "70%", aspectRatio: "1", objectFit: "contain" }} /> : (o?.emoji || <span style={{ fontWeight: 700, color: ON_SIDE }}>{(o?.label || "?").charAt(0).toUpperCase()}</span>)}
+          {o?.image ? <Pic w={400} src={o.image} alt="" style={{ width: "70%", aspectRatio: "1", objectFit: "contain" }} /> : (o?.emoji || <span style={{ fontWeight: 700, color: ON_SIDE }}>{(o?.label || "?").charAt(0).toUpperCase()}</span>)}
         </div>
       </div>;
   let art;
@@ -6449,7 +6449,7 @@ const COMMENT_EMOJIS = ["😀","😂","🥰","😍","😎","🤔","😢","😡",
 const iconGhost = { background: "none", border: "none", cursor: "pointer", padding: 4, display: "grid", placeItems: "center", borderRadius: 8 };
 
 // Ô soạn bình luận/trả lời: text + emoji picker + đính ảnh (mô phỏng). `extra` là phần
-// chọn phương án ủng hộ (chỉ dùng cho bình luận gốc).
+// chọn lựa chọn ủng hộ (chỉ dùng cho bình luận gốc).
 function CommentComposer({ value, onChange, onSubmit, placeholder, image, setImage, extra, submitLabel = "Đăng", compact, busy = false, error = null }) {
   const [showEmoji, setShowEmoji] = useState(false);
   const uploading = typeof image === "string" && image.startsWith("blob:"); // ảnh còn đang tải lên
@@ -6495,7 +6495,7 @@ function CommentComposer({ value, onChange, onSubmit, placeholder, image, setIma
   );
 }
 
-// Dropdown chọn phương án ủng hộ (đa chọn) — dùng khi Rankie có > 4 phương án.
+// Dropdown chọn lựa chọn ủng hộ (đa chọn) — dùng khi Rankie có > 4 lựa chọn.
 function SupportDropdown({ options, selected, onToggle }) {
   const [open, setOpen] = useState(false);
   const sel = options.filter((o) => selected.includes(o.id));
@@ -6503,7 +6503,7 @@ function SupportDropdown({ options, selected, onToggle }) {
     <div style={{ position: "relative" }}>
       <button onClick={() => setOpen((o) => !o)} style={{ width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, padding: "9px 12px", borderRadius: 10, border: `1px solid ${C.border}`, background: C.bg, color: C.text, fontFamily: bodyFont, fontSize: 14, cursor: "pointer" }}>
         <span style={{ color: sel.length ? C.text : C.textFaint, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-          {sel.length ? sel.map((o) => o.label).join(", ") : "Chọn phương án ủng hộ (có thể chọn nhiều)"}
+          {sel.length ? sel.map((o) => o.label).join(", ") : "Chọn lựa chọn ủng hộ (có thể chọn nhiều)"}
         </span>
         <ChevronDown size={16} color={C.textMuted} style={{ flexShrink: 0 }} />
       </button>
@@ -6655,7 +6655,7 @@ function CommentsSection({ initialComments, getSupportLabel, supportOptions, pro
   const supportPicker = supportOptions && supportOptions.length > 0 && (
     <div style={{ marginTop: 8 }}>
       <div style={{ fontFamily: bodyFont, fontSize: 12, color: C.textFaint, marginBottom: 6 }}>
-        {promptLabel || "Bạn ủng hộ phương án nào? (chọn nhiều, để trống là trung lập)"}
+        {promptLabel || "Bạn ủng hộ lựa chọn nào? (chọn nhiều, để trống là trung lập)"}
       </div>
       {supportOptions.length > 4 ? (
         <SupportDropdown options={supportOptions} selected={draftSupport} onToggle={toggleSupport} />
@@ -6730,7 +6730,7 @@ function CommentsSection({ initialComments, getSupportLabel, supportOptions, pro
   );
 }
 
-// Nhãn phương án ủng hộ GỌN: 1–2 → nhãn màu nhỏ; ≥3 → 1 nhãn "ủng hộ N" + chấm màu, chạm để xem hết.
+// Nhãn lựa chọn ủng hộ GỌN: 1–2 → nhãn màu nhỏ; ≥3 → 1 nhãn "ủng hộ N" + chấm màu, chạm để xem hết.
 // Luôn nằm trên 1 dòng (trước đây 3–4 nhãn tự xuống dòng rất rối).
 function SupportBadges({ labels, prefix }) {
   const [open, setOpen] = useState(false);
@@ -6764,7 +6764,7 @@ function CommentRow({ c, small = false, getSupportLabel, supportPrefix, onReact,
           <span style={{ color: C.textFaint, fontFamily: bodyFont, fontSize: 12, whiteSpace: "nowrap", flexShrink: 0 }}>{timeAgo(c.createdAt)}</span>
         </div>
         {c.text && <div style={{ color: C.text, fontFamily: bodyFont, fontSize: small ? 13.5 : 14, lineHeight: 1.45, wordBreak: "break-word", marginTop: 2 }}><MentionText text={c.text} /></div>}
-        {c.image && <Pic src={c.image} alt="Ảnh trong bình luận" style={{ display: "block", marginTop: 6, maxWidth: small ? 140 : 200, maxHeight: small ? 140 : 200, borderRadius: 10, objectFit: "cover" }} />}
+        {c.image && <Pic w={400} src={c.image} alt="Ảnh trong bình luận" style={{ display: "block", marginTop: 6, maxWidth: small ? 140 : 200, maxHeight: small ? 140 : 200, borderRadius: 10, objectFit: "cover" }} />}
         <div style={{ marginTop: 6, display: "flex", gap: 16, alignItems: "center" }}>
           {onReply && <button onClick={onReply} style={{ background: "none", border: "none", padding: 0, cursor: "pointer", fontFamily: bodyFont, fontSize: 12.5, fontWeight: 700, color: replying ? C.gold : C.textMuted }}>Trả lời</button>}
           {onReact && (
@@ -7052,7 +7052,7 @@ function ChapterCover({ p }) {
       {p.caption && <div style={{ padding: "0 16px 12px", fontFamily: bodyFont, fontSize: 14, color: C.textMuted, lineHeight: 1.4, display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{p.caption}</div>}
       {img ? (
         <div style={{ position: "relative", width: "100%", aspectRatio: "4 / 3", overflow: "hidden", background: C.surfaceRaised }}>
-          <Pic src={img} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: p.media?.focus && img === p.media?.url ? `${p.media.focus.x}% ${p.media.focus.y}%` : undefined }} />
+          <Pic w={400} src={img} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: p.media?.focus && img === p.media?.url ? `${p.media.focus.x}% ${p.media.focus.y}%` : undefined }} />
         </div>
       ) : optImgs.length === 2 ? (
         // Đối đầu: 2 ảnh VUÔNG cạnh nhau + VS (không kéo giãn lên cả thẻ)
@@ -7062,7 +7062,7 @@ function ChapterCover({ p }) {
               {i === 1 && <span style={{ fontFamily: logoFont, fontStyle: "italic", fontWeight: 700, fontSize: 18, color: C.gold, flexShrink: 0 }}>VS</span>}
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ width: "100%", aspectRatio: "1 / 1", borderRadius: 14, overflow: "hidden", background: C.surfaceRaised }}>
-                  {o.image ? <Pic src={o.image} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <div style={{ width: "100%", height: "100%", display: "grid", placeItems: "center", fontSize: 44 }}>{o.emoji}</div>}
+                  {o.image ? <Pic w={400} src={o.image} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <div style={{ width: "100%", height: "100%", display: "grid", placeItems: "center", fontSize: 44 }}>{o.emoji}</div>}
                 </div>
                 <div style={{ marginTop: 6, textAlign: "center", fontFamily: bodyFont, fontWeight: 600, fontSize: 14, color: C.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{o.label}</div>
               </div>
@@ -7363,7 +7363,7 @@ function PodiumViz({ options, onVote, votedId, isClosed }) {
               <div key={c.id} onClick={clickable ? (e) => onVote(c.id, e) : undefined} style={{ display: "flex", alignItems: "center", gap: 9, cursor: clickable ? "pointer" : "default", padding: "3px 4px", borderRadius: 8, background: picked ? C.goldSoft : "transparent" }}>
                 <span style={{ width: 24, textAlign: "center", fontFamily: monoFont, fontWeight: 700, fontSize: 12, color: C.textMuted, flexShrink: 0 }}>#{rank}</span>
                 <span style={{ width: 26, height: 26, borderRadius: 7, background: C.surfaceRaised, display: "grid", placeItems: "center", flexShrink: 0, overflow: "hidden", fontSize: 16 }}>
-                  {c.image ? <Pic src={c.image} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : (c.emoji || <span style={{ width: 8, height: 8, borderRadius: 99, background: c.color, display: "block" }} />)}
+                  {c.image ? <Pic w={160} src={c.image} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : (c.emoji || <span style={{ width: 8, height: 8, borderRadius: 99, background: c.color, display: "block" }} />)}
                 </span>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8, marginBottom: 3 }}>
@@ -7638,7 +7638,7 @@ function RankieDetailView({ rankie, options, setOptions, voted, setVoted, onBack
   const commentsBoxRef = useRef(null);
   const onStage = options.length === 2 && activeChart === "head_to_head" && !isUnlimited; // đối đầu: khối xanh đậm
   const titleInStage = onStage && !rankie.caption && !rankie.media;
-  const votedOption = chartVotedId ? displayOptions.find((o) => o.id === chartVotedId) || null : null; // phương án mình đã chọn (bài 1 lựa chọn)
+  const votedOption = chartVotedId ? displayOptions.find((o) => o.id === chartVotedId) || null : null; // lựa chọn mình đã chọn (bài 1 lựa chọn)
 
   return (
     <div>
@@ -7667,7 +7667,7 @@ function RankieDetailView({ rankie, options, setOptions, voted, setVoted, onBack
             isUnlimited && !isClosed ? <span key="ul" style={{ display: "inline-flex", alignItems: "center", gap: 3, color: C.teal }}><Flame size={11} /> Không giới hạn</span> : null,
           ]} />} />
         )}
-        {/* #13: ẩn tiêu đề tự tạo "A vs B" (trùng tên 2 phương án) — chỉ hiện tiêu đề riêng của chủ post. */}
+        {/* #13: ẩn tiêu đề tự tạo "A vs B" (trùng tên 2 lựa chọn) — chỉ hiện tiêu đề riêng của chủ post. */}
         {!isRedundantVersusTitle(rankie) && !titleInStage && (
           <div style={{ fontFamily: displayFont, fontWeight: 600, fontSize: 25, letterSpacing: "-0.02em", color: C.text, marginBottom: 12, lineHeight: 1.25, overflowWrap: "anywhere" }}>
             {rankie.title}
@@ -7810,7 +7810,7 @@ function RankieDetailView({ rankie, options, setOptions, voted, setVoted, onBack
           clickableChart ? null : (
           <div style={{ marginBottom: 20 }}>
             <div style={{ fontFamily: bodyFont, fontSize: 14, color: C.textFaint, marginBottom: 8 }}>
-              Bấm liên tục để tăng vote cho phương án yêu thích — không giới hạn số lần!
+              Bấm liên tục để tăng vote cho lựa chọn yêu thích — không giới hạn số lần!
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               {options.map((o) => {
@@ -7876,7 +7876,7 @@ function RankieDetailView({ rankie, options, setOptions, voted, setVoted, onBack
           !voted ? (
             <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 20 }}>
               <div style={{ fontFamily: bodyFont, fontSize: 14, color: C.textFaint, marginBottom: 2 }}>
-                Chọn các phương án bạn ủng hộ (được chọn nhiều):
+                Chọn các lựa chọn bạn ủng hộ (được chọn nhiều):
               </div>
               {options.map((o) => {
                 const active = multiSelected.includes(o.id);
@@ -8031,7 +8031,7 @@ function RankieDetailView({ rankie, options, setOptions, voted, setVoted, onBack
             {!clickableChart && (
               <div style={{ marginBottom: 12 }}>
                 <div style={{ fontFamily: bodyFont, fontSize: 14, color: C.textFaint, marginBottom: 8 }}>
-                  {voted ? "Bình chọn của bạn (bấm lại để hủy, hoặc chọn phương án khác):" : "Bình chọn của bạn:"}
+                  {voted ? "Bình chọn của bạn (bấm lại để hủy, hoặc chọn lựa chọn khác):" : "Bình chọn của bạn:"}
                 </div>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(96px, 1fr))", gap: 10 }}>
                   {options.map((o) => {
@@ -10649,7 +10649,7 @@ function BigScreen({ title, live, items, hidden, ended, status, onClose }) {
             const pct = total ? Math.round((x.count / total) * 100) : 0;
             return (
               <div key={x.id} style={{ display: "flex", alignItems: "center", gap: "clamp(10px, 1.4vw, 24px)" }}>
-                {(x.image || x.emoji) && <span style={{ flexShrink: 0, width: `clamp(44px, ${Math.min(16, 60 / rows.length)}vh, 170px)`, aspectRatio: "1 / 1", borderRadius: 16, overflow: "hidden", display: "grid", placeItems: "center", background: C.surfaceRaised, fontSize: "clamp(26px, 5vh, 64px)" }}>{x.image ? <Pic src={x.image} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : x.emoji}</span>}
+                {(x.image || x.emoji) && <span style={{ flexShrink: 0, width: `clamp(44px, ${Math.min(16, 60 / rows.length)}vh, 170px)`, aspectRatio: "1 / 1", borderRadius: 16, overflow: "hidden", display: "grid", placeItems: "center", background: C.surfaceRaised, fontSize: "clamp(26px, 5vh, 64px)" }}>{x.image ? <Pic w={400} src={x.image} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : x.emoji}</span>}
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, marginBottom: 8, fontWeight: 700, fontSize: "clamp(18px, 2.2vw, 38px)", lineHeight: 1.2 }}>
                     <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{x.label}</span>
@@ -11447,7 +11447,7 @@ function DeckPresenterView({ deck, onBack, contacts, onSessionEnd }) {
 
   // Export CSV — one section per question
   const handleExportCSV = () => {
-    const rows = [["Câu hỏi", "Phương án", "Lượt chọn", "Tỷ lệ (%)"]];
+    const rows = [["Câu hỏi", "Lựa chọn", "Lượt chọn", "Tỷ lệ (%)"]];
     deck.questions.forEach((q, qi) => {
       const qTotal = Object.values(counts[qi]).reduce((s, v) => s + v, 0) || 1;
       q.options.forEach((o) => {
@@ -12240,7 +12240,7 @@ function RankieComposerPreview({ options, votingType, chartType, setChartType, v
   const versusPalette = DUEL; // đỏ vs xanh (Kamehameha)
   const previewOpts = options.map((o, i) => ({
     id: "p" + i,
-    label: (o.label && o.label.trim()) || o.preview?.name || o.preview?.user || `Phương án ${i + 1}`,
+    label: (o.label && o.label.trim()) || o.preview?.name || o.preview?.user || `Lựa chọn ${i + 1}`,
     emoji: o.emoji || null,
     image: o.image || null,
     color: versus ? versusPalette[i % 2] : rankPalette[i % 6],
@@ -12373,7 +12373,7 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
   const [openAtLocal, setOpenAtLocal] = useState(""); // "" = lên sóng ngay; giá trị datetime-local = hẹn giờ
   const [chartType, setChartType] = useState(editItem?.chartType || "bar");
   const [rankieKind, setRankieKind] = useState((editItem?.chartType === "head_to_head" || (editItem?.type === "rankie" && (editItem?.options?.length === 2))) ? "versus" : "ranking"); // 'versus'=Đối đầu | 'ranking'
-  // Đối đầu (head_to_head) không có "nhiều phương án" → tự chuyển về "1 đáp án".
+  // Đối đầu (head_to_head) không có "nhiều lựa chọn" → tự chuyển về "1 đáp án".
   useEffect(() => { if (rankieKind === "versus" && votingType === "multiple") setVotingType("single"); }, [rankieKind, votingType]);
   // Thanh icon composer (Rankie): popover đang mở + bật/tắt khung hashtag.
   const [openTool, setOpenTool] = useState(null); // 'media'|'vote'|'privacy'|'time'|'schedule'|'sticker'|'more'|null
@@ -12381,7 +12381,7 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
   // Bấm ra ngoài khung hashtag → thu gọn (giữ tag, hiện dạng chip icon).
   const [advancedOpen, setAdvancedOpen] = useState(false); // thu gọn cài đặt nâng cao
   const [emojiPickerFor, setEmojiPickerFor] = useState(null);
-  // Custom "voted" marker — replaces the default "VOTED" label next to whichever
+  // Custom "voted" marker — replaces the default "Đã chọn" label next to whichever
   // option the viewer picked, with a sticker/image the creator chose instead.
   // null means "use the default VOTED label".
   const [voteMarker, setVoteMarker] = useState(null); // { emoji, image } | null
@@ -12679,7 +12679,7 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
   deckQuestions.forEach((q, qi) => {
     if (!q.text.trim()) deckSubmitIssues.push(`Câu ${qi + 1}: chưa nhập nội dung câu hỏi`);
     else if (q.votingType !== "text" && q.votingType !== "rating" && q.options.filter((o) => (o.label||"").trim()).length < 2) {
-      deckSubmitIssues.push(`Câu ${qi + 1}: cần ít nhất 2 phương án có nội dung`);
+      deckSubmitIssues.push(`Câu ${qi + 1}: cần ít nhất 2 lựa chọn có nội dung`);
     } else if (deckMode === "exam" && q.votingType !== "text" && !q.options.some((o) => o.correct)) {
       deckSubmitIssues.push(`Câu ${qi + 1}: chưa đánh dấu đáp án đúng`);
     }
@@ -12765,7 +12765,7 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
   const canSubmit = title.trim() && opts.filter((o) => o.label.trim() || o.refId).length >= 2;
   const rankieIssues = [];
   if (!title.trim()) rankieIssues.push("tiêu đề");
-  if (opts.filter((o) => o.label.trim() || o.refId).length < 2) rankieIssues.push(rankieKind === "versus" ? "tên cho cả hai bên" : "ít nhất 2 phương án");
+  if (opts.filter((o) => o.label.trim() || o.refId).length < 2) rankieIssues.push(rankieKind === "versus" ? "tên cho cả hai bên" : "ít nhất 2 lựa chọn");
 
   const submit = () => {
     if (!canSubmit) return;
@@ -12802,12 +12802,12 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
       title,
       subtitle:
         votingType === "multiple"
-          ? "Chọn nhiều phương án"
+          ? "Chọn nhiều lựa chọn"
           : votingType === "unlimited"
           ? "Bình chọn không giới hạn"
           : votingType === "rating"
           ? "Đánh giá"
-          : "Chọn 1 phương án",
+          : "Chọn 1 lựa chọn",
       category: undefined, // đã bỏ hệ thống danh mục — chỉ dùng hashtag
       tags,
       live: true,
@@ -12826,7 +12826,7 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
       participants: 0,
       options: finalOptions,
       // Custom sticker/image shown next to whichever option the viewer picked, in
-      // place of the default "VOTED" label — null falls back to that default.
+      // place of the default "Đã chọn" label — null falls back to that default.
       voteMarker,
       // Only ever used by the "Đối đầu" (head-to-head) chart, which needs exactly two
       // options — filled in here so it renders correctly even if the viewer later
@@ -13197,7 +13197,7 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
                   <div key={i} style={{ position: "relative", flex: "1 1 0", minWidth: 0, padding: 8, borderRadius: 26, background: SIDE[i], color: ON_SIDE, display: "flex", flexDirection: "column", gap: 8 }}>
                     <div style={{ position: "relative", aspectRatio: "1 / 0.86", borderRadius: 18, overflow: "hidden" }}>
                       <button onClick={() => mockUpload(i)} title="Ảnh nền banner" aria-label={o.image ? `Đổi ảnh bên ${i + 1}` : `Thêm ảnh bên ${i + 1}`} style={{ position: "absolute", inset: 0, padding: 0, border: "none", background: o.image ? "transparent" : "rgba(29,21,0,.08)", color: ON_SIDE, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6, fontFamily: bodyFont, fontSize: 14, fontWeight: 500, cursor: "pointer" }}>
-                        {o.image ? <Pic src={o.image} alt="" style={{ width: "100%", height: "100%", objectFit: isNoBg(o.image) ? "contain" : "cover" }} /> : <><ImagePlus size={28} />Thêm ảnh</>}
+                        {o.image ? <Pic w={400} src={o.image} alt="" style={{ width: "100%", height: "100%", objectFit: isNoBg(o.image) ? "contain" : "cover" }} /> : <><ImagePlus size={28} />Thêm ảnh</>}
                       </button>
                       {o.image && (
                         <div style={{ position: "absolute", top: 6, right: 6, display: "flex", gap: 6 }}>
@@ -13240,14 +13240,14 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
                   onChange={(e) => updateOpt(i, { label: e.target.value })}
                 />
                 {opts.length > 2 && (
-                  <button onClick={() => setOpts((prev) => prev.filter((_, idx) => idx !== i))} title="Bỏ phương án" aria-label={`Bỏ lựa chọn ${i + 1}`} style={{ width: 36, height: 44, padding: 0, display: "grid", placeItems: "center", background: "none", border: "none", color: C.textFaint, cursor: "pointer", flexShrink: 0 }}><X size={16} /></button>
+                  <button onClick={() => setOpts((prev) => prev.filter((_, idx) => idx !== i))} title="Bỏ lựa chọn" aria-label={`Bỏ lựa chọn ${i + 1}`} style={{ width: 36, height: 44, padding: 0, display: "grid", placeItems: "center", background: "none", border: "none", color: C.textFaint, cursor: "pointer", flexShrink: 0 }}><X size={16} /></button>
                 )}
               </div>
               );
             })}
           </div>
           )}
-          {/* Đính kèm cho phương án: bảng 3 mục riêng Emoji · Ảnh/Video · GIF */}
+          {/* Đính kèm cho lựa chọn: bảng 3 mục riêng Emoji · Ảnh/Video · GIF */}
           {emojiPickerFor != null && opts[emojiPickerFor] && !opts[emojiPickerFor].refType && (
             <MediaPickerSheet
               title={`Hình cho ${opts[emojiPickerFor].label.trim() || `lựa chọn ${emojiPickerFor + 1}`}`}
@@ -13380,7 +13380,7 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
                 {q.answers.map((a, ai) => (
                   <div key={a.id} style={{ position: "relative", border: `2px solid ${accents[ai % 4]}`, borderRadius: 18, padding: 8, display: "flex", flexDirection: "column", gap: 8 }}>
                     <button onClick={() => setPathEmojiPickerFor(pathEmojiPickerFor === `a:${q.id}:${a.id}` ? null : `a:${q.id}:${a.id}`)} aria-label={`Ảnh cho lựa chọn ${ai + 1}`} style={{ width: "100%", height: 84, padding: 0, border: "none", borderRadius: 12, overflow: "hidden", background: C.surfaceRaised, color: C.textMuted, cursor: "pointer", display: "grid", placeItems: "center", fontFamily: bodyFont, fontSize: 13 }}>
-                      {a.image ? <Pic src={a.image} alt="" style={{ width: "100%", height: 84, objectFit: "cover", display: "block" }} />
+                      {a.image ? <Pic w={400} src={a.image} alt="" style={{ width: "100%", height: 84, objectFit: "cover", display: "block" }} />
                         : a.emoji ? <span style={{ fontSize: 40, lineHeight: 1 }}>{a.emoji}</span>
                         : <span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}><ImagePlus size={20} color={accents[ai % 4]} />Ảnh / emoji</span>}
                     </button>
@@ -13450,7 +13450,7 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
             {pathEndings.map((e, ei) => (
               <div key={e.id} style={{ position: "relative", background: C.surface, border: `1px solid ${C.border}`, borderRadius: 18, padding: 8 }}>
                 <button onClick={() => setPathEmojiPickerFor(pathEmojiPickerFor === `e:${e.id}` ? null : `e:${e.id}`)} aria-label={`Ảnh cho kết thúc ${ei + 1}`} style={{ width: "100%", height: 96, padding: 0, border: "none", borderRadius: 12, overflow: "hidden", background: C.surfaceRaised, color: C.textMuted, cursor: "pointer", display: "grid", placeItems: "center", fontFamily: bodyFont, fontSize: 13 }}>
-                  {e.image ? <Pic src={e.image} alt="" style={{ width: "100%", height: 96, objectFit: "cover", display: "block" }} />
+                  {e.image ? <Pic w={400} src={e.image} alt="" style={{ width: "100%", height: 96, objectFit: "cover", display: "block" }} />
                     : e.emoji ? <span style={{ fontSize: 44, lineHeight: 1 }}>{e.emoji}</span>
                     : <span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}><ImagePlus size={20} color={C.gold} />Ảnh / emoji</span>}
                 </button>
@@ -13666,7 +13666,7 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
                     value={q.text} onChange={(e) => updateDeckQ(qi, { text: e.target.value })} />
                   <button onClick={() => pickDeckMedia(qi, null, !!q.image)} title="Ảnh / video / GIF cho câu hỏi" aria-label="Đính kèm cho câu hỏi"
                     style={{ width: 42, height: 42, borderRadius: 10, flexShrink: 0, overflow: "hidden", padding: 0, display: "grid", placeItems: "center", border: `1px solid ${q.image ? C.gold : C.border}`, background: C.surface, color: C.textMuted, cursor: "pointer" }}>
-                    {q.image ? <Pic src={q.image} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <Paperclip size={16} />}
+                    {q.image ? <Pic w={160} src={q.image} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <Paperclip size={16} />}
                   </button>
                 </div>
 
@@ -13676,15 +13676,15 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
                   onChange={(e) => updateDeckQ(qi, { votingType: e.target.value })}
                   style={{ ...input, marginBottom: 10, padding: "8px 10px", fontSize: 14, cursor: "pointer" }}
                 >
-                  <option value="single">{deckMode === "exam" ? "Chọn 1 đáp án" : "1 phương án"}</option>
-                  <option value="multiple">{deckMode === "exam" ? "Chọn nhiều đáp án" : "Nhiều phương án"}</option>
+                  <option value="single">{deckMode === "exam" ? "Chọn 1 đáp án" : "1 lựa chọn"}</option>
+                  <option value="multiple">{deckMode === "exam" ? "Chọn nhiều đáp án" : "Nhiều lựa chọn"}</option>
                   {deckMode === "survey" && <option value="rating">Thang sao</option>}
                   <option value="text">Dạng text (tự luận)</option>
                 </select>
 
                 {/* options */}
                 {q.votingType === "rating" ? (
-                  <div style={captionText}>Thang 1–5 sao, không cần nhập phương án.</div>
+                  <div style={captionText}>Thang 1–5 sao, không cần nhập lựa chọn.</div>
                 ) : q.votingType === "text" ? (
                   deckMode === "exam" ? (
                     <div>
@@ -13727,13 +13727,13 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
                             borderColor: deckMode === "exam" && o.correct ? "#4ADE8055" : C.border,
                             background: deckMode === "exam" && o.correct ? "#4ADE8011" : C.surface,
                           }}
-                          placeholder={`Phương án ${oi + 1}`}
+                          placeholder={`Lựa chọn ${oi + 1}`}
                           value={o.label}
                           onChange={(e) => updateDeckOpt(qi, oi, e.target.value)}
                         />
-                        <button onClick={() => pickDeckMedia(qi, oi, !!q.options[oi]?.image)} title="Ảnh / video / GIF cho đáp án" aria-label={`Đính kèm cho phương án ${oi + 1}`}
+                        <button onClick={() => pickDeckMedia(qi, oi, !!q.options[oi]?.image)} title="Ảnh / video / GIF cho đáp án" aria-label={`Đính kèm cho lựa chọn ${oi + 1}`}
                           style={{ width: 36, height: 36, borderRadius: 9, flexShrink: 0, overflow: "hidden", padding: 0, display: "grid", placeItems: "center", border: `1px solid ${o.image ? C.gold : C.border}`, background: C.surface, color: C.textMuted, cursor: "pointer" }}>
-                          {o.image ? <Pic src={o.image} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <Paperclip size={14} />}
+                          {o.image ? <Pic w={160} src={o.image} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <Paperclip size={14} />}
                         </button>
                         {q.options.length > 2 && (
                           <button onClick={() => removeDeckOpt(qi, oi)} style={{ background: "none", border: "none", color: C.textFaint, cursor: "pointer", padding: 4, flexShrink: 0 }}>
@@ -13743,13 +13743,13 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
                       </div>
                     ))}
                     {deckMode === "exam" && !q.options.some((o) => o.correct) && (
-                      <div title="Bấm ô tròn/vuông bên trái phương án đúng" style={{ display: "flex", alignItems: "center", gap: 6, fontFamily: bodyFont, fontSize: 12, color: C.textMuted, marginTop: 2 }}>
+                      <div title="Bấm ô tròn/vuông bên trái lựa chọn đúng" style={{ display: "flex", alignItems: "center", gap: 6, fontFamily: bodyFont, fontSize: 12, color: C.textMuted, marginTop: 2 }}>
                         <CheckCircle2 size={13} /> Chạm vào ô bên trái để đánh dấu đáp án đúng
                       </div>
                     )}
                     <button onClick={() => addDeckOpt(qi)}
                       style={{ alignSelf: "flex-start", background: "none", border: "none", color: C.teal, fontFamily: bodyFont, fontSize: 12, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 4, marginTop: 2 }}>
-                      <PlusCircle size={13} /> Thêm phương án
+                      <PlusCircle size={13} /> Thêm lựa chọn
                     </button>
                   </div>
                 )}
@@ -14503,7 +14503,7 @@ function TournamentView({ guest = false, tournamentId, onBack, onOpenRankie, cur
                 {roster.map((c) => (
                   <button key={c.name} onClick={() => { setFocusName(c.name); setRosterOpen(true); }} style={{ background: "none", border: "none", padding: 0, cursor: "pointer", minWidth: 0, textAlign: "center" }}>
                     <div style={{ width: "100%", aspectRatio: "1 / 1", borderRadius: 12, overflow: "hidden", position: "relative", background: c.color ? `linear-gradient(160deg, ${c.color}, ${c.color}cc)` : C.surfaceRaised, border: `1px solid ${c.color || C.border}`, display: "grid", placeItems: "center" }}>
-                      {c.imageUrl ? <Pic src={c.imageUrl} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} /> : <span style={{ fontSize: c.emoji ? 26 : 22, fontFamily: bodyFont, fontWeight: 700 }}>{c.emoji || initialOf(c.name)}</span>}
+                      {c.imageUrl ? <Pic w={400} src={c.imageUrl} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} /> : <span style={{ fontSize: c.emoji ? 26 : 22, fontFamily: bodyFont, fontWeight: 700 }}>{c.emoji || initialOf(c.name)}</span>}
                     </div>
                     <div style={{ fontFamily: bodyFont, fontSize: 12, fontWeight: 600, color: C.text, marginTop: 5, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{c.name}</div>
                   </button>
@@ -14517,7 +14517,7 @@ function TournamentView({ guest = false, tournamentId, onBack, onOpenRankie, cur
                   const focused = focusName === c.name;
                   const pennant = (
                     <div style={{ width: 124, height: 156, flexShrink: 0, borderRadius: "10px 10px 0 0", clipPath: "polygon(0 0,100% 0,100% 100%,50% 78%,0 100%)", background: c.color ? `linear-gradient(160deg, ${c.color}, ${c.color}cc)` : C.surfaceRaised, display: "grid", placeItems: "center", overflow: "hidden", position: "relative" }}>
-                      {c.imageUrl ? <Pic src={c.imageUrl} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} /> : <span style={{ fontSize: c.emoji ? 52 : 40, marginTop: -18, fontFamily: bodyFont, fontWeight: 700 }}>{c.emoji || initialOf(c.name)}</span>}
+                      {c.imageUrl ? <Pic w={400} src={c.imageUrl} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} /> : <span style={{ fontSize: c.emoji ? 52 : 40, marginTop: -18, fontFamily: bodyFont, fontWeight: 700 }}>{c.emoji || initialOf(c.name)}</span>}
                     </div>
                   );
                   const text = (
@@ -14611,7 +14611,7 @@ function TournamentView({ guest = false, tournamentId, onBack, onOpenRankie, cur
             const isPhantom = (m, r) => isDeadAt(r, m.position ?? 0);
             const av = (ref, size) => ref
               ? (ref.imageUrl
-                  ? <Pic src={ref.imageUrl} alt="" style={{ width: size, height: size, borderRadius: 7, objectFit: "cover", flexShrink: 0, background: C.surfaceRaised }} />
+                  ? <Pic w={160} src={ref.imageUrl} alt="" style={{ width: size, height: size, borderRadius: 7, objectFit: "cover", flexShrink: 0, background: C.surfaceRaised }} />
                   : <div style={{ width: size, height: size, borderRadius: 7, flexShrink: 0, display: "grid", placeItems: "center", fontSize: Math.round(size * 0.55), background: ref.color ? ref.color + "26" : C.surfaceRaised, border: `1px solid ${ref.color || C.border}` }}>{ref.emoji || <span style={{ fontFamily: bodyFont, fontWeight: 700, fontSize: Math.round(size * 0.45), color: C.text }}>{initialOf(ref.name)}</span>}</div>)
               : <div style={{ width: size, height: size, borderRadius: 7, flexShrink: 0, background: C.surfaceRaised, border: `1px dashed ${C.border}` }} />;
             const hseg = (xa, xb, y, col) => <div style={{ position: "absolute", left: Math.min(xa, xb), top: y - 1, width: Math.abs(xa - xb) || 2, height: 2, background: col }} />;
@@ -14695,7 +14695,7 @@ function TournamentView({ guest = false, tournamentId, onBack, onOpenRankie, cur
                     {champ ? (
                       <div style={{ background: C.goldSoft, border: `1px solid ${C.gold}`, borderRadius: 10, padding: "8px" }}>
                         <div style={{ width: 44, height: 44, margin: "0 auto", borderRadius: 10, overflow: "hidden", position: "relative", background: champ.color ? champ.color + "33" : C.surfaceRaised, display: "grid", placeItems: "center" }}>
-                          {champ.imageUrl ? <Pic src={champ.imageUrl} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} /> : <span style={{ fontSize: 24 }}>{champ.emoji || "🏆"}</span>}
+                          {champ.imageUrl ? <Pic w={160} src={champ.imageUrl} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} /> : <span style={{ fontSize: 24 }}>{champ.emoji || "🏆"}</span>}
                         </div>
                         <div style={{ fontFamily: bodyFont, fontWeight: 700, fontSize: 14, color: C.gold, marginTop: 5, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{champ.name}</div>
                       </div>
@@ -14773,7 +14773,7 @@ function MatchSheet({ match: m, roundName, isOwner, isPrediction, onClose, onCus
   // Avatar kiểu LÁ CỜ cổ điển (màu đội + notch dưới) — to, dễ nhìn.
   const flagAv = (ref, img, w) => (
     <div style={{ width: w, height: Math.round(w * 1.18), borderRadius: 12, overflow: "hidden", position: "relative", flexShrink: 0, clipPath: "polygon(0 0,100% 0,100% 100%,50% 86%,0 100%)", background: ref?.color ? `linear-gradient(160deg, ${ref.color}, ${ref.color}cc)` : C.surfaceRaised, border: `1px solid ${ref?.color || C.border}`, display: "grid", placeItems: "center" }}>
-      {img ? <Pic src={img} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} /> : <span style={{ fontSize: Math.round(w * 0.5) }}>{ref?.emoji || "🏳️"}</span>}
+      {img ? <Pic w={400} src={img} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} /> : <span style={{ fontSize: Math.round(w * 0.5) }}>{ref?.emoji || "🏳️"}</span>}
     </div>
   );
   const saveCustom = () => {
@@ -14928,7 +14928,7 @@ function BracketPreview({ contestants, swapSel, onTap, nameOf }) {
     const c = contestants[i];
     return (
       <div style={{ width: size, height: size, borderRadius: 99, overflow: "hidden", position: "relative", background: C.surfaceRaised, display: "grid", placeItems: "center", fontSize: Math.round(size * 0.55), boxShadow: sel ? `0 0 0 3px ${C.gold}` : gold ? `0 0 0 2px ${C.gold}` : `0 0 0 1px ${C.border}`, transform: sel ? "scale(1.12)" : "none", transition: "transform .15s, box-shadow .15s" }}>
-        {c?.image ? <Pic src={c.image} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} /> : (c?.emoji || <span style={{ fontFamily: bodyFont, fontWeight: 700, fontSize: Math.round(size * 0.42), color: C.text }}>{(nameOf(c, i) || "?").trim().charAt(0).toUpperCase()}</span>)}
+        {c?.image ? <Pic w={400} src={c.image} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} /> : (c?.emoji || <span style={{ fontFamily: bodyFont, fontWeight: 700, fontSize: Math.round(size * 0.42), color: C.text }}>{(nameOf(c, i) || "?").trim().charAt(0).toUpperCase()}</span>)}
       </div>
     );
   };
@@ -15330,14 +15330,14 @@ function ProfileGridTile({ item, onOpen, onLongPress }) {
   const live = !isShare && item.type === "rankie" && item.live && !isRankieClosed(item);
   const pic = (o, size) => (
     <div style={{ width: size, height: size, borderRadius: 99, background: o?.color || C.surfaceRaised, display: "grid", placeItems: "center", overflow: "hidden", flexShrink: 0, fontSize: size * 0.55, fontFamily: bodyFont, fontWeight: 700, color: "#fff", boxShadow: "0 2px 6px rgba(0,0,0,.35)" }}>
-      {o?.image || o?.imageUrl ? <Pic src={o.image || o.imageUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : o?.emoji ? o.emoji : (o?.label || o?.name || "?").trim().charAt(0).toUpperCase()}
+      {o?.image || o?.imageUrl ? <Pic w={160} src={o.image || o.imageUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : o?.emoji ? o.emoji : (o?.label || o?.name || "?").trim().charAt(0).toUpperCase()}
     </div>
   );
 
   let art = null;
   if (cover) {
     art = (<>
-      <Pic src={cover} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
+      <Pic w={400} src={cover} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
       <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to top, rgba(6,20,14,.9), rgba(6,20,14,.55) 45%, rgba(6,20,14,0) 80%)" }} />
     </>);
   } else if (opts.length === 2) {
@@ -15981,7 +15981,7 @@ function ProfileView({
             <button key={h.key} onClick={h.onClick} title={`${h.label} · ${h.count} phần`} style={{ width: 64, flexShrink: 0, background: "none", border: "none", padding: 0, cursor: "pointer", textAlign: "center" }}>
               <div style={{ width: 60, height: 60, margin: "0 auto", borderRadius: 99, padding: 2, background: `conic-gradient(${C.gold}, #8a6a24, ${C.gold})` }}>
                 <div style={{ width: "100%", height: "100%", borderRadius: 99, border: `2px solid ${C.bg}`, background: C.surface, display: "grid", placeItems: "center", overflow: "hidden", fontSize: 24 }}>
-                  {h.img ? <Pic src={h.img} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : h.emoji ? h.emoji : <h.Icon size={22} color={C.gold} />}
+                  {h.img ? <Pic w={160} src={h.img} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : h.emoji ? h.emoji : <h.Icon size={22} color={C.gold} />}
                 </div>
               </div>
               <div style={{ fontFamily: bodyFont, fontSize: 12, color: C.textMuted, marginTop: 5, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{h.label}</div>
@@ -16381,7 +16381,7 @@ function apiCommentToProto(c) {
   };
 }
 
-// Bài hai phương án: cặp màu đối đầu chung (kể cả bài cũ lưu đỏ/xanh dương mặc định hoặc chưa có màu).
+// Bài hai lựa chọn: cặp màu đối đầu chung (kể cả bài cũ lưu đỏ/xanh dương mặc định hoặc chưa có màu).
 const optColor = (c, i, n) => (n === 2 && (!c || /^#(E23B3B|2F6BFF)$/i.test(c)) ? DUEL[i] : hexColor(c, OPT_FALLBACK[i % OPT_FALLBACK.length]));
 function apiSummaryToProto(s) {
   const base = {
@@ -18246,7 +18246,14 @@ export default function RankevApp() {
   }), [showToast]);
 
   const voteSeq = useRef({}); // { [rankieId]: lần bấm mới nhất } — kết quả của lần bấm cũ về muộn thì bỏ
-  const feedVoteBusy = useRef(new Set()); // rankie đang gửi phiếu từ feed (chặn bấm đúp)
+  const feedVoteBusy = useRef(new Set()); // rankie đang nạp bản đầy đủ để lấy id thật của lựa chọn
+  const feedVoteLast = useRef({}); // { [rankieId]: { optId, at } } — chặn chạm đúp thành "chọn rồi bỏ"
+  // Phiếu của cùng một bài gửi LẦN LƯỢT: đổi ý liên tục thì lựa chọn sau cùng luôn là phiếu được lưu.
+  const voteChain = useRef({});
+  const queueVote = (id, optionIds) => {
+    const run = () => (optionIds.length ? api.rankies.vote(id, optionIds) : api.rankies.unvote(id));
+    return (voteChain.current[id] = (voteChain.current[id] || Promise.resolve()).catch(() => {}).then(run));
+  };
   // Bài thật từ API có id dạng UUID; bài mock có id ngắn ("r1"…). Chỉ gọi API cho bài thật.
   const isApiId = (id) => typeof id === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
   const toOptionIds = (val) => (Array.isArray(val) ? val : val != null ? [val] : []);
@@ -18277,7 +18284,8 @@ export default function RankevApp() {
       const isLatest = () => voteSeq.current[rankieId] === seq;
       const prevOptions = liveOptions[rankieId]; // số phiếu TRƯỚC khi bấm — để hoàn lại nếu lỗi
       // Bỏ hết lựa chọn = HUỶ PHIẾU (trước đây gửi mảng rỗng → 400, phiếu vẫn còn trên server).
-      (optionIds.length > 0 ? api.rankies.vote(rankieId, optionIds) : api.rankies.unvote(rankieId))
+      // "Không giới hạn": mỗi lần gõ là một phiếu cộng thêm, không cần chờ nhau.
+      (isTap ? api.rankies.vote(rankieId, optionIds) : queueVote(rankieId, optionIds))
         .then((res) => { if (res && res.options && isLatest()) syncServerVotes(rankieId, res.options); })
         .catch((e) => {
           showToast(e?.message || "Bình chọn thất bại");
@@ -18301,11 +18309,13 @@ export default function RankevApp() {
   // phiếu hiện tại (sau khi nạp bản đầy đủ) phải đi qua hàm nội bộ riêng, không dùng chung
   // chữ ký (trước đây event bị hiểu nhầm là "phiếu hiện tại" → bấm lại để huỷ không ăn).
   const voteOnFeed = (rankie, optId) => {
-    // Đang gửi phiếu cho bài này → bỏ qua lần bấm tiếp (bấm đúp từng gây 2 lượt vote song song).
     if (feedVoteBusy.current.has(rankie.id)) return;
+    const last = feedVoteLast.current[rankie.id];
+    if (last && last.optId === optId && Date.now() - last.at < 450) return;
+    feedVoteLast.current[rankie.id] = { optId, at: Date.now() };
     voteOnFeedWith(rankie, optId, undefined);
   };
-  // Lỗi → lấy lại trạng thái THẬT từ server (tránh hiện "VOTED" mà số phiếu sai).
+  // Lỗi → lấy lại trạng thái THẬT từ server (tránh hiện "Đã chọn" mà số phiếu sai).
   const resyncRankie = (id) => api.posts.get(id).then((full) => {
     if (!full || full.type !== "rankie") return;
     setLiveOptions((prev) => ({ ...prev, [id]: apiRankieToProto(full).options }));
@@ -18331,7 +18341,7 @@ export default function RankevApp() {
         const mine = full.myVote?.optionIds?.[0] ?? null;
         setVotedMap((prev) => ({ ...prev, [rankie.id]: mine }));
         voteOnFeedWith({ ...rankie, options: proto.options }, real.id, mine);
-      }).catch((e) => { busy.delete(rankie.id); showToast(e?.message || "Bình chọn thất bại"); });
+      }).catch((e) => showToast(e?.message || "Bình chọn thất bại")).finally(() => busy.delete(rankie.id));
       return;
     }
     const cur = curOverride !== undefined ? curOverride : (singleVotedId(votedMap[rankie.id] ?? null) ?? null);
@@ -18355,11 +18365,11 @@ export default function RankevApp() {
     if (isApiId(rankie.id)) {
       // Bấm lại lựa chọn đang chọn = huỷ phiếu THẬT trên server (trước đây chỉ đổi tạm ở máy
       // rồi bị đồng bộ lại → trông như "bấm không ăn").
-      busy.add(rankie.id);
-      (off ? api.rankies.unvote(rankie.id) : api.rankies.vote(rankie.id, toOptionIds(newVal)))
-        .then((res) => { if (res && res.options) syncServerVotes(rankie.id, res.options); })
-        .catch((e) => { showToast(e?.message || "Bình chọn thất bại"); resyncRankie(rankie.id); })
-        .finally(() => busy.delete(rankie.id));
+      const seq = (voteSeq.current[rankie.id] = (voteSeq.current[rankie.id] || 0) + 1);
+      const isLatest = () => voteSeq.current[rankie.id] === seq;
+      queueVote(rankie.id, off ? [] : toOptionIds(newVal))
+        .then((res) => { if (res && res.options && isLatest()) syncServerVotes(rankie.id, res.options); })
+        .catch((e) => { showToast(e?.message || "Bình chọn thất bại"); if (isLatest()) resyncRankie(rankie.id); });
     }
     if (!off) {
       const opt = getOptions(rankie).find((o) => o.id === optId);

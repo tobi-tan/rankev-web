@@ -100,5 +100,11 @@ Rút gọn bảng đính kèm (chủ dự án góp ý bảng emoji/ảnh/GIF rư
 - Bục vinh danh: ảnh đứng trên bệ, bệ cao thấp theo phiếu (`PodiumViz`). Thẻ xếp hạng ngoài bảng tin có ảnh nhỏ từng lựa chọn.
 - Tạo giải đấu cùng bố cục với Tạo xếp hạng: hàng ảnh + tên, "Ai đi tiếp" nằm trong hàng cài đặt, dòng trống không tính là đấu thủ.
 
+Đợt kiểm tra độ mượt (web + backend), đã lên `main` 26/12/2026:
+- Đo trên máy giả lập yếu (chậm 4 lần): bấm vote hiện kết quả khoảng 0,1 giây, chuyển tab dưới 0,1, cuộn hầu như không rớt khung hình. Máy chủ ghi phiếu 2,1 → 0,53 giây (hàm SQL `rk_set_vote`), giải đấu 1,04 → 0,35.
+- Đổi ý khi phiếu trước còn đang gửi không còn bị bỏ qua: phiếu cùng một bài gửi lần lượt (`queueVote`), lần chọn sau cùng được lưu.
+- Ô ảnh nhỏ dùng `w` 160/400; `vercel.json` cho máy giữ lại tệp `/assets`. Chữ dùng thống nhất "Lựa chọn" (không "Phương án"), "Đã chọn" (không "VOTED").
+- Chỗ chậm lớn còn lại: máy chủ miễn phí ngủ khi vắng khách, lần mở đầu chờ khoảng 16 giây.
+
 Đề xuất, chờ chủ dự án chọn:
 1. Trước khi ra mắt: nâng gói máy chủ Render (gói miễn phí ngủ khi vắng khách, lần mở đầu chậm).

@@ -120,6 +120,7 @@ async function doRefresh() {
 // → không lẫn). prefetch(path) để tải trước (chạm tên tác giả, lúc app rảnh).
 const CACHEABLE = /^\/users\/(me\/posts|[0-9a-f-]{36}(\/posts)?|handle\/[^/?]+(\/posts)?)$/i;
 const CACHE_TTL = 60_000;
+const inflight = new Map(); // key → lời hứa của GET đang bay
 const getCache = new Map(); // key → { at, data?, p? }
 const cloneData = (d) => { try { return typeof structuredClone === 'function' ? structuredClone(d) : JSON.parse(JSON.stringify(d)); } catch { return d; } };
 export function clearApiCache() { getCache.clear(); }
@@ -137,8 +138,18 @@ export async function apiFetch(path, options = {}) {
       return cloneData(data);
     } catch (e) { getCache.delete(key); throw e; }
   }
+  if (method === 'GET' && !Object.keys(options).length) {
+    // Nhiều màn cùng hỏi một địa chỉ lúc mở app → dùng chung một yêu cầu đang bay.
+    const key = (getAccessToken() || '').slice(-16) + ' ' + path;
+    if (!inflight.has(key)) {
+      const p = apiFetchRaw(path, options).finally(() => { if (inflight.get(key) === p) inflight.delete(key); });
+      inflight.set(key, p);
+    }
+    return cloneData(await inflight.get(key));
+  }
+  if (method !== 'GET') inflight.clear(); // đọc sau khi ghi thì phải hỏi lại, không dùng câu trả lời cũ
   const out = await apiFetchRaw(path, options);
-  if (method !== 'GET') getCache.clear();
+  if (method !== 'GET') { getCache.clear(); inflight.clear(); }
   return out;
 }
 /** Tải trước (bỏ qua lỗi) — kết quả vào bộ đệm hồ sơ. */
