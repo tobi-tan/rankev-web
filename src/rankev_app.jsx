@@ -429,6 +429,9 @@ const SHOW_DEMO_CONTENT = (() => { try { return localStorage.getItem("rankev.dem
 // Metadata mỗi tầng RankUp: nhãn + màu (teal → vàng → cam-lửa).
 // Tin nhắn riêng đang ẩn (chủ dự án đồng ý 24/12/2026). Bật lại: đổi thành true, mã và máy chủ vẫn còn đủ.
 const CHAT_ENABLED = false;
+// Khảo sát và Bài thi tạm ẩn khỏi bảng tin và "Tạo mới" (chủ dự án chốt 27/12/2026: tập trung vào xếp hạng).
+// Bài cũ vẫn mở được từ link, hồ sơ và lịch sử. Bật lại: đổi thành true.
+const QUIZ_ENABLED = false;
 const RANK_TIERS = [
   null,
   { key: 1, label: "Quan tâm", color: C.teal },
@@ -2952,7 +2955,7 @@ function PresentationHistoryView({ history, onOpenSession, onBack }) {
     { id: "path", label: "Câu chuyện" },
     { id: "survey", label: "Khảo sát" },
     { id: "exam", label: "Bài thi" },
-  ];
+  ].filter((t) => QUIZ_ENABLED || !/survey|exam/.test(t.id) || history.some((e) => e.type === "deck" && (e.deckMode === "exam") === (t.id === "exam")));
 
   const openEntry = (entry) => onOpenSession(entry);
 
@@ -3101,7 +3104,7 @@ function ParticipationHistoryView({ history, onOpenRankie, onOpenPath, onOpenDec
     { id: "path", label: "Câu chuyện" },
     { id: "survey", label: "Khảo sát" },
     { id: "exam", label: "Bài thi" },
-  ];
+  ].filter((t) => QUIZ_ENABLED || !/survey|exam/.test(t.id) || history.some((e) => e.type === "deck" && (e.deckMode === "exam") === (t.id === "exam")));
 
   const openEntry = (entry) => {
     if (entry.type === "rankie") onOpenRankie(entry.itemId);
@@ -5794,7 +5797,7 @@ function PlayTile({ item, done, wide, onOpen }) {
 function pickNext(items, { isDone, skipId, types, max = 4 }) {
   const ok = (it) => it && it.id !== skipId && !it._hiddenNow && !it.seriesId && !isMyPost(it) && it.type !== "share" && !isDone(it) && !(it.type === "rankie" && isRankieClosed(it));
   const out = [];
-  types.forEach((k) => { const f = items.find((it) => postTypeKey(it) === k && ok(it) && !out.includes(it)); if (f) out.push(f); });
+  types.forEach((k) => { if (!QUIZ_ENABLED && /survey|exam/.test(k)) return; const f = items.find((it) => postTypeKey(it) === k && ok(it) && !out.includes(it)); if (f) out.push(f); });
   return out.slice(0, max);
 }
 // Hàng "Chơi tiếp" ở cuối màn kết quả.
@@ -5938,7 +5941,7 @@ function FeedView({ daily = null, classics = [], feedItems, seriesMap, votedMap,
     { id: "path", label: "Câu chuyện", icon: GitBranch },
     { id: "deck", label: "Khảo sát", icon: Layers },
     { id: "exam", label: "Bài thi", icon: Edit3 },
-  ];
+  ].filter((t) => QUIZ_ENABLED || !/deck|exam/.test(t.id));
   const currentLabel = typeOptions.find((t) => t.id === typeFilter)?.label || "Tất cả";
   // Gần cuối danh sách → nạp trang tiếp. Dựng lại theo số bài: trang vừa nạp có thể vẫn ngắn hơn màn
   // hình (đang lọc theo loại) → còn thấy mốc thì nạp tiếp.
@@ -12113,7 +12116,7 @@ function CreateTypeList({ onPick }) {
     { key: "survey", type: "deck", label: "Khảo sát", desc: "Hỏi ý kiến, không chấm điểm" },
     { key: "exam", type: "exam", label: "Bài thi", desc: "Có đáp án đúng, tự chấm điểm" },
     { key: "tournament", type: "tournament", label: "Giải đấu", desc: "Đấu loại từng cặp tới vô địch" },
-  ];
+  ].filter((t) => QUIZ_ENABLED || !/survey|exam/.test(t.key));
   const box = { minWidth: 0, border: "none", borderRadius: 28, padding: 18, display: "flex", flexDirection: "column", alignItems: "flex-start", textAlign: "left", fontFamily: bodyFont };
   const half = (chart, label, desc, Icon) => (
     <button onClick={() => onPick({ type: "rankie", chart })} style={{ flex: "1 1 0", minWidth: 0, minHeight: 112, padding: 14, display: "flex", flexDirection: "column", alignItems: "flex-start", border: "none", borderRadius: 18, background: "#fff", color: ON_SIDE, fontFamily: bodyFont, textAlign: "left", cursor: "pointer" }}>
@@ -15775,8 +15778,9 @@ function ProfileView({
     { id: "decks",   label: "Khảo sát", icon: Layers,    count: theirDecks.length },
     { id: "exams",   label: "Bài thi",   icon: Edit3,     count: theirExams.length },
     { id: "tournaments", label: "Giải đấu", icon: Trophy, count: tournamentTiles.length },
+  ].filter((o) => QUIZ_ENABLED || !/decks|exams/.test(o.id) || o.count > 0).concat([
     ...(canManage && (trashedPosts.length > 0 || tab === "trash") ? [{ id: "trash", label: "Thùng rác", icon: Trash2, count: trashedPosts.length }] : []),
-  ];
+  ]);
   const currentFilterLabel = filterOptions.find((o) => o.id === tab)?.label || "Tất cả";
 
   // Every card type gets the same options menu, so build it once here rather than
@@ -15883,7 +15887,7 @@ function ProfileView({
             <div style={{ padding: "0 18px 8px", fontFamily: bodyFont, fontWeight: 700, fontSize: 18, color: C.text }}>Cài đặt</div>
             <SheetRow icon={Edit3} label="Sửa hồ sơ" onClick={() => { setSettingsOpen(false); setEditOpen(true); }} />
             {mod && <SheetRow icon={ShieldCheck} label="Quyền riêng tư" onClick={() => { setSettingsOpen(false); setPrivacyOpen(true); }} />}
-            {onReplayOnboarding && <SheetRow icon={Sparkles} label="Xem lại phần giới thiệu" hint="Chơi thử: đối đầu · câu chuyện · khảo sát · bài thi" onClick={() => { setSettingsOpen(false); onReplayOnboarding(); }} />}
+            {onReplayOnboarding && <SheetRow icon={Sparkles} label="Xem lại phần giới thiệu" hint="Chơi thử vài cặp đối đầu và câu chuyện" onClick={() => { setSettingsOpen(false); onReplayOnboarding(); }} />}
             {onToggleTheme && <SheetRow icon={theme === "light" ? Moon : Sun} label={theme === "light" ? "Chuyển giao diện tối" : "Chuyển giao diện sáng"} onClick={() => { onToggleTheme(); setSettingsOpen(false); }} />}
             {isAdmin && !pageSession.active() && <SheetRow icon={Repeat} label="Chuyển sang Rankev" hint="Đăng bài, trả lời dưới tên tài khoản chính thức" onClick={async () => {
               setSettingsOpen(false);
@@ -17682,7 +17686,8 @@ function IntroDeck({ onStart }) {
     ["path", "Câu chuyện", "Truyện tương tác nhiều kết thúc"],
     ["exam", "Bài thi", "Làm đề trên điện thoại, có điểm ngay"],
     ["survey", "Khảo sát", "Khảo sát qua link / QR"],
-  ];
+    ["tournament", "Giải đấu", "Đấu loại từng cặp tới vô địch"],
+  ].filter(([k]) => QUIZ_ENABLED || !/survey|exam/.test(k));
   return (
     <div style={{ display: "flex", flexDirection: "column", minHeight: "100%" }}>
       <div ref={ref} onScroll={onScroll} style={{ display: "flex", overflowX: "auto", scrollSnapType: "x mandatory", scrollbarWidth: "none", flex: 1 }}>
@@ -17732,14 +17737,14 @@ function IntroDeck({ onStart }) {
         </div>
         {/* 4 · 4 cách chơi */}
         <div style={slide}>
-          <div style={h2}>4 cách để chơi</div>
+          <div style={h2}>{types.length} cách để chơi</div>
           <div style={sub}>Chạm “Chơi thử” để thử ngay.</div>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
             {types.map(([k, name, desc]) => {
               const m = POST_TYPE_META[k]; const Icon = m.icon; const img = data?.covers?.[k];
               const n = data?.byType?.[k];
               return (
-                <div key={k} style={{ position: "relative", height: 150, borderRadius: 26, overflow: "hidden", background: hueFill(k), color: img ? "#fff" : hueOn(k), textAlign: "left" }}>
+                <div key={k} style={{ gridColumn: types.length % 2 && k === types[0][0] ? "1 / -1" : undefined, position: "relative", height: 150, borderRadius: 26, overflow: "hidden", background: hueFill(k), color: img ? "#fff" : hueOn(k), textAlign: "left" }}>
                   {img && <Pic src={img} w={400} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />}
                   {img && <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to top, rgba(0,0,0,.85), rgba(0,0,0,.1) 70%)" }} />}
                   <span style={{ position: "absolute", top: 12, left: 14 }}><Icon size={24} /></span>
@@ -18551,6 +18556,7 @@ export default function RankevApp() {
   // Feed kiểu MXH: chỉ lọc theo LOẠI bài (không lọc danh mục — sắp xếp đã xử lý ở trên).
   const feedItems = feedItemsAll
     .filter((item) => {
+      if (!QUIZ_ENABLED && item.type === "deck") return false;
       if (typeFilter === "all") return true;
       if (typeFilter === "deck") return item.type === "deck" && item.deckMode !== "exam";
       if (typeFilter === "exam") return item.type === "deck" && item.deckMode === "exam";

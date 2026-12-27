@@ -106,5 +106,10 @@ Rút gọn bảng đính kèm (chủ dự án góp ý bảng emoji/ảnh/GIF rư
 - Ô ảnh nhỏ dùng `w` 160/400; `vercel.json` cho máy giữ lại tệp `/assets`. Chữ dùng thống nhất "Lựa chọn" (không "Phương án"), "Đã chọn" (không "VOTED").
 - Chỗ chậm lớn còn lại: máy chủ miễn phí ngủ khi vắng khách, lần mở đầu chờ khoảng 16 giây.
 
+Hướng sản phẩm chủ dự án chốt 27/12/2026 (đọc trước khi thêm tính năng):
+- Rankev là nơi mọi người cùng XẾP HẠNG và tranh luận. Giữ: Xếp hạng, Đối đầu, Giải đấu, Câu chuyện. Khảo sát và Bài thi tạm ẩn (`QUIZ_ENABLED = false`; bài cũ vẫn mở được từ link/hồ sơ).
+- KHÔNG làm chuỗi ngày (họ thấy nặng nề). Đồng ý: so kết quả với bạn bè; bỏ bớt kiểu biểu đồ (dạng hiển thị tự chọn theo số lựa chọn).
+- Màn vote/kết quả phải đẹp, giữ chân người xem; giao diện nhiều màu hiện tại bị chê rối. Đang thử bằng bản bấm riêng: 5 phim, đối đầu, 10 lựa chọn, "Top 5 của tôi" (xếp cả danh sách, hạng 1 được nhiều điểm nhất, so với top chung), Câu chuyện chạm chọn ngay trên ảnh. Họ ưng rồi mới đưa vào app.
+
 Đề xuất, chờ chủ dự án chọn:
 1. Trước khi ra mắt: nâng gói máy chủ Render (gói miễn phí ngủ khi vắng khách, lần mở đầu chậm).
