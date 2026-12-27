@@ -110,6 +110,8 @@ Hướng sản phẩm chủ dự án chốt 27/12/2026 (đọc trước khi thê
 - Rankev là nơi mọi người cùng XẾP HẠNG và tranh luận. Giữ: Xếp hạng, Đối đầu, Giải đấu, Câu chuyện. Khảo sát và Bài thi tạm ẩn (`QUIZ_ENABLED = false`; bài cũ vẫn mở được từ link/hồ sơ).
 - KHÔNG làm chuỗi ngày (họ thấy nặng nề). Đồng ý: so kết quả với bạn bè; bỏ bớt kiểu biểu đồ (dạng hiển thị tự chọn theo số lựa chọn).
 - Màn vote/kết quả phải đẹp, giữ chân người xem; giao diện nhiều màu hiện tại bị chê rối. Đang thử bằng bản bấm riêng: 5 phim, đối đầu, 10 lựa chọn, "Top 5 của tôi" (xếp cả danh sách, hạng 1 được nhiều điểm nhất, so với top chung), Câu chuyện chạm chọn ngay trên ảnh. Họ ưng rồi mới đưa vào app.
+- Góp ý vòng 2 (27/12/2026): không dùng đường nối chằng chịt để so hai bảng (thay bằng nút đổi "Top của mọi người / Top của bạn", ảnh tự chạy về chỗ, và bảng ô đậm nhạt); lựa chọn trong Câu chuyện không được che ảnh (trên ảnh chỉ có số nhỏ, chữ nằm ở khung dưới). Giao diện đơn giản, đủ thông tin; kết quả phải nhiều hơn con số %: cách biệt, số lần đổi ngôi, cuộc đua 7 ngày xem lại được, mỗi nhóm chọn ai.
+- Bản bấm thử: https://claude.ai/artifact/D7y1dgLCZkQakvf5TrcLMq
 
 Đề xuất, chờ chủ dự án chọn:
 1. Trước khi ra mắt: nâng gói máy chủ Render (gói miễn phí ngủ khi vắng khách, lần mở đầu chậm).
