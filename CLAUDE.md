@@ -119,7 +119,11 @@ Hướng sản phẩm chủ dự án chốt 27/12/2026 (đọc trước khi thê
 - Kiểu mới "Top 5 của tôi" (`votingType: "ranking"`): xếp tối đa 5 hạng, hạng 1 nhiều điểm nhất, so với top chung (`RankingResults`). Khi trình chiếu, mỗi người chỉ chọn hạng 1.
 - Câu chuyện (`StoryScene`): ảnh không bị che, trên ảnh chỉ có số, chữ nằm khung dưới; người soạn chạm ảnh để đặt số.
 - Soạn bài không còn chọn kiểu biểu đồ; xem trước đúng màn người xem thấy, không số giả.
-- Chưa làm, đã đồng ý: so kết quả với bạn bè.
+
+So kết quả với bạn bè (web + backend), đã lên `main` 28/12/2026:
+- Chọn xong bấm "Rủ bạn bè so kết quả" → gửi link có `?so=<mã>`; bạn chọn xong thì hai người thấy lựa chọn của nhau ở bài đó (`useFriends`, `FriendInvite`, `FriendsBlock`, `FriendRow`). Người chưa đăng nhập vẫn thấy ai rủ; mã giữ qua bước đăng nhập (`stashInvite`).
+- Riêng tư: chỉ cặp đã mời/nhận lời mới thấy phiếu của nhau, có nút "Thôi so"; ai đã chọn từ trước thì phải bấm "So ngay". Đừng mở rộng thành tự hiện phiếu của người theo dõi.
+- Chủ dự án (28/12/2026): được dùng Canva phụ việc khi cần đồ hoạ (ảnh giới thiệu, ảnh kho ứng dụng, ảnh bìa mẫu).
 
 Đề xuất, chờ chủ dự án chọn:
 1. Trước khi ra mắt: nâng gói máy chủ Render (gói miễn phí ngủ khi vắng khách, lần mở đầu chậm).

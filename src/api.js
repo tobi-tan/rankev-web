@@ -343,6 +343,12 @@ export const rankies = {
   myVote(id) { return apiFetch(`/rankies/${id}/votes/me`); },
   results(id) { return apiFetch(`/rankies/${id}/results`); },
   insights(id) { return apiFetch(`/rankies/${id}/insights`); }, // số liệu gộp cho màn kết quả
+  // So kết quả với bạn bè: chỉ người mời và người nhận lời thấy lựa chọn của nhau.
+  inviteCode(id) { return apiFetch(`/rankies/${id}/invite`); },
+  inviter(id, code) { return apiFetch(`/rankies/${id}/invite/${code}`); },
+  friends(id) { return apiFetch(`/rankies/${id}/friends`); },
+  acceptInvite(id, code) { return apiFetch(`/rankies/${id}/friends`, { method: 'POST', body: { code } }); },
+  removeFriend(id, userId) { return apiFetch(`/rankies/${id}/friends/${userId}`, { method: 'DELETE' }); },
   timeline(id, limit = 5) { return apiFetch(`/rankies/${id}/timeline?limit=${limit}`); },
 };
 

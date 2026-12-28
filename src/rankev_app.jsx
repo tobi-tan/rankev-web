@@ -159,6 +159,10 @@ const RESULT_CSS = `
 .rkr-area{position:relative;border-radius:18px;overflow:hidden}.rkr-area svg{display:block;width:100%;height:150px}.rkr-area span{position:absolute;color:#fff;font-weight:600;font-size:14px}.rkr-days{display:flex;justify-content:space-between;font-size:13px;color:var(--textMuted);margin-top:6px}
 .rkr-go{display:block;width:100%;min-height:52px;padding:0 18px;border-radius:16px;font-weight:600;font-size:16px;text-align:center!important}.rkr .rkr-go{background:var(--text);color:var(--bg)}.rkr .rkr-go:disabled{opacity:.4;cursor:default}
 .rkr .rkr-lk{min-height:44px;padding:0 6px;font-weight:600;font-size:15px;color:var(--textMuted);text-decoration:underline;text-underline-offset:3px}
+.rkr-fr{border-radius:18px;background:var(--sur);overflow:hidden}.rkr-fr>button{display:flex;align-items:center;gap:11px;width:100%;min-height:66px;padding:8px 14px 8px 10px}.rkr-fr .t{flex:1}.rkr-fr .t b{display:block;font-size:16px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}.rkr-fr .t small{display:block;font-size:14px;line-height:1.3;color:var(--textMuted);overflow-wrap:anywhere}
+.rkr-fr .p{flex:none;padding:5px 11px;border-radius:99px;font-size:14px;font-weight:600;background:var(--surfaceRaised)}.rkr-fr .p.y{background:var(--you);color:#1d1500}
+.rkr-pair{display:grid;grid-template-columns:22px minmax(0,1fr) minmax(0,1fr);gap:6px 8px;align-items:center;padding:4px 12px 12px;font-size:14px;line-height:1.2}.rkr-pair i{font-style:normal;font-weight:700;text-align:center}.rkr-pair small{color:var(--textMuted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rkr-pair>div{display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 8px 4px 4px;border-radius:12px;background:var(--surfaceRaised);font-weight:600;overflow-wrap:anywhere}.rkr-pair>div.y{box-shadow:inset 0 0 0 3px var(--you)}.rkr-pair .rkr-im{flex:none;width:34px;height:40px;border-radius:8px;font-size:18px}
+.rkr-inv{display:flex;align-items:center;gap:12px;margin-bottom:16px;padding:12px 14px;border-radius:18px;background:var(--sur)}.rkr-inv .t{flex:1;font-size:15px;line-height:1.35}.rkr-inv .t b{font-weight:600}
 .rkr-hint{font-size:15px;color:var(--textMuted);margin-bottom:14px!important}
 @media(prefers-reduced-motion:reduce){.rkr *{transition:none!important;animation:none!important}}
 `;
@@ -4892,6 +4896,151 @@ function RankieBoard({ rankie, options, voted, onPick, onPickMany, isClosed, loc
   );
 }
 
+// ----- So kết quả với bạn bè -----
+// Link mời có đuôi ?so=<mã>. Mã được giữ lại qua bước đăng nhập/đăng ký rồi mới dùng tới.
+const INVITES_KEY = "rankev_invites";
+const readInvites = () => { try { return JSON.parse(localStorage.getItem(INVITES_KEY)) || {}; } catch { return {}; } };
+const dropInvite = (id) => { const m = readInvites(); delete m[id]; try { localStorage.setItem(INVITES_KEY, JSON.stringify(m)); } catch { /* */ } };
+function stashInvite(url) {
+  const id = String(url || "").match(LINK_POST_RE)?.[2]?.toLowerCase(), code = String(url || "").match(/[?&]so=([\w-]{30,60})/)?.[1];
+  if (id && code) { try { localStorage.setItem(INVITES_KEY, JSON.stringify({ ...readInvites(), [id]: code })); } catch { /* */ } }
+  return url;
+}
+const friendName = (u) => u?.name || u?.handle || "Bạn của bạn";
+function FriendFace({ u, size = 42 }) {
+  return (
+    <span aria-hidden style={{ width: size, height: size, borderRadius: 99, overflow: "hidden", display: "grid", placeItems: "center", background: u.avatarColor || C.goldSoft, fontSize: size * 0.45, fontWeight: 700, flexShrink: 0 }}>
+      {u.avatarUrl ? <Pic src={u.avatarUrl} w={160} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : (u.avatarEmoji || friendName(u).charAt(0).toUpperCase())}
+    </span>
+  );
+}
+// Giống nhau bao nhiêu %: xếp top thì tính theo điểm trùng (hạng càng cao càng nặng), chọn nhiều thì theo số lựa chọn chung.
+function likeness(mine, theirs, ranking) {
+  if (!ranking) { const all = new Set([...mine, ...theirs]).size; return all ? Math.round((mine.filter((id) => theirs.includes(id)).length / all) * 100) : 0; }
+  const pt = (l, id) => { const i = l.indexOf(id); return i < 0 ? 0 : l.length - i; };
+  const max = (mine.length * (mine.length + 1)) / 2;
+  return max ? Math.min(100, Math.round((mine.reduce((t, id) => t + Math.min(pt(mine, id), pt(theirs, id)), 0) / max) * 100)) : 0;
+}
+
+function useFriends(rankie, mineIds) {
+  const id = rankie.id;
+  const on = isUuid(id) && usesBoard(rankie);
+  const voted = mineIds.length > 0;
+  const [invite, setInvite] = useState(null); // { code, inviter }: lời mời đang chờ
+  const [joined, setJoined] = useState(null); // người mời vừa nhận lời: hiện kết quả ngay ở đầu màn
+  const [friends, setFriends] = useState([]);
+  const [busy, setBusy] = useState(false);
+  const wasVoted = useRef(voted); // đã chọn từ trước khi mở link thì phải bấm đồng ý mới so
+  useEffect(() => {
+    setInvite(null); setJoined(null); setFriends([]); wasVoted.current = voted;
+    const code = on && readInvites()[String(id).toLowerCase()];
+    if (!code) return undefined;
+    let alive = true;
+    api.rankies.inviter(id, code).then((r) => { if (r.self) dropInvite(id); else if (alive) setInvite({ code, inviter: r.inviter }); })
+      .catch((e) => { if (e?.status === 404) dropInvite(id); });
+    return () => { alive = false; };
+  }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const alive = useRef(true);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
+  // Phiếu vừa bấm có thể chưa ghi kịp ở máy chủ: hỏi lại vài lần.
+  const load = useCallback((left = 3) => api.rankies.friends(id).then((r) => {
+    if (!alive.current) return;
+    if (r.voted) setFriends(r.friends); else if (left) setTimeout(() => alive.current && load(left - 1), 1200);
+  }).catch(() => {}), [id]);
+  useEffect(() => { if (on && voted) load(); }, [on, voted, load]);
+  const accept = useCallback(() => {
+    if (!invite || busy) return;
+    setBusy(true);
+    api.rankies.acceptInvite(id, invite.code).then((r) => { dropInvite(id); if (!alive.current) return; setJoined(invite.inviter); setInvite(null); if (r.voted) setFriends(r.friends); else load(); })
+      .catch(() => {}).finally(() => { if (alive.current) setBusy(false); });
+  }, [id, invite, busy, load]);
+  useEffect(() => { if (invite && voted && !wasVoted.current) accept(); }, [invite, voted]); // eslint-disable-line react-hooks/exhaustive-deps
+  return {
+    on, voted, invite, joined, friends, busy, accept,
+    dismiss: () => { dropInvite(id); setInvite(null); },
+    remove: (uid) => { const before = friends; setFriends((p) => p.filter((f) => f.id !== uid)); setJoined((j) => (j?.id === uid ? null : j)); api.rankies.removeFriend(id, uid).catch(() => setFriends(before)); },
+  };
+}
+
+function FriendRow({ f, rankie, options, mineIds, onRemove, startOpen = false }) {
+  const [open, setOpen] = useState(startOpen);
+  const ranking = isRanking(rankie), many = ranking || rankie.votingType === "multiple";
+  const opt = (id) => options.find((o) => o.id === id);
+  const theirs = f.optionIds.filter(opt), mine = mineIds.filter(opt);
+  const like = likeness(mine, theirs, ranking), same = !many && theirs[0] === mine[0];
+  const cell = (id, y, k) => { const o = opt(id); return !o ? <span key={k} /> : <div key={k} className={y ? "y" : undefined}>{(o.image || o.emoji || o.flag) && <Face o={o} w={160} />}<span>{o.label}</span></div>; };
+  return (
+    <div className="rkr-fr">
+      <button aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        <FriendFace u={f} />
+        <span className="t"><b>{friendName(f)}</b><small>{ranking ? `Hạng 1: ${opt(theirs[0])?.label || "—"}` : `Chọn ${theirs.map((id) => opt(id).label).join(", ") || "—"}`}</small></span>
+        <span className={"p" + (many ? (like >= 50 ? " y" : "") : same ? " y" : "")}>{many ? `Giống ${like}%` : same ? "Cùng ý" : "Khác ý"}</span>
+      </button>
+      {open && (
+        <>
+          <div className="rkr-pair">
+            <span /><small>Bạn</small><small>{friendName(f)}</small>
+            {Array.from({ length: Math.max(mine.length, theirs.length, 1) }, (_, i) => {
+              const hit = ranking ? mine[i] === theirs[i] : null;
+              return <React.Fragment key={i}><i>{ranking ? i + 1 : ""}</i>{cell(mine[i], hit ?? theirs.includes(mine[i]), "a")}{cell(theirs[i], hit ?? mine.includes(theirs[i]), "b")}</React.Fragment>;
+            })}
+          </div>
+          <button className="rkr-lk" style={{ margin: "-6px 8px 6px" }} onClick={() => onRemove(f.id)}>Thôi so với {friendName(f)}</button>
+        </>
+      )}
+    </div>
+  );
+}
+
+// Đầu màn: lời mời đang chờ, hoặc kết quả so với người vừa mời mình.
+function FriendInvite({ fr, rankie, options, mineIds, isClosed }) {
+  const who = fr.joined && fr.friends.find((f) => f.id === fr.joined.id);
+  if (who && mineIds.length) return <div className="rkr" style={{ marginBottom: 16 }}><FriendRow key={who.id} f={who} rankie={rankie} options={options} mineIds={mineIds} onRemove={fr.remove} startOpen /></div>;
+  if (!fr.invite || (isClosed && !fr.voted)) return null;
+  const n = friendName(fr.invite.inviter);
+  return (
+    <div className="rkr">
+      <div className="rkr-inv" role="status">
+        <FriendFace u={fr.invite.inviter} />
+        <span className="t"><b>{n} rủ bạn so kết quả.</b> {fr.voted ? "Đồng ý thì hai bạn thấy lựa chọn của nhau." : "Chọn xong, hai bạn sẽ thấy lựa chọn của nhau."}</span>
+        {fr.voted && <button className="rkr-go" style={{ width: "auto", minHeight: 44 }} disabled={fr.busy} onClick={fr.accept}>So ngay</button>}
+        <button onClick={fr.dismiss} aria-label="Bỏ qua lời mời" style={{ width: 36, height: 44, display: "grid", placeItems: "center", color: C.textMuted }}><X size={18} /></button>
+      </div>
+    </div>
+  );
+}
+
+function FriendsBlock({ fr, rankie, options, mineIds, isClosed }) {
+  const code = useRef(null);
+  const [note, setNote] = useState("");
+  const canInvite = !isClosed && (rankie.visibility || "public") !== "private" && !rankie.hidden;
+  // Lấy sẵn mã: iPhone chỉ cho mở bảng chia sẻ ngay trong lúc chạm.
+  useEffect(() => { if (fr.on && fr.voted && canInvite) api.rankies.inviteCode(rankie.id).then((r) => { code.current = r.code; }).catch(() => {}); }, [rankie.id, fr.on, fr.voted, canInvite]);
+  if (!fr.on || !mineIds.length || (!canInvite && !fr.friends.length)) return null;
+  const ranking = isRanking(rankie), many = ranking || rankie.votingType === "multiple";
+  const list = fr.friends;
+  const scored = many ? list.map((f) => [likeness(mineIds, f.optionIds, ranking), f]).sort((a, b) => b[0] - a[0]) : [];
+  const agree = many ? 0 : list.filter((f) => f.optionIds[0] === mineIds[0]).length;
+  const say = (t) => { setNote(t); setTimeout(() => setNote(""), 2600); };
+  const invite = async () => {
+    try {
+      const c = code.current || (await api.rankies.inviteCode(rankie.id)).code;
+      const url = `${SHARE_BASE}/vote/${rankie.id}?so=${c}`;
+      if (canSystemShare()) { await systemShare({ title: rankie.title, text: `${rankie.title} Bạn chọn đi, xem hai đứa mình giống nhau không.`, url }); return; }
+      await navigator.clipboard.writeText(url); say("Đã chép link mời");
+    } catch { say("Chưa tạo được link, thử lại nhé"); }
+  };
+  return (
+    <div className="rkr" style={{ marginBottom: 20 }}>
+      <h3 style={{ marginTop: 8 }}>So với bạn bè</h3>
+      <p className="rkr-hint">{!list.length ? "Gửi link cho bạn bè. Họ chọn xong là hai bên thấy lựa chọn của nhau ở bài này."
+        : many ? `Hợp gu nhất với bạn: ${friendName(scored[0][1])}, giống ${scored[0][0]}%.` : `${agree}/${list.length} người bạn cùng ý với bạn.`}</p>
+      {list.length > 0 && <div style={{ display: "grid", gap: 8, marginBottom: 12 }}>{(many ? scored.map((x) => x[1]) : list).map((f) => <FriendRow key={f.id} f={f} rankie={rankie} options={options} mineIds={mineIds} onRemove={fr.remove} />)}</div>}
+      {canInvite && <button className="rkr-go" onClick={invite}>{note || (list.length ? "Rủ thêm bạn" : "Rủ bạn bè so kết quả")}</button>}
+    </div>
+  );
+}
+
 // Bản gọn trên thẻ bảng tin: chưa chọn thì chạm là chọn, chọn rồi hiện bảng xếp hạng.
 function FeedBoard({ rankie, options, mineIds, onVote, isClosed, scheduled, onOpen }) {
   const total = options.reduce((s, o) => s + (o.votes || 0), 0);
@@ -8082,6 +8231,7 @@ function RankieDetailView({ rankie, options, setOptions, voted, setVoted, onBack
   const commentsBoxRef = useRef(null);
   const onStage = options.length === 2 && rankie.votingType === "single"; // đối đầu
   const boarded = usesBoard(rankie) && !onStage; // màn chọn + kết quả mới
+  const fr = useFriends(rankie, votedIdsFor(voted));
   const seesResult = votedIdsFor(voted).length > 0 || isClosed || isRankieOwner;
   const info = useInsights(rankie.id, displayTotal, usesBoard(rankie) && seesResult);
   const titleInStage = onStage && !rankie.caption && !rankie.media;
@@ -8131,6 +8281,7 @@ function RankieDetailView({ rankie, options, setOptions, voted, setVoted, onBack
           <PostContent caption={rankie.caption} media={rankie.media} clampLines={4} expandable zoomable mediaHeight={240} bleed />
         )}
 
+        <FriendInvite fr={fr} rankie={rankie} options={options} mineIds={votedIdsFor(voted)} isClosed={isClosed} />
         <div ref={resultsAreaRef} style={{ position: "relative" }}>
         {boarded ? (
           <div style={{ marginBottom: 20, paddingBottom: !notYetOpen && !isClosed && effClosesAt ? 48 : 0, position: "relative" }}>
@@ -8560,6 +8711,7 @@ function RankieDetailView({ rankie, options, setOptions, voted, setVoted, onBack
         <VoteBubbleLayer bubbles={bubbles} />
         </div>
 
+        <FriendsBlock fr={fr} rankie={rankie} options={options} mineIds={votedIdsFor(voted)} isClosed={isClosed} />
         <div style={{ marginBottom: 12 }}>
           <EngagementBar tiles type="rankie" comments={Math.max(rankie.comments?.length || 0, rankie.commentCount || 0)} bookmarked={bookmarked}
             onCommentClick={() => commentsBoxRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })} onShareClick={() => setShareOpen(true)} onBookmarkClick={onToggleBookmark} />
@@ -17223,6 +17375,8 @@ function GuestPostView({ url, onLogin }) {
     return () => { alive = false; };
   }, [id, tick]);
   const Card = post?.type === "deck" ? DeckCard : RankieCard;
+  const [host, setHost] = useState(null); // người rủ so kết quả (link có ?so=)
+  useEffect(() => { const code = kind.toLowerCase() === "vote" && readInvites()[id.toLowerCase()]; if (code) api.rankies.inviter(id, code).then((r) => setHost(r.inviter)).catch(() => {}); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div style={{ display: "flex", justifyContent: "center", background: C.frame, minHeight: "100vh", fontFamily: bodyFont }}>
       {FONT_IMPORT}
@@ -17232,6 +17386,7 @@ function GuestPostView({ url, onLogin }) {
           <button onClick={onLogin} style={headerPill}>Đăng nhập</button>
         </div>
         <div style={{ flex: 1, paddingTop: 6 }}>
+          {state === "ok" && host && <div className="rkr" style={{ padding: "0 14px" }}><div className="rkr-inv" style={{ marginBottom: 12 }}><FriendFace u={host} /><span className="t"><b>{friendName(host)} rủ bạn so kết quả.</b> Đăng nhập rồi chọn, hai bạn sẽ thấy lựa chọn của nhau.</span></div></div>}
           {state === "ok" ? (
             isTour ? <TournamentView tournamentId={id} guest onOpenRankie={onLogin} />
               : post.type === "path"
@@ -18299,7 +18454,7 @@ function OnboardingFlow({ onDone, theme, setTheme }) {
 }
 
 export default function RankevApp() {
-  const pendingLinkRef = useRef(typeof window !== "undefined" && /\/(vote|post|path|deck|exam|tournament)\//.test(window.location.pathname) ? window.location.href : null);
+  const pendingLinkRef = useRef(typeof window !== "undefined" && /\/(vote|post|path|deck|exam|tournament)\//.test(window.location.pathname) ? stashInvite(window.location.href) : null);
   // Giao diện sáng/tối (dark mặc định). Áp bằng data-theme trên <html> → CSS variables tự đổi.
   const [theme, setTheme] = useState(() => { try { return localStorage.getItem("rankev.theme") === "light" ? "light" : "dark"; } catch { return "dark"; } }); // chỉ còn Sáng/Tối (giao diện "game" đã gỡ)
   useEffect(() => {
@@ -20090,7 +20245,7 @@ export default function RankevApp() {
   // App điện thoại: khởi động cầu nối native 1 lần; link mở app (kể cả trước khi đăng nhập) → chờ rồi mở.
   const [linkTick, setLinkTick] = useState(0);
   const [guestLogin, setGuestLogin] = useState(false); // khách đang xem bài từ link đã bấm Đăng nhập
-  useEffect(() => { initNative({ onOpenUrl: (u) => { pendingLinkRef.current = u; setGuestLogin(false); setLinkTick((t) => t + 1); } }); }, []);
+  useEffect(() => { initNative({ onOpenUrl: (u) => { pendingLinkRef.current = stashInvite(u); setGuestLogin(false); setLinkTick((t) => t + 1); } }); }, []);
   useEffect(() => {
     if (!authed || !pendingLinkRef.current) return;
     const u = pendingLinkRef.current; pendingLinkRef.current = null;
