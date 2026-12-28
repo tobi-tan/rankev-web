@@ -6508,11 +6508,25 @@ function itemFacts(it) {
   if (it.type === "tournament") return it.championRef ? "Đã có vô địch" : it.totalVotes ? `${fmtCompact(it.totalVotes)} lượt chọn` : "Đang thi đấu";
   return it.participants ? `${fmtCompact(it.participants)} lượt chọn` : `${(it.options || []).length} lựa chọn`;
 }
+// Ảnh đại diện cho bài không có ảnh bìa: ảnh các lựa chọn (đang dẫn trước) hoặc đấu thủ của giải.
+function facesOf(item, n = 4) {
+  if (item.type === "tournament") return item.championRef ? [] : (item.faces || []).slice(0, 2);
+  if (item.type !== "rankie") return [];
+  return [...(item.options || [])].sort((a, b) => (b.votes || 0) - (a.votes || 0)).filter((o) => isPhoto(o) && !isVideoUrl(o.image)).slice(0, n).map((o) => o.image);
+}
+function FaceMosaic({ urls }) {
+  const list = urls.length === 3 ? urls.slice(0, 2) : urls;
+  return (
+    <div style={{ position: "absolute", inset: 0, display: "grid", gap: 2, gridTemplateColumns: list.length > 1 ? "1fr 1fr" : "1fr", gridAutoRows: "minmax(0,1fr)" }}>
+      {list.map((u, i) => <div key={i} style={{ position: "relative", overflow: "hidden" }}><Pic src={u} w={400} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} /></div>)}
+    </div>
+  );
+}
 // Ô màu "Chơi gì tiếp?": khối phẳng theo loại bài.
 function PlayTile({ item, done, wide, onOpen }) {
   const key = postTypeKey(item);
   const M = POST_TYPE_META[key];
-  const cover = item.championRef?.imageUrl || (item.type === "tournament" ? tournamentCache.get(item.id)?.matches?.find((m) => m.aRef?.imageUrl && !isVideoUrl(m.aRef.imageUrl))?.aRef.imageUrl : null) || (item.media?.url && !isVideoUrl(item.media.url) ? item.media.url : null) || (item.type === "rankie" ? (item.options || []).find((o) => isPhoto(o) && !isVideoUrl(o.image))?.image : null);
+  const cover = item.championRef?.imageUrl || (item.type === "tournament" ? item.faces?.[0] : null) || (item.media?.url && !isVideoUrl(item.media.url) ? item.media.url : null) || (item.type === "rankie" ? (item.options || []).find((o) => isPhoto(o) && !isVideoUrl(o.image))?.image : null);
   return (
     <button onClick={onOpen} style={{ position: "relative", overflow: "hidden", minWidth: 0, minHeight: wide ? 132 : 172, gridColumn: wide ? "1 / -1" : undefined, padding: 16, display: "flex", flexDirection: "column", alignItems: "flex-start", border: "none", borderRadius: 26, background: C.surface, color: C.text, textAlign: "left", fontFamily: bodyFont, cursor: "pointer" }}>
       <span style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 14, fontWeight: 500 }}><M.icon size={19} />{M.label}</span>
@@ -6564,7 +6578,7 @@ function RanksView({ onBack }) {
       <div className="rkr" style={{ padding: 16 }}>
         <div className="rkr-seg s3" role="group" aria-label="Xếp hạng gì">{[["posts", "Bài viết"], ["comments", "Bình luận"], ["users", "Người chơi"]].map(([k, t]) => <button key={k} aria-pressed={tab === k} onClick={() => setTab(k)}>{t}</button>)}</div>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, margin: "2px 0 8px" }}>
-          <span className="rkr-hint" style={{ margin: 0 }}>{{ posts: "Theo số người chơi", comments: "Theo điểm mọi người chấm", users: "Theo lượt chơi các bài họ đăng" }[tab]}</span>
+          <span style={{ fontSize: 15, color: C.textMuted }}>{{ posts: "Theo số người chơi", comments: "Theo điểm mọi người chấm", users: "Theo lượt chơi các bài họ đăng" }[tab]}</span>
           <button className="rkr-lk" style={{ flexShrink: 0 }} onClick={() => setPeriod((p) => (p === "week" ? "all" : "week"))}>{period === "week" ? "7 ngày qua" : "Từ trước tới nay"}</button>
         </div>
         {!list && !err && <p className="rkr-hint">Đang tải…</p>}
@@ -6945,6 +6959,8 @@ function PinTile({ item, onOpen, rank, fixedRatio }) {
       <div style={{ position: "absolute", inset: 0, clipPath: "polygon(0 0, 55% 0, 45% 100%, 0 100%)" }}>{face(opts[0], SIDE[0], 0)}</div>
       <div style={{ position: "absolute", inset: 0, clipPath: "polygon(55% 0, 100% 0, 100% 100%, 45% 100%)" }}>{face(opts[1], SIDE[1], 1)}</div>
     </>);
+  } else if (facesOf(item).length >= 2) {
+    art = <FaceMosaic urls={facesOf(item)} />;
   } else if (opts.length >= 3) {
     const top = [...opts].sort((a, b) => (b.votes || 0) - (a.votes || 0)).slice(0, 4);
     const max = Math.max(1, ...top.map((o) => o.votes || 0));
@@ -8096,7 +8112,6 @@ function RankieDetailView({ rankie, options, setOptions, voted, setVoted, onBack
   const effClosesAt = closesOverride ?? rankie.closesAt;
   const isClosed = closesOverride != null ? closesOverride <= Date.now() : isRankieClosed(rankie);
   const isRankieOwner = isMyPost(rankie);
-  const [extendInput, setExtendInput] = useState("00:30");
   // Ghi giờ đóng mới lên server (isUuid ở phạm vi module — isApiId chỉ có trong RankevApp nên
   // trước đây gọi ở đây bị ReferenceError, PATCH không bao giờ gửi đi). Lỗi → hoàn tác.
   const applyCloses = (ms) => {
@@ -8109,10 +8124,8 @@ function RankieDetailView({ rankie, options, setOptions, voted, setVoted, onBack
       });
     }
   };
-  const endLiveNow = () => applyCloses(Date.now());
-  const extendLive = () => {
-    const mt = String(extendInput).trim().match(/^(\d{1,4}):?(\d{0,2})$/); if (!mt) return;
-    const mins = parseInt(mt[1] || "0", 10) * 60 + (mt[2] ? parseInt(mt[2], 10) : 0); if (mins <= 0) return;
+  const endLiveNow = () => { if (window.confirm("Đóng bình chọn ngay? Mọi người vẫn xem được kết quả.")) applyCloses(Date.now()); };
+  const extendLive = (mins) => {
     const base = effClosesAt ? Math.max(new Date(effClosesAt).getTime(), Date.now()) : Date.now();
     applyCloses(base + mins * 60000);
   };
@@ -8454,12 +8467,14 @@ function RankieDetailView({ rankie, options, setOptions, voted, setVoted, onBack
         {/* Chủ bài điều khiển phiên LIVE ngay tại chi tiết: kết thúc sớm / gia hạn (HH:MM). */}
         {isRankieOwner && !isClosed && !notYetOpen && (
           <div style={{ ...detailBlock, marginBottom: 16, padding: 12, display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-            <button onClick={endLiveNow} style={{ display: "flex", alignItems: "center", gap: 6, padding: "9px 12px", borderRadius: 10, background: C.coral, border: "none", color: "#fff", fontFamily: bodyFont, fontWeight: 700, fontSize: 14, cursor: "pointer" }}><span style={{ width: 10, height: 10, background: "#fff", borderRadius: 2 }} /> Kết thúc sớm</button>
-            <div style={{ display: "flex", alignItems: "center", gap: 6, marginLeft: "auto" }}>
-              <Clock size={15} color={C.gold} />
-              <input value={extendInput} onChange={(e) => { const d = e.target.value.replace(/\D/g, "").slice(0, 4); setExtendInput(d.length <= 2 ? d : `${d.slice(0, d.length - 2)}:${d.slice(d.length - 2)}`); }} inputMode="numeric" placeholder="00:30" style={{ width: 64, textAlign: "center", background: C.surfaceRaised, border: `1px solid ${C.border}`, borderRadius: 8, padding: "7px 0", color: C.gold, fontFamily: clockFont, letterSpacing: 1, fontSize: 14, fontWeight: 700, outline: "none" }} />
-              <button onClick={extendLive} style={{ padding: "9px 12px", borderRadius: 10, background: C.surfaceRaised, border: `1px solid ${C.border}`, color: C.gold, fontFamily: bodyFont, fontWeight: 700, fontSize: 14, cursor: "pointer", whiteSpace: "nowrap" }}>+ Gia hạn</button>
-            </div>
+            <button onClick={endLiveNow} style={{ ...headerPill, color: C.coral }}>Đóng bình chọn</button>
+            <label style={{ ...headerPill, position: "relative", marginLeft: "auto" }}>
+              <Clock size={17} /> {effClosesAt ? "Gia hạn" : "Hẹn giờ đóng"} <ChevronDown size={16} />
+              <select aria-label={effClosesAt ? "Gia hạn thêm" : "Hẹn giờ đóng"} value="" onChange={(e) => e.target.value && extendLive(+e.target.value)} style={{ position: "absolute", inset: 0, width: "100%", opacity: 0, fontSize: 16, cursor: "pointer" }}>
+                <option value="" disabled>{effClosesAt ? "Thêm bao lâu?" : "Đóng sau bao lâu?"}</option>
+                {[[30, "30 phút"], [60, "1 giờ"], [1440, "1 ngày"], [4320, "3 ngày"], [10080, "1 tuần"]].map(([m, t]) => <option key={m} value={m}>{t}</option>)}
+              </select>
+            </label>
           </div>
         )}
 
@@ -15871,7 +15886,8 @@ function ProfileGridTile({ item, onOpen, onLongPress }) {
   const meta = POST_TYPE_META[key];
   const TypeIcon = meta.icon;
   const title = isShare ? item.sharedTitle : item.title;
-  const cover = !isShare && item.media?.url ? item.media.url : null;
+  const faces = !isShare && !item.media?.url ? facesOf(item) : [];
+  const cover = !isShare && (item.media?.url || faces.length >= 2);
   const opts = !isShare && item.type === "rankie" ? item.options || [] : [];
   const live = !isShare && item.type === "rankie" && item.live && !isRankieClosed(item);
   const pic = (o, size) => (
@@ -15883,7 +15899,7 @@ function ProfileGridTile({ item, onOpen, onLongPress }) {
   let art = null;
   if (cover) {
     art = (<>
-      <Pic w={400} src={cover} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
+      {!item.media?.url ? <FaceMosaic urls={faces} /> : <Pic w={400} src={item.media.url} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />}
       <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to top, rgba(6,20,14,.9), rgba(6,20,14,.55) 45%, rgba(6,20,14,0) 80%)" }} />
     </>);
   } else if (opts.length === 2) {
@@ -15925,7 +15941,7 @@ function ProfileGridTile({ item, onOpen, onLongPress }) {
     ) : <TypeArt typeKey="tournament" size={36} />;
   }
 
-  const on = cover ? "#fff" : C.text;
+  const on = cover || (item.type === "tournament" && !item.championRef) ? "#fff" : C.text; // ô cúp nền tối
   return (
     <button {...(onLongPress ? lp : {})} onClick={onOpen} title={title} style={{ position: "relative", aspectRatio: "3 / 4", overflow: "hidden", borderRadius: 22, border: "none", padding: 0, cursor: "pointer", background: C.surface, textAlign: "left", opacity: item.hidden ? 0.55 : 1, WebkitTouchCallout: "none", userSelect: "none" }}>
       {art}
@@ -16973,7 +16989,7 @@ function apiTournamentToFeedItem(t, me) {
   return {
     id: t.id, type: "tournament", title: t.title, category: t.category || "Khác", tags: t.tags || [],
     author: (me && t.author && t.author.id === me.apiId) ? me : apiAuthorToProto(t.author), createdAt: Date.parse(t.createdAt) || Date.now(),
-    status: t.status, championRef: t.championRef, rounds: t.rounds, matchCount: t.matchCount, totalVotes: t.totalVotes,
+    status: t.status, championRef: t.championRef, rounds: t.rounds, matchCount: t.matchCount, totalVotes: t.totalVotes, faces: t.faces || [],
     media: t.media || null, commentCount: t.commentCount || 0, shareCount: t.shareCount || 0, bookmarked: !!t.bookmarked,
     participants: t.totalVotes || 0, // để xếp trending hợp lý
   };
@@ -19333,8 +19349,14 @@ export default function RankevApp() {
 
   // Opens the wall for whichever author was tapped on a Rankie/Path/Deck card,
   // remembering where to return to ("feed" | "search" | "detail" | "authorProfile"...).
+  const addAuthorPosts = (items) => setExtraAuthorPosts((prev) => {
+    const seen = new Set(prev.map((p) => p.id));
+    return [...prev, ...(items || []).map(apiSummaryToProto).filter((p) => !seen.has(p.id))];
+  });
   const openAuthorWall = (authorId) => {
     setViewedAuthorId(authorId || "me");
+    // Bảng tin chỉ giữ vài trang đầu: phải hỏi máy chủ mới có đủ bài của người này.
+    if (isUuid(authorId)) api.posts.byUser(authorId).then(({ items }) => addAuthorPosts(items)).catch(() => {});
     setPrevAfterAuthor(view);
     setView("authorProfile");
   };
@@ -19350,14 +19372,6 @@ export default function RankevApp() {
       const { user } = await api.social.byHandle(h);
       if (!user) return;
       AUTHORS[user.id] = apiAuthorToProto(user);
-      try {
-        const { items } = await api.social.postsByHandle(h);
-        const mapped = (items || []).map(apiSummaryToProto);
-        setExtraAuthorPosts((prev) => {
-          const seen = new Set(prev.map((p) => p.id));
-          return [...prev, ...mapped.filter((p) => !seen.has(p.id))];
-        });
-      } catch { /* không có bài cũng không sao */ }
       openAuthorWall(user.id);
     } catch {
       showToast?.(`Không tìm thấy @${h}`);
@@ -19426,7 +19440,7 @@ export default function RankevApp() {
     const realId = aid === "me" ? currentUser.apiId : aid;
     return tournamentFeed
       .filter((t) => t.author?.id === realId)
-      .map((t) => ({ id: t.id, title: t.title, category: t.category, createdAt: t.createdAt, tags: t.tags || [], author: (t.author && t.author.id === currentUser.apiId) ? currentUser : apiAuthorToProto(t.author), status: t.status, championRef: t.championRef, rounds: t.rounds, matchCount: t.matchCount, totalVotes: t.totalVotes, media: t.media || null, commentCount: t.commentCount || 0, bookmarked: !!t.bookmarked }));
+      .map((t) => ({ id: t.id, title: t.title, category: t.category, createdAt: t.createdAt, tags: t.tags || [], author: (t.author && t.author.id === currentUser.apiId) ? currentUser : apiAuthorToProto(t.author), status: t.status, championRef: t.championRef, rounds: t.rounds, matchCount: t.matchCount, totalVotes: t.totalVotes, faces: t.faces || [], media: t.media || null, commentCount: t.commentCount || 0, bookmarked: !!t.bookmarked }));
   }, [tournamentFeed]);
 
   // Soạn bài bình chọn / giải đấu từ một danh sách có sẵn (bảng xếp hạng, bình luận của một bài).

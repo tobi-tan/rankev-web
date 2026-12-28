@@ -139,5 +139,10 @@ So kết quả với bạn bè (web + backend), đã lên `main` 28/12/2026:
 - "Chơi tiếp" chỉ một bài, có ảnh và biểu đồ từ phiếu thật (`PlayNext`, `NextVisual`). Chủ dự án khen bố cục bài phim (`RankBoard`) và ảnh chia sẻ kết quả: giữ nguyên.
 - Bài "bấm không giới hạn" có ảnh hai bên; nút lọc "Giải đấu" ở bảng tin; thêm mẫu: Món Việt vô địch, Đấu trường video, Trà sữa hay Chè, Mai vàng hay Hoa đào. Bài phim của chủ dự án đã khôi phục (migration 0044).
 
+Đợt thử lại toàn app (web + backend), đã lên `main` 28/12/2026:
+- Mở hồ sơ người khác phải hỏi máy chủ lấy đủ bài (`openAuthorWall` → `addAuthorPosts`); trước đây chỉ hiện bài đã tải ở bảng tin.
+- Bài không có ảnh bìa thì ô Khám phá/hồ sơ ghép ảnh các lựa chọn, giải đấu dùng `faces` của `GET /tournaments` (`facesOf`, `FaceMosaic`).
+- Chủ bài: "Đóng bình chọn" (có hỏi lại) và "Hẹn giờ đóng / Gia hạn" chọn từ danh sách, thay ô gõ "00:30".
+
 Đề xuất, chờ chủ dự án chọn:
 1. Trước khi ra mắt: nâng gói máy chủ Render (gói miễn phí ngủ khi vắng khách, lần mở đầu chậm).
