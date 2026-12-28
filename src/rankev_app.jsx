@@ -8,7 +8,7 @@ import {
   Send, Phone, Video, ArrowLeft, Smile, Image as ImageIcon, Grid3x3,
   Megaphone, MonitorOff, Star, LogOut, RefreshCw, Settings, Paperclip, Bookmark, Library, Sun, Moon, Bell, BellRing, AtSign, Hash, CalendarClock,
   Plus, MoreHorizontal, Ban, Flag, UserX, ShieldCheck, List, FileText, Mail, MoveVertical, MoveHorizontal, Swords, Sparkles, Repeat, BadgeCheck, Compass, Scissors,
-  ListChecks, ListOrdered, Timer, Target, Split, MousePointerClick, PenLine, CheckCircle2, CalendarDays, TrendingUp, TrendingDown, MonitorPlay, UserPlus, UserCheck, ImageDown, Volume2, VolumeX, Maximize2 } from "lucide-react";
+  ListChecks, ListOrdered, Timer, Target, Split, MousePointerClick, PenLine, CheckCircle2, CalendarDays, TrendingUp, TrendingDown, MonitorPlay, UserPlus, UserCheck, ImageDown, Volume2, VolumeX, Maximize2, ArrowUp } from "lucide-react";
 import api, { auth, bootCache, setAuthLostHandler, BASE_URL, pageSession, prefetch, uploadsBusy, onUploadsChange } from "./api.js";
 import { isNative, initNative, haptic, systemShare, canSystemShare, SHARE_BASE, nativeGoogleIdToken, shareImageBlob } from "./native.js";
 import { pushStatus, enablePush, disablePush, resyncPush, iosNeedsInstall } from "./push.js";
@@ -121,6 +121,15 @@ const RESULT_CSS = `
 .rkr.in-card{--sur:var(--surfaceRaised)}
 .rkr *{min-width:0}.rkr button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;text-align:inherit;touch-action:manipulation}
 :where(.rkr) p{margin:0}.rkr h3{margin:32px 0 12px;font-size:20px;line-height:1.2;font-weight:600}
+.rkr-next{display:block;width:100%;margin-top:24px;padding:16px 14px 14px;border:none;border-radius:26px;background:var(--surface);color:var(--text);text-align:left;font:inherit;font-family:${SYS_FONT};cursor:pointer}
+.rkr-next .t{display:block;padding:0 4px 12px}.rkr-next small{font-size:14px;color:var(--textMuted)}.rkr-next strong{display:block;margin-top:2px;font-size:20px;line-height:1.25;font-weight:600;overflow-wrap:anywhere}
+.rkr-nx{display:flex;gap:8px;align-items:flex-end}.rkr-nx>span{flex:1 1 0;min-width:0;display:flex;flex-direction:column}.rkr-nx .rkr-im{width:100%;border-radius:16px;font-size:34px}.rkr-nx i{display:block;margin-top:4px;border-radius:8px;background:var(--text)}.rkr-nx b{margin-top:7px;font-size:14px;line-height:1.25;font-weight:500;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rkr-nxs{display:flex;gap:3px;height:10px;margin-top:10px}.rkr-nxs i{min-width:10px;border-radius:9px}.rkr-nxb span{display:block;padding:5px 4px}.rkr-nxb b{font-size:15px;font-weight:500}.rkr-nxb i{display:block;min-width:6px;height:10px;margin-top:5px;border-radius:9px;background:var(--text)}
+.rk-say{display:flex;flex-direction:column;padding:6px;border-radius:26px;background:var(--surface);border:1px solid var(--border)}.rk-say:focus-within{border-color:var(--textFaint)}
+.rk-say .r{display:flex;align-items:flex-end;gap:2px}.rk-say textarea{flex:1;min-width:0;height:44px;max-height:160px;padding:10px 4px;resize:none;border:none;outline:none;background:transparent;color:var(--text);font:400 16px/24px ${SYS_FONT}}.rk-say textarea::placeholder{color:var(--textMuted)}
+.rk-say button{border:none;background:none;color:var(--text);cursor:pointer;display:grid;place-items:center;padding:0;flex-shrink:0}.rk-say .ic{width:44px;height:44px;border-radius:99px}.rk-say .go{background:var(--text);color:var(--bg)}.rk-say .go:disabled{background:var(--surfaceRaised);color:var(--textFaint);cursor:default}
+.rk-spin{width:20px;height:20px;border-radius:99px;border:2.5px solid currentColor;border-right-color:transparent;animation:spin .8s linear infinite}.rk-say .side{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;min-height:36px;margin:2px 6px 4px;padding:0 12px;border-radius:99px;background:var(--surfaceRaised);font:500 14px ${SYS_FONT};max-width:calc(100% - 12px)}
+.rk-say .pic{position:relative;width:96px;height:96px;margin:6px 6px 4px}.rk-say .pic img{width:96px;height:96px;border-radius:16px;object-fit:cover;display:block}.rk-say .pic button{position:absolute;top:0;right:0;width:44px;height:44px;place-items:start end;padding:5px}.rk-say .pic button span{width:24px;height:24px;border-radius:99px;display:grid;place-items:center;background:rgba(0,0,0,.65);color:#fff}
 .rkr-im.whole>img,.rkr-im.whole>video{object-fit:contain}
 .rkr-im{position:relative;display:grid;place-items:center;overflow:hidden;background:var(--surfaceRaised);font-weight:700}
 .rkr-im>img,.rkr-im>video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}.rkr-im>img.fit{inset:14%;width:72%;height:72%;object-fit:contain}
@@ -2556,71 +2565,6 @@ function SeriesPickerModal({ post, mySeries = [], onClose, onAdd }) {
 
 // Simple full-screen modal shell shared by the edit and stats dialogs below.
 // Displays a single saved presenter session in the profile's Sessions tab.
-function SessionResultCard({ session }) {
-  const duration = session.endedAt
-    ? Math.round((session.endedAt - session.startedAt) / 1000 / 60)
-    : null;
-  const sorted = [...(session.options || [])].sort((a, b) => b.votes - a.votes);
-  const total = session.totalVotes || sorted.reduce((s, o) => s + o.votes, 0) || 1;
-  const [expanded, setExpanded] = useState(false);
-
-  return (
-    <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 14, overflow: "hidden" }}>
-      <button
-        onClick={() => setExpanded((v) => !v)}
-        style={{ width: "100%", padding: "14px 16px", background: "none", border: "none", cursor: "pointer", textAlign: "left", display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}
-      >
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontFamily: bodyFont, fontWeight: 700, fontSize: 14, color: C.text, marginBottom: 2 }}>
-            {session.rankieTitle || "Phiên trình chiếu"}
-          </div>
-          <div style={{ fontFamily: bodyFont, fontSize: 12, color: C.textFaint, display: "flex", gap: 10, flexWrap: "wrap" }}>
-            <span>{new Date(session.startedAt).toLocaleString("vi-VN")}</span>
-            {duration !== null && <span>{duration} phút</span>}
-            <span>{fmt(total)} lượt bình chọn</span>
-            <span style={{ color: session.mode === "reset" ? C.gold : C.teal }}>{session.mode === "reset" ? "Phiên mới" : "Giữ số liệu"}</span>
-          </div>
-        </div>
-        <ChevronDown size={16} color={C.textFaint} style={{ transform: expanded ? "rotate(180deg)" : "none", transition: "transform 0.2s", flexShrink: 0, marginTop: 2 }} />
-      </button>
-
-      {expanded && (
-        <div style={{ borderTop: `1px solid ${C.border}`, padding: "12px 16px" }}>
-          <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 14 }}>
-            {sorted.slice(0, 5).map((o, i) => {
-              const pct = Math.round((o.votes / total) * 1000) / 10;
-              return (
-                <div key={o.id}>
-                  <div style={{ display: "flex", justifyContent: "space-between", fontFamily: bodyFont, fontSize: 14, marginBottom: 3 }}>
-                    <span style={{ color: C.text, fontWeight: 600 }}>{`#${i + 1} `}{o.label}</span>
-                    <VoteStat votes={o.votes} total={total} style={{ color: C.textMuted }} />
-                  </div>
-                  <div style={{ height: 8, borderRadius: 4, background: C.surfaceRaised, overflow: "hidden" }}>
-                    <div style={{ height: "100%", width: `${pct}%`, background: o.color || C.teal, borderRadius: 4 }} />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-          <div style={{ display: "flex", gap: 8 }}>
-            <button
-              onClick={() => exportPostToCSV({ title: session.rankieTitle, options: session.options, type: "rankie" })}
-              style={{ flex: 1, padding: "9px 10px", borderRadius: 10, border: `1px solid ${C.border}`, background: C.surfaceRaised, color: C.text, fontFamily: bodyFont, fontSize: 12, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}
-            >
-              <Download size={13} /> Xuất CSV
-            </button>
-            <button
-              onClick={() => { const link = `${SHARE_BASE}/vote/${session.rankieId}`; navigator.clipboard?.writeText(link).catch(() => {}); }}
-              style={{ flex: 1, padding: "9px 10px", borderRadius: 10, border: `1px solid ${C.border}`, background: C.surfaceRaised, color: C.text, fontFamily: bodyFont, fontSize: 12, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}
-            >
-              <Link2 size={13} /> Chia sẻ
-            </button>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
 
 // Full-screen list of every Rankie/Path/Deck the viewer has voted on or completed,
 // newest-participation-first. Each entry re-opens that item; entries can be removed
@@ -3575,7 +3519,7 @@ const Pic = React.forwardRef(function Pic({ src, alt = "", style, onError, w, ..
   // Ảnh hỏng: ẩn biểu tượng "ảnh vỡ" của trình duyệt, để lộ nền thẻ phía sau.
   const hideBroken = (e) => { e.currentTarget.style.visibility = "hidden"; };
   const unhide = (e) => { if (e.currentTarget.style.visibility === "hidden") e.currentTarget.style.visibility = ""; };
-  return <img ref={ref} loading="lazy" src={optImg(src, w)} alt={alt} style={style} onLoad={unhide} onError={onError || hideBroken} decoding="async" {...rest} />;
+  return <img ref={ref} loading="lazy" src={localPics.get(src) || optImg(src, w)} alt={alt} style={style} onLoad={unhide} onError={onError || hideBroken} decoding="async" {...rest} />;
 });
 
 // ---------- Bộ chọn đính kèm: 3 mục RIÊNG — Emoji · Ảnh/Video · GIF ----------
@@ -3628,7 +3572,10 @@ async function removeBackgroundBlob(src, onStage) {
 
 const MEDIA_ACCEPT = "image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm,video/quicktime";
 // Chọn file từ máy → xem trước tức thì (blob) → upload → URL thật. Video đi /uploads/video.
-function pickMediaUpload(accept, apply, onFail) {
+// Ảnh vừa gửi lên: hiện ngay bản có sẵn trong máy, khỏi chờ tải ngược từ máy chủ về.
+const localPics = new Map();
+function pickMediaUpload(accept, apply, onFail, opts) {
+  api.prepareUpload?.(); // xin sẵn chữ ký trong lúc người dùng đang chọn ảnh
   const input = document.createElement("input");
   input.type = "file";
   input.accept = accept;
@@ -3638,9 +3585,10 @@ function pickMediaUpload(accept, apply, onFail) {
     const video = file.type.startsWith("video/");
     if (video && file.size > 40 * 1024 * 1024) { window.alert("Video tối đa 40MB."); return; }
     if (file.type === "image/gif" && file.size > 8 * 1024 * 1024) { window.alert("GIF tối đa 8MB."); return; }
-    apply(URL.createObjectURL(file) + (video ? "#rk-video" : ""));
-    (video ? api.uploadVideo(file) : api.uploadImage(file, "image"))
-      .then((res) => { if (res && res.url) apply(res.url); })
+    const local = URL.createObjectURL(file);
+    apply(local + (video ? "#rk-video" : ""));
+    (video ? api.uploadVideo(file) : api.uploadImage(file, "image", opts))
+      .then((res) => { if (res && res.url) { if (!video) localPics.set(res.url, local); apply(res.url); } })
       .catch((e) => { if (onFail) onFail(); else apply(null); window.alert(`Chưa tải được ${video ? "video" : "ảnh"} lên. ${e?.message || "Thử lại nhé."}`); }); // bỏ ảnh xem trước: để lại thì tưởng đã đính
     input.remove();
   };
@@ -3861,7 +3809,7 @@ function LightboxHost() {
   return createPortal(
     <div onClick={() => lightboxStore.close()} role="dialog" aria-label="Xem ảnh"
       style={{ position: "fixed", inset: 0, zIndex: 9999, background: "rgba(0,0,0,.94)", display: "grid", placeItems: "center", animation: "popIn .18s ease", touchAction: "pinch-zoom" }}>
-      {isVideoUrl(src) ? <video src={src} controls autoPlay loop playsInline onClick={(e) => e.stopPropagation()} style={{ maxWidth: "100vw", maxHeight: "100vh", objectFit: "contain" }} /> : <img src={optImg(src, 1600)} alt="" onClick={(e) => { e.stopPropagation(); const r = e.currentTarget.getBoundingClientRect(); setZoom((z) => (z ? null : { x: ((e.clientX - r.left) / r.width) * 100, y: ((e.clientY - r.top) / r.height) * 100 })); }}
+      {isVideoUrl(src) ? <video src={src} controls autoPlay loop playsInline onClick={(e) => e.stopPropagation()} style={{ maxWidth: "100vw", maxHeight: "100vh", objectFit: "contain" }} /> : <img src={localPics.get(src) || optImg(src, 1600)} alt="" onClick={(e) => { e.stopPropagation(); const r = e.currentTarget.getBoundingClientRect(); setZoom((z) => (z ? null : { x: ((e.clientX - r.left) / r.width) * 100, y: ((e.clientY - r.top) / r.height) * 100 })); }}
         style={{ maxWidth: "100vw", maxHeight: "100vh", objectFit: "contain", transform: zoom ? "scale(2.2)" : "none", transformOrigin: zoom ? `${zoom.x}% ${zoom.y}%` : "50% 50%", transition: "transform .25s ease", cursor: zoom ? "zoom-out" : "zoom-in" }} />}
       <button onClick={(e) => { e.stopPropagation(); lightboxStore.close(); }} aria-label="Đóng"
         style={{ position: "fixed", top: "calc(12px + env(safe-area-inset-top, 0px))", right: 12, width: 40, height: 40, borderRadius: 99, border: "none", background: "rgba(255,255,255,.14)", color: "#fff", display: "grid", placeItems: "center", cursor: "pointer" }}><X size={22} /></button>
@@ -5007,9 +4955,9 @@ function DuelPhoto({ options, votedId, onVote, winnerIdx = -1 }) {
     </>
   );
 }
-function TugBar({ options }) {
+function TugBar({ options, unit = "phiếu" }) {
   const va = options[0].votes || 0, vb = options[1].votes || 0, a = va + vb ? pctOf(va, va + vb) : 50;
-  return <div className="rkr-tug">{[[a, va], [100 - a, vb]].map(([p, n], i) => <span key={i} style={{ flexGrow: p, background: PHE[i] }}>{p}%<small>{fmt(n)} phiếu</small></span>)}</div>;
+  return <div className="rkr-tug">{[[a, va], [100 - a, vb]].map(([p, n], i) => <span key={i} style={{ flexGrow: p, background: PHE[i] }}>{p}%<small>{fmt(n)} {unit}</small></span>)}</div>;
 }
 
 // Phần đọc kết quả của bài đối đầu (nằm dưới khung ảnh).
@@ -5613,6 +5561,18 @@ function HeadToHead({ rankie, options, onVote, votedId, isClosed, tapCounts, act
   const [showPct, setShowPct] = useState(pctFirst); // phải đứng trước mọi return sớm
   const [a, b] = options;
   if (!a || !b) return null; // not enough data to render a 1v1 comparison
+  // Có ảnh hai bên: chạm thẳng vào ảnh, chạm liên tục được.
+  if (isPhoto(a) && isPhoto(b)) {
+    const live = !!onVote && !isClosed;
+    const mine = tapCounts ? (tapCounts[a.id] || 0) + (tapCounts[b.id] || 0) : 0;
+    return (
+      <div className="rkr" style={{ width: "100%" }}>
+        <DuelPhoto options={[a, b]} votedId={votedId} onVote={live ? onVote : undefined} />
+        {a.votes + b.votes > 0 && <div style={{ marginTop: 10 }}><TugBar options={[a, b]} unit="lượt" /></div>}
+        {live && <p className="rkr-hint" style={{ margin: "10px 0 0", textAlign: "center" }}>{mine ? `Bạn đã chạm ${fmt(mine)} lần. Chạm tiếp đi!` : "Chạm liên tục vào bên bạn ủng hộ"}</p>}
+      </div>
+    );
+  }
   const total = a.votes + b.votes || 1;
   const pctA = a.votes + b.votes ? Math.round((a.votes / total) * 1000) / 10 : 50; // chưa có phiếu → chia đôi
   const pctB = Math.round((100 - pctA) * 10) / 10;
@@ -6552,7 +6512,7 @@ function itemFacts(it) {
 function PlayTile({ item, done, wide, onOpen }) {
   const key = postTypeKey(item);
   const M = POST_TYPE_META[key];
-  const cover = item.championRef?.imageUrl || (item.media?.url && !isVideoUrl(item.media.url) ? item.media.url : null) || (item.type === "rankie" ? (item.options || []).find((o) => isPhoto(o) && !isVideoUrl(o.image))?.image : null);
+  const cover = item.championRef?.imageUrl || (item.type === "tournament" ? tournamentCache.get(item.id)?.matches?.find((m) => m.aRef?.imageUrl && !isVideoUrl(m.aRef.imageUrl))?.aRef.imageUrl : null) || (item.media?.url && !isVideoUrl(item.media.url) ? item.media.url : null) || (item.type === "rankie" ? (item.options || []).find((o) => isPhoto(o) && !isVideoUrl(o.image))?.image : null);
   return (
     <button onClick={onOpen} style={{ position: "relative", overflow: "hidden", minWidth: 0, minHeight: wide ? 132 : 172, gridColumn: wide ? "1 / -1" : undefined, padding: 16, display: "flex", flexDirection: "column", alignItems: "flex-start", border: "none", borderRadius: 26, background: C.surface, color: C.text, textAlign: "left", fontFamily: bodyFont, cursor: "pointer" }}>
       <span style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 14, fontWeight: 500 }}><M.icon size={19} />{M.label}</span>
@@ -6565,8 +6525,14 @@ function PlayTile({ item, done, wide, onOpen }) {
   );
 }
 // Chọn bài thật cho mục "chơi tiếp": mỗi loại một bài chưa tham gia, không lấy bài của mình.
-function pickNext(items, { isDone, skipId, types, max = 4 }) {
+function pickNext(items, { isDone, skipId, types, max = 4, visual = false }) {
   const ok = (it) => it && it.id !== skipId && !it._hiddenNow && !it.seriesId && !isMyPost(it) && it.type !== "share" && !isDone(it) && !(it.type === "rankie" && isRankieClosed(it));
+  if (visual) { // ưu tiên bài vẽ được cả ảnh lẫn biểu đồ, rồi tới bài có ảnh; còn lại giữ thứ tự bảng tin
+    const all = items.filter((it) => types.includes(postTypeKey(it)) && ok(it));
+    const photo = (it) => (it.options || []).some(isPhoto);
+    const rank = (it) => (it.type === "rankie" && photo(it) && it.options.some((o) => o.votes > 0) ? 2 : it.type === "tournament" || it.media?.url || photo(it) ? 1 : 0);
+    return all.sort((x, y) => rank(y) - rank(x)).slice(0, max);
+  }
   const out = [];
   types.forEach((k) => { if (!QUIZ_ENABLED && /survey|exam/.test(k)) return; const f = items.find((it) => postTypeKey(it) === k && ok(it) && !out.includes(it)); if (f) out.push(f); });
   return out.slice(0, max);
@@ -6627,31 +6593,56 @@ function RanksView({ onBack }) {
   );
 }
 
-// Hàng "Chơi tiếp" ở cuối màn kết quả.
+// Hình của bài gợi ý: ảnh thật cộng biểu đồ từ phiếu thật (chưa có phiếu thì chỉ có ảnh).
+function NextVisual({ item }) {
+  const [tour, setTour] = useState(() => (item.type === "tournament" ? tournamentCache.get(item.id) || null : null));
+  useEffect(() => {
+    if (item.type !== "tournament") return undefined;
+    let alive = true;
+    api.tournaments.get(item.id).then((d) => { tournamentCache.set(item.id, d); if (alive) setTour(d); }).catch(() => {});
+    return () => { alive = false; };
+  }, [item.id, item.type]);
+  const opts = item.options || [];
+  const votes = Object.fromEntries(opts.map((o) => [o.id, o.votes || 0]));
+  const sum = opts.reduce((n, o) => n + (o.votes || 0), 0);
+  const duel = opts.length === 2;
+  const show = duel ? opts : orderBy(opts.map((o) => o.id), votes).slice(0, 4).map((id) => opts.find((o) => o.id === id));
+  const ratio = midRatio(useRatios(show), 0.75, 1.3);
+  if (item.type === "tournament") {
+    const n = tour?.rounds || item.rounds || 1;
+    const roundName = (r) => ({ 2: "Chung kết", 4: "Bán kết", 8: "Tứ kết", 16: "Vòng 1/8" }[2 ** (n - r)] || `Vòng ${r + 1}`);
+    return <div style={{ margin: "0 -14px", minHeight: 200 }}><TournamentFeedHero t={item} data={tour} roundName={roundName} /></div>;
+  }
+  if (item.type !== "rankie") return item.media?.url ? <Face o={{ id: item.id, label: item.title, image: item.media.url }} w={1080} ratio={1.5} style={{ width: "100%", borderRadius: 18 }} /> : null;
+  const photos = show.some(isPhoto);
+  const max = Math.max(1, ...show.map((o) => o.votes || 0));
+  if (!photos) return sum > 0 && !duel ? <div className="rkr-nxb">{show.map((o) => <span key={o.id}><b>{o.label}</b><i style={{ width: `${((o.votes || 0) / max) * 100}%` }} /></span>)}</div> : null;
+  return (
+    <>
+      <div className="rkr-nx">
+        {show.map((o) => (
+          <span key={o.id}>
+            <Face o={o} w={duel ? 1080 : 400} ratio={ratio} />
+            {!duel && sum > 0 && <i style={{ height: 6 + ((o.votes || 0) / max) * 58 }} />}
+            <b>{o.label}</b>
+          </span>
+        ))}
+      </div>
+      {duel && sum > 0 && <div className="rkr-nxs">{show.map((o, i) => <i key={o.id} style={{ flexGrow: o.votes || 0, background: PHE[i] }} />)}</div>}
+    </>
+  );
+}
+// Một bài gợi ý ở cuối màn kết quả.
 function PlayNext({ currentId }) {
   const inSeries = React.useContext(ChapterNavCtx);
   const nx = NAV.playNext;
-  const [picks] = useState(() => (nx ? pickNext(nx.items, { isDone: nx.isDone, skipId: currentId, types: ["path", "exam", "rankie", "survey", "tournament"], max: 3 }) : []));
-  if (!picks.length || inSeries) return null;
+  const [it] = useState(() => (nx ? pickNext(nx.items, { isDone: nx.isDone, skipId: currentId, types: ["rankie", "tournament", "path"], visual: true })[0] : null));
+  if (!it || inSeries) return null;
   return (
-    <div style={{ marginTop: 24 }}>
-      <div style={{ margin: "0 6px 12px", fontFamily: displayFont, fontSize: 19, fontWeight: 600, color: C.text }}>Chơi tiếp</div>
-      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-        {picks.map((it) => {
-          const key = postTypeKey(it); const M = POST_TYPE_META[key];
-          return (
-            <button key={it.id} onClick={() => NAV.playNext?.open(it)} style={{ width: "100%", minHeight: 74, padding: "10px 16px 10px 10px", display: "flex", alignItems: "center", gap: 14, border: "none", borderRadius: 22, background: C.surface, color: C.text, textAlign: "left", fontFamily: bodyFont, cursor: "pointer" }}>
-              <span style={{ width: 54, height: 54, flexShrink: 0, display: "grid", placeItems: "center", borderRadius: 16, background: hueFill(key), color: hueOn(key) }}><M.icon size={26} /></span>
-              <span style={{ flex: 1, minWidth: 0 }}>
-                <span style={{ fontSize: 16, fontWeight: 600, lineHeight: 1.25, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{it.title}</span>
-                <span style={{ fontSize: 14, color: C.textMuted }}>{M.label}, {itemFacts(it).toLowerCase()}</span>
-              </span>
-              <ChevronRight size={20} style={{ flexShrink: 0 }} />
-            </button>
-          );
-        })}
-      </div>
-    </div>
+    <button className="rkr-next" onClick={() => NAV.playNext?.open(it)}>
+      <span className="t"><small>Chơi tiếp</small><strong>{it.title}</strong></span>
+      <NextVisual item={it} />
+    </button>
   );
 }
 // Câu hỏi hôm nay: "sân khấu" xanh đậm đầu trang.
@@ -6751,6 +6742,7 @@ function FeedView({ daily = null, classics = [], feedItems, seriesMap, votedMap,
   const typeOptions = [
     { id: "all", label: "Tất cả", icon: Grid3x3 },
     { id: "rankie", label: "Bình chọn", icon: BarChart3 },
+    { id: "tournament", label: "Giải đấu", icon: Trophy },
     { id: "path", label: "Câu chuyện", icon: GitBranch },
     { id: "deck", label: "Khảo sát", icon: Layers },
     { id: "exam", label: "Bài thi", icon: Edit3 },
@@ -7271,97 +7263,51 @@ function SearchView({ allPosts, votedMap, participatedKeys, participationByKey, 
 }
 
 // ---------- COMMENTS (shared by Rankie & Path) ----------
-// Bảng emoji hệ thống dùng cho ô bình luận (không cần asset).
-const COMMENT_EMOJIS = ["😀","😂","🥰","😍","😎","🤔","😢","😡","👍","👎","🔥","🎉","❤️","💯","🙏","👏","🥳","😭","🤯","✨","⚽","🎮","🎯","🚀"];
-const iconGhost = { background: "none", border: "none", cursor: "pointer", padding: 4, display: "grid", placeItems: "center", borderRadius: 8 };
-
-// Ô soạn bình luận/trả lời: text + emoji picker + đính ảnh (mô phỏng). `extra` là phần
-// chọn lựa chọn ủng hộ (chỉ dùng cho bình luận gốc).
-function CommentComposer({ value, onChange, onSubmit, placeholder, image, setImage, extra, submitLabel = "Đăng", compact, busy = false, error = null }) {
-  const [showEmoji, setShowEmoji] = useState(false);
-  const uploading = typeof image === "string" && image.startsWith("blob:"); // ảnh còn đang tải lên
-  const canSend = !busy && !uploading && (value.trim() || image);
+// Ô soạn bình luận/trả lời: một viên gọn (ảnh, chữ, gửi). Emoji thì bàn phím của máy đã có.
+// Bấm gửi khi ảnh còn đang tải: giữ lại, ảnh xong là gửi luôn, không bắt người dùng đứng chờ.
+function CommentComposer({ value, onChange, onSubmit, placeholder, image, setImage, side = null, onDropSide, busy = false, error = null, autoFocus = false }) {
+  const [armed, setArmed] = useState(false);
+  const uploading = typeof image === "string" && image.startsWith("blob:");
+  const canSend = !busy && !armed && (value.trim() || image);
   const pickRef = useRef(0); // bỏ ảnh giữa chừng thì kết quả tải lên về sau không được gắn lại
+  const box = useRef(null);
   const pickImage = () => {
     const id = ++pickRef.current;
-    pickMediaUpload("image/*", (url) => { if (pickRef.current === id) setImage(url); }, () => { if (pickRef.current === id) setImage(null); });
+    pickMediaUpload("image/*", (url) => { if (pickRef.current === id) setImage(url); }, () => { if (pickRef.current === id) { setArmed(false); setImage(null); } }, { max: 1280, quality: 0.8 });
   };
-  const clearImage = () => { pickRef.current++; setImage?.(null); };
+  const clearImage = () => { pickRef.current++; setArmed(false); setImage?.(null); };
+  const send = () => { if (!canSend) return; if (uploading) setArmed(true); else onSubmit(); };
+  useEffect(() => { if (armed && !uploading) { setArmed(false); if (image) onSubmit(); } }, [armed, uploading]); // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => { const el = box.current; if (!el) return; el.style.height = "44px"; if (value) el.style.height = `${Math.min(160, el.scrollHeight)}px`; }, [value]);
+  const waiting = busy || armed;
   return (
-    <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 20, padding: compact ? "10px 12px" : "12px 14px" }}>
-      <textarea
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder || "Viết bình luận của bạn..."}
-        rows={compact ? 1 : 2}
-        style={{ width: "100%", resize: "none", background: "transparent", border: "none", outline: "none", color: C.text, fontFamily: bodyFont, fontSize: 16 }}
-      />
+    <div className="rk-say">
       {image && (
-        <div style={{ marginTop: 6, display: "inline-block", position: "relative" }}>
-          <Pic src={image} w={160} alt="Ảnh đính kèm" style={{ display: "block", width: 72, height: 72, borderRadius: 8, objectFit: "cover", opacity: uploading ? 0.5 : 1 }} />
-          <button onClick={clearImage} aria-label="Bỏ ảnh" style={{ position: "absolute", top: -6, right: -6, width: 18, height: 18, borderRadius: 999, background: C.bg, border: `1px solid ${C.border}`, color: C.textMuted, cursor: "pointer", display: "grid", placeItems: "center", fontSize: 10 }}>✕</button>
+        <div className="pic">
+          <Pic src={image} w={400} alt="Ảnh đính kèm" />
+          {!waiting && <button onClick={clearImage} aria-label="Bỏ ảnh"><span><X size={15} /></span></button>}
         </div>
       )}
-      {error && <div role="alert" style={{ marginTop: 8, fontFamily: bodyFont, fontSize: 14, lineHeight: 1.4, color: C.coral }}>{error}</div>}
-      {extra}
-      {showEmoji && (
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 8, padding: 8, background: C.bg, borderRadius: 10, border: `1px solid ${C.border}` }}>
-          {COMMENT_EMOJIS.map((e) => (
-            <button key={e} onClick={() => onChange(value + e)} style={{ background: "none", border: "none", cursor: "pointer", fontSize: 18, lineHeight: 1, padding: 2 }}>{e}</button>
-          ))}
-        </div>
-      )}
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 8 }}>
-        <div style={{ display: "flex", gap: 4 }}>
-          <button onClick={() => setShowEmoji((v) => !v)} title="Biểu tượng cảm xúc" style={iconGhost}><Smile size={18} color={showEmoji ? C.gold : C.textMuted} /></button>
-          {setImage && <button onClick={pickImage} title="Đính ảnh" style={iconGhost}><ImageIcon size={18} color={image ? C.gold : C.textMuted} /></button>}
-        </div>
-        <button onClick={onSubmit} disabled={!canSend} style={{ padding: "7px 16px", borderRadius: 9, border: "none", background: canSend ? C.goldFill : C.surfaceRaised, color: canSend ? "#1A1305" : C.textFaint, fontFamily: bodyFont, fontWeight: 700, fontSize: 14, cursor: canSend ? "pointer" : "not-allowed" }}>{busy ? "Đang gửi…" : uploading ? "Đang tải ảnh…" : submitLabel}</button>
+      {side && (value.trim() || image) && !waiting && <button className="side" onClick={onDropSide} aria-label={`Bỏ nhãn ${side}`}><span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>Phe {side}</span><X size={15} style={{ flexShrink: 0 }} /></button>}
+      <div className="r">
+        {setImage && <button className="ic" onClick={pickImage} disabled={waiting} aria-label="Thêm ảnh"><Plus size={24} /></button>}
+        <textarea ref={box} value={value} onChange={(e) => onChange(e.target.value)} readOnly={waiting} autoFocus={autoFocus} placeholder={placeholder || "Viết bình luận"} aria-label={placeholder || "Viết bình luận"} rows={1} style={setImage ? undefined : { paddingLeft: 12 }} />
+        <button className="ic go" onClick={send} disabled={!canSend} aria-label={waiting ? "Đang gửi" : "Gửi"}>{waiting ? <span className="rk-spin" /> : <ArrowUp size={22} strokeWidth={2.4} />}</button>
       </div>
-    </div>
-  );
-}
-
-// Dropdown chọn lựa chọn ủng hộ (đa chọn) — dùng khi Rankie có > 4 lựa chọn.
-function SupportDropdown({ options, selected, onToggle }) {
-  const [open, setOpen] = useState(false);
-  const sel = options.filter((o) => selected.includes(o.id));
-  return (
-    <div style={{ position: "relative" }}>
-      <button onClick={() => setOpen((o) => !o)} style={{ width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, padding: "9px 12px", borderRadius: 10, border: `1px solid ${C.border}`, background: C.bg, color: C.text, fontFamily: bodyFont, fontSize: 14, cursor: "pointer" }}>
-        <span style={{ color: sel.length ? C.text : C.textFaint, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-          {sel.length ? sel.map((o) => o.label).join(", ") : "Chọn lựa chọn ủng hộ (có thể chọn nhiều)"}
-        </span>
-        <ChevronDown size={16} color={C.textMuted} style={{ flexShrink: 0 }} />
-      </button>
-      {open && (
-        <div style={{ marginTop: 6, maxHeight: 220, overflowY: "auto", border: `1px solid ${C.border}`, borderRadius: 10, background: C.surface }}>
-          {options.map((opt) => {
-            const active = selected.includes(opt.id);
-            return (
-              <button key={opt.id} onClick={() => onToggle(opt.id)} style={{ width: "100%", display: "flex", alignItems: "center", gap: 8, padding: "10px 12px", background: active ? `${opt.color || C.gold}18` : "transparent", border: "none", borderBottom: `1px solid ${C.border}`, color: C.text, fontFamily: bodyFont, fontSize: 14, cursor: "pointer", textAlign: "left" }}>
-                <span style={{ width: 16, height: 16, borderRadius: 4, border: `1px solid ${active ? (opt.color || C.gold) : C.border}`, background: active ? (opt.color || C.gold) : "transparent", display: "grid", placeItems: "center", flexShrink: 0 }}>
-                  {active && <Check size={11} strokeWidth={3} color="#1A1305" />}
-                </span>
-                {opt.label}
-              </button>
-            );
-          })}
-        </div>
-      )}
+      {error && <div role="alert" style={{ padding: "4px 12px 8px", fontFamily: bodyFont, fontSize: 14, lineHeight: 1.4, color: C.coral }}>{error}</div>}
     </div>
   );
 }
 
 // Each comment is itself a mini-vote: rank up / rank down, and shows which option the author supports.
 // getSupportLabel maps a comment's "supports" id to a display label + color (option or path result).
-function CommentsSection({ initialComments, getSupportLabel, supportOptions, promptLabel, supportPrefix, placeholder, postId = null, ending = null, onCommentAdded, commentApi = api.comments, mySupport = null }) {
+function CommentsSection({ initialComments, getSupportLabel, supportPrefix, placeholder, postId = null, ending = null, onCommentAdded, commentApi = api.comments, mySupport = null }) {
   const norm = (s) => (Array.isArray(s) ? s : s == null ? [] : [s]);
   const apiMode = isUuid(postId); // bài THẬT → comment đọc/ghi qua backend
   const [comments, setComments] = useState(
     (initialComments || []).map((c) => ({ ...c, supports: norm(c.supports), myReaction: null, replies: c.replies || [] }))
   );
-  const [sort, setSort] = useState("hot"); // hot = Phù hợp nhất, new = Mới nhất, all = Tất cả
+  const [sort, setSort] = useState("hot"); // hot = Nổi bật, new = Mới nhất
   const [draft, setDraft] = useState("");
   const [draftSupport, setDraftSupport] = useState([]);
   useEffect(() => { setDraftSupport(mySupport ? [mySupport] : []); }, [mySupport]); // đã chọn bên nào thì bình luận tự gắn bên đó
@@ -7387,8 +7333,6 @@ function CommentsSection({ initialComments, getSupportLabel, supportOptions, pro
     return () => { alive = false; };
   }, [apiMode, postId, ending, reload]);
 
-  const toggleSupport = (id) =>
-    setDraftSupport((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   // Nạp trả lời của 1 bình luận từ server.
   const loadReplies = (cid) => {
     commentApi
@@ -7467,58 +7411,25 @@ function CommentsSection({ initialComments, getSupportLabel, supportOptions, pro
 
   const sorted = [...comments].sort((a, b) =>
     sort === "hot" ? (b.rankUp + b.rankDown) - (a.rankUp + a.rankDown)
-    : sort === "new" ? (b.createdAt || 0) - (a.createdAt || 0)
-    : (a.createdAt || 0) - (b.createdAt || 0) // "Tất cả" = theo thứ tự thời gian
-  );
-
-  const tab = (id, txt) => (
-    <button
-      onClick={() => setSort(id)}
-      style={{ padding: "6px 12px", borderRadius: 999, border: `1px solid ${sort === id ? C.gold : C.border}`, background: sort === id ? C.goldSoft : "transparent", color: sort === id ? C.gold : C.textMuted, fontFamily: bodyFont, fontSize: 12, fontWeight: 600, cursor: "pointer" }}
-    >
-      {txt}
-    </button>
-  );
-
-  const supportPicker = supportOptions && supportOptions.length > 0 && (
-    <div style={{ marginTop: 8 }}>
-      <div style={{ fontFamily: bodyFont, fontSize: 12, color: C.textFaint, marginBottom: 6 }}>
-        {promptLabel || "Bạn ủng hộ lựa chọn nào? (chọn nhiều, để trống là trung lập)"}
-      </div>
-      {supportOptions.length > 4 ? (
-        <SupportDropdown options={supportOptions} selected={draftSupport} onToggle={toggleSupport} />
-      ) : (
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-          {supportOptions.map((opt) => {
-            const active = draftSupport.includes(opt.id);
-            return (
-              <button key={opt.id} onClick={() => toggleSupport(opt.id)} style={{ display: "flex", alignItems: "center", gap: 4, padding: "5px 10px", borderRadius: 999, border: `1px solid ${active ? (opt.color || C.gold) : C.border}`, background: active ? `${opt.color || C.gold}22` : "transparent", color: active ? (opt.color || C.gold) : C.textMuted, fontFamily: bodyFont, fontSize: 12, fontWeight: 600, cursor: "pointer" }}>
-                {active && <Check size={11} strokeWidth={3} />}
-                {opt.label}
-              </button>
-            );
-          })}
-        </div>
-      )}
-    </div>
+    : (b.createdAt || 0) - (a.createdAt || 0)
   );
 
   const rk = useRankieSave();
   const rankable = apiMode ? [...comments].filter((c) => (c.text || "").trim() && isUuid(c.id)).sort((x, y) => (y.rankUp || 0) - (y.rankDown || 0) - (x.rankUp || 0) + (x.rankDown || 0)).slice(0, 10).map((c) => ({ refType: "comment", refId: c.id, label: c.text.trim().slice(0, 100), preview: { text: c.text, user: c.user, postId } })) : [];
+  const canRank = rankable.length >= 3 && rk?.createFrom && currentUser.apiId;
+  const textBtn = { minHeight: 44, padding: "0 4px", display: "inline-flex", alignItems: "center", gap: 6, background: "none", border: "none", color: C.text, fontFamily: bodyFont, fontSize: 14, fontWeight: 600, cursor: "pointer" };
   return (
     <div>
-      {/* Bộ lọc kiểu Facebook — bỏ chữ "Bình luận" */}
-      <div style={{ display: "flex", gap: 6, marginBottom: 12, flexWrap: "wrap" }}>
-        {tab("hot", "Phù hợp nhất")}
-        {tab("new", "Mới nhất")}
-        {tab("all", "Tất cả")}
-        {rankable.length >= 3 && rk?.createFrom && currentUser.apiId && <button onClick={() => rk.createFrom(rankable, "Bình luận nào hay nhất?")} style={{ marginLeft: "auto", minHeight: 44, padding: "0 4px", display: "inline-flex", alignItems: "center", gap: 6, background: "none", border: "none", color: C.text, fontFamily: bodyFont, fontSize: 14, fontWeight: 600, cursor: "pointer" }}><ListOrdered size={17} />Đem ra bình chọn</button>}
-      </div>
-
-      {/* Composer bình luận gốc */}
       <div style={{ marginBottom: 14 }}>
-        <CommentComposer value={draft} onChange={setDraft} onSubmit={post} placeholder={placeholder} image={draftImage} setImage={setDraftImage} busy={sending === "root"} error={sendErr?.at === "root" ? sendErr.text : null} extra={(draft.trim() || draftImage || draftSupport.length) ? supportPicker : null} />
+        <CommentComposer value={draft} onChange={setDraft} onSubmit={post} placeholder={placeholder} image={draftImage} setImage={setDraftImage} busy={sending === "root"} error={sendErr?.at === "root" ? sendErr.text : null}
+          side={draftSupport.length ? getSupportLabel?.(draftSupport[0])?.label : null} onDropSide={() => setDraftSupport([])} />
       </div>
+      {comments.length > 3 && (
+        <div style={{ display: "flex", justifyContent: "space-between", gap: 12, marginBottom: 4 }}>
+          <button onClick={() => setSort(sort === "hot" ? "new" : "hot")} style={textBtn}>{sort === "hot" ? "Nổi bật" : "Mới nhất"}<ChevronDown size={16} /></button>
+          {canRank && <button onClick={() => rk.createFrom(rankable, "Bình luận nào hay nhất?")} style={textBtn}><ListOrdered size={17} />Đem ra bình chọn</button>}
+        </div>
+      )}
 
       {/* Danh sách bình luận — kiểu TikTok/IG: ảnh đại diện · tên · thời gian, nội dung, hàng "Trả lời · ⇧ số ⇩" */}
       <div style={{ display: "flex", flexDirection: "column" }}>
@@ -7528,13 +7439,10 @@ function CommentsSection({ initialComments, getSupportLabel, supportOptions, pro
           </div>
         )}
         {loadState === "loading" && sorted.length === 0 && <div style={{ color: C.textFaint, fontFamily: bodyFont, fontSize: 14, padding: "8px 0" }}>Đang tải bình luận…</div>}
-        {loadState === "ready" && sorted.length === 0 && (
-          <div style={{ color: C.textFaint, fontFamily: bodyFont, fontSize: 14, padding: "8px 0" }}>Chưa có bình luận nào. Hãy là người đầu tiên!</div>
-        )}
         {sorted.map((c) => {
           const saveItem = { refType: "comment", refId: c.id, label: (c.text || "").slice(0, 60) || ("Bình luận của " + c.user), preview: { text: c.text, rankUp: c.rankUp, rankDown: c.rankDown, user: c.user, postId } };
           return (
-            <SaveWrap key={c.id} item={saveItem} style={{ padding: 14, marginBottom: 10, borderRadius: 18, background: C.surface, border: `1px solid ${C.border}` }}>
+            <SaveWrap key={c.id} item={saveItem} style={{ padding: "12px 4px" }}>
               <CommentRow c={c} getSupportLabel={getSupportLabel} supportPrefix={supportPrefix} onReact={react} onReply={() => { setReplyTo(replyTo === c.id ? null : c.id); setReplyDraft(""); setReplyImage(null); }} replying={replyTo === c.id} saveItem={saveItem} />
               <div style={{ paddingLeft: 42 }}>
                 {apiMode && !c.repliesLoaded && (c.replyCount || 0) > (c.replies?.length || 0) && (
@@ -7549,7 +7457,7 @@ function CommentsSection({ initialComments, getSupportLabel, supportOptions, pro
                 ))}
                 {replyTo === c.id && (
                   <div style={{ marginTop: 10 }}>
-                    <CommentComposer value={replyDraft} onChange={setReplyDraft} onSubmit={() => postReply(c.id)} placeholder={`Trả lời ${c.user}...`} image={replyImage} setImage={setReplyImage} busy={sending === c.id} error={sendErr?.at === c.id ? sendErr.text : null} submitLabel="Gửi" compact />
+                    <CommentComposer value={replyDraft} onChange={setReplyDraft} onSubmit={() => postReply(c.id)} placeholder={`Trả lời ${c.user}...`} image={replyImage} setImage={setReplyImage} busy={sending === c.id} error={sendErr?.at === c.id ? sendErr.text : null} autoFocus />
                   </div>
                 )}
               </div>
@@ -7595,7 +7503,11 @@ function CommentRow({ c, small = false, getSupportLabel, supportPrefix, onReact,
           <span style={{ color: C.textFaint, fontFamily: bodyFont, fontSize: 12, whiteSpace: "nowrap", flexShrink: 0 }}>{timeAgo(c.createdAt)}</span>
         </div>
         {c.text && <div style={{ color: C.text, fontFamily: bodyFont, fontSize: small ? 13.5 : 14, lineHeight: 1.45, wordBreak: "break-word", marginTop: 2 }}><MentionText text={c.text} /></div>}
-        {c.image && <Pic w={400} src={c.image} alt="Ảnh trong bình luận" style={{ display: "block", marginTop: 6, maxWidth: small ? 140 : 200, maxHeight: small ? 140 : 200, borderRadius: 10, objectFit: "cover" }} />}
+        {c.image && (
+          <button onClick={(e) => { e.stopPropagation(); lightboxStore.open(c.image); }} aria-label="Xem ảnh to" style={{ display: "block", marginTop: 6, padding: 0, border: "none", background: "none", cursor: "zoom-in" }}>
+            <Pic w={400} src={c.image} alt="Ảnh trong bình luận" style={{ display: "block", maxWidth: small ? 180 : 240, maxHeight: small ? 200 : 280, borderRadius: 16 }} />
+          </button>
+        )}
         <div style={{ marginTop: 6, display: "flex", gap: 16, alignItems: "center" }}>
           {onReply && <button onClick={onReply} style={{ background: "none", border: "none", padding: 0, cursor: "pointer", fontFamily: bodyFont, fontSize: 12.5, fontWeight: 700, color: replying ? C.gold : C.textMuted }}>Trả lời</button>}
           {onReact && (
@@ -7613,33 +7525,9 @@ function CommentRow({ c, small = false, getSupportLabel, supportPrefix, onReact,
 }
 
 
-// Phần bình luận bị khóa (blur) hiển thị khi người xem CHƯA tham gia Path/Survey/Exam.
-// Hiện mờ phía sau + lớp phủ nhắc tham gia; không mở được cho tới khi hoàn thành bài.
+// Người xem chưa chơi thì chưa thấy bình luận (tránh lộ kết quả).
 function LockedCommentsNotice() {
-  return (
-    <div style={{ position: "relative", marginTop: 24, textAlign: "left" }}>
-      <div style={{ filter: "blur(5px)", opacity: 0.5, pointerEvents: "none", userSelect: "none" }}>
-        <div style={{ display: "flex", gap: 6, marginBottom: 12 }}>
-          <div style={{ padding: "6px 12px", borderRadius: 999, border: `1px solid ${C.gold}`, color: C.gold, fontSize: 12, fontFamily: bodyFont, fontWeight: 600 }}>Phù hợp nhất</div>
-          <div style={{ padding: "6px 12px", borderRadius: 999, border: `1px solid ${C.border}`, color: C.textMuted, fontSize: 12, fontFamily: bodyFont }}>Mới nhất</div>
-        </div>
-        {[0, 1].map((i) => (
-          <div key={i} style={{ padding: "12px 0", borderBottom: `1px solid ${C.border}`, marginBottom: 0 }}>
-            <div style={{ height: 10, width: "40%", background: C.surfaceRaised, borderRadius: 4, marginBottom: 8 }} />
-            <div style={{ height: 10, width: "92%", background: C.surfaceRaised, borderRadius: 4, marginBottom: 6 }} />
-            <div style={{ height: 10, width: "70%", background: C.surfaceRaised, borderRadius: 4 }} />
-          </div>
-        ))}
-      </div>
-      <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8, textAlign: "center", padding: 12 }}>
-        <div style={{ width: 44, height: 44, borderRadius: 999, background: C.surfaceRaised, border: `1px solid ${C.border}`, display: "grid", placeItems: "center" }}>
-          <Lock size={20} color={C.textMuted} />
-        </div>
-        <div style={{ fontFamily: bodyFont, fontSize: 14, fontWeight: 700, color: C.text }}>Tham gia để xem bình luận</div>
-        <div style={{ fontFamily: bodyFont, fontSize: 12, color: C.textFaint }}>Hoàn thành bài để mở phần bình luận &amp; trình chiếu</div>
-      </div>
-    </div>
-  );
+  return <p style={{ margin: "24px 0 0", textAlign: "center", fontFamily: bodyFont, fontSize: 14, color: C.textMuted }}>Chơi xong để xem bình luận.</p>;
 }
 
 // Trang Series: danh sách tất cả chapter, chỉnh sửa tên/thứ tự (kèm cảnh báo).
@@ -8935,7 +8823,7 @@ function RankieDetailView({ rankie, options, setOptions, voted, setVoted, onBack
           <ShareResultButton label="Chia sẻ kết quả" style={{ marginBottom: 16, borderRadius: 999, padding: 15, fontSize: 16 }} card={() => ({ kicker: "✅ TÔI CHỌN", heading: votedOption.label, stat: displayTotal > 0 ? `${Math.round((votedOption.votes / displayTotal) * 100)}% cùng lựa chọn` : null, title: rankie.title, image: votedOption.image, emoji: votedOption.emoji, link: `${SHARE_BASE}/vote/${rankie.id}` })} />
         )}
 
-        {!usesBoard(rankie) && <RankieTimeline rankie={rankie} options={displayOptions} />}
+        {!usesBoard(rankie) && options.length > 2 && <RankieTimeline rankie={rankie} options={displayOptions} />}
         {(voted || isClosed) && <PlayNext key={"next-" + rankie.id} currentId={rankie.id} />}
         <div ref={commentsBoxRef} style={{ height: 24, scrollMarginTop: 60 }} />
 
@@ -8945,12 +8833,6 @@ function RankieDetailView({ rankie, options, setOptions, voted, setVoted, onBack
           onCommentAdded={onCommentAdded}
           initialComments={rankie.comments}
           mySupport={isRanking(rankie) ? null : votedOption?.id}
-          placeholder={votedOption ? `Vì sao bạn chọn ${votedOption.label}?` : undefined}
-          supportOptions={options.map((o, i) => ({
-            id: o.id,
-            label: o.label,
-            color: o.color || (rankie.chartType === "head_to_head" ? (i === 0 ? rankie.colorA : rankie.colorB) : C.gold),
-          }))}
           getSupportLabel={(id) => {
             const idx = options.findIndex((x) => x.id === id);
             if (idx < 0) return null;
@@ -8960,15 +8842,16 @@ function RankieDetailView({ rankie, options, setOptions, voted, setVoted, onBack
           }}
         />
 
-        {/* Presenter sessions saved for this rankie */}
+        {/* Các phiên trình chiếu của bài này */}
         {(sessions || []).length > 0 && (
-          <div style={{ marginTop: 8 }}>
-            <div style={{ fontFamily: bodyFont, fontWeight: 700, fontSize: 14, color: C.text, padding: "0 4px", marginBottom: 10 }}>
-              🎬 Phiên trình chiếu ({sessions.length})
-            </div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-              {sessions.map((s) => <SessionResultCard key={s.id} session={s} />)}
-            </div>
+          <div style={{ marginTop: 16 }}>
+            <div style={{ fontFamily: bodyFont, fontWeight: 600, fontSize: 16, color: C.text, margin: "0 4px 8px" }}>Đã trình chiếu</div>
+            {sessions.map((x) => (
+              <button key={x.id} onClick={() => onOpenSession?.(x)} style={{ width: "100%", minHeight: 60, marginBottom: 8, padding: "10px 16px", display: "flex", alignItems: "center", gap: 12, border: "none", borderRadius: 20, background: C.surface, color: C.text, textAlign: "left", fontFamily: bodyFont, cursor: "pointer" }}>
+                <span style={{ flex: 1, minWidth: 0 }}><span style={{ display: "block", fontSize: 15, fontWeight: 600 }}>{x.name}</span><span style={{ fontSize: 14, color: C.textMuted }}>{x.meta}, {new Date(x.endedAt).toLocaleDateString("vi-VN")}</span></span>
+                <ChevronRight size={20} color={C.textFaint} />
+              </button>
+            ))}
           </div>
         )}
       </div>
@@ -9355,7 +9238,7 @@ function PathView({ path = samplePath, startAtIntro = false, onComplete, onPrese
             return (
               <div style={{ textAlign: "left", marginTop: 14 }}>
                 <div style={{ fontFamily: bodyFont, fontSize: 12, fontWeight: 700, color: C.textFaint, letterSpacing: 0.4, textTransform: "uppercase", marginBottom: 7 }}>Bình luận chung</div>
-                <CommentsSection postId={path.id} onCommentAdded={onCommentAdded} initialComments={pathComments} supportOptions={[]} />
+                <CommentsSection postId={path.id} onCommentAdded={onCommentAdded} initialComments={pathComments} />
               </div>
             );
           }
@@ -9386,7 +9269,6 @@ function PathView({ path = samplePath, startAtIntro = false, onComplete, onPrese
                 onCommentAdded={onCommentAdded}
                 ending={activeThread}
                 initialComments={threadComments}
-                supportOptions={[{ id: activeThread, label: activeThread, color: activeThread === step ? C.gold : C.teal }]}
                 getSupportLabel={(id) =>
                   path.results[id] && (revealAll || unlocked.has(id))
                     ? { label: id, color: id === step ? C.gold : C.teal }
@@ -10522,7 +10404,6 @@ function DeckView({ deck, onPresent, onComplete, onCommentAdded, contacts = [], 
               postId={deck.id}
               onCommentAdded={onCommentAdded}
               initialComments={deck.deckComments || []}
-              supportOptions={deck.questions.map((q, qi) => ({ id: q.id, label: `Câu ${qi + 1}`, color: [C.teal, C.gold, C.coral, "#8B7FD1", "#6B4E43"][qi % 5] }))}
               getSupportLabel={(id) => {
                 const qi = deck.questions.findIndex((q) => q.id === id);
                 return qi === -1 ? null : { label: `Câu ${qi + 1}`, color: [C.teal, C.gold, C.coral, "#8B7FD1", "#6B4E43"][qi % 5] };
@@ -10813,15 +10694,12 @@ function DeckView({ deck, onPresent, onComplete, onCommentAdded, contacts = [], 
             postId={deck.id}
             onCommentAdded={onCommentAdded}
             initialComments={deck.deckComments || []}
-            supportOptions={deck.questions.map((q, qi) => ({ id: q.id, label: `Câu ${qi + 1}`, color: [C.teal, C.gold, C.coral, "#8B7FD1", "#6B4E43"][qi % 5] }))}
             getSupportLabel={(id) => {
               const qi = deck.questions.findIndex((q) => q.id === id);
               if (qi === -1) return null;
               return { label: `Câu ${qi + 1}`, color: [C.teal, C.gold, C.coral, "#8B7FD1", "#6B4E43"][qi % 5] };
             }}
-            promptLabel="Nhắc đến câu hỏi nào? (chọn nhiều, hoặc để trung lập)"
             supportPrefix="về:"
-            placeholder={deck.deckMode === "exam" ? "VD: Câu này khó quá #4" : "VD: Ý kiến của bạn về câu 2"}
           />
         </div>
       </div>
@@ -15395,14 +15273,10 @@ function TournamentView({ guest = false, tournamentId, onBack, onOpenRankie, cur
 
         {/* Bình luận trên thẻ đấu — như một bài rankie. */}
         {!guest && <div ref={commentsRef} style={{ marginTop: 20 }}>
-          <div style={{ fontFamily: displayFont, fontWeight: 600, fontSize: 16, color: C.text, marginBottom: 10 }}>Thảo luận</div>
           <CommentsSection
             postId={data.id}
             initialComments={[]}
-            placeholder="Thảo luận, dự đoán về giải đấu…"
-            promptLabel="Bạn ủng hộ đấu thủ nào? (chọn nhiều, để trống là trung lập)"
             // #5: cho phép "nhắc" đấu thủ giống rankie — gắn thẻ bình luận ủng hộ đấu thủ nào.
-            supportOptions={roster.map((c) => ({ id: c.name, label: c.name, color: c.color || C.gold }))}
             getSupportLabel={(id) => { const c = rosterMap.get(id); return c ? { label: c.name, color: c.color || C.gold } : null; }}
             commentApi={{ list: (id, opts) => api.tournaments.listComments(id, opts), create: (id, body) => api.tournaments.createComment(id, body) }}
           />

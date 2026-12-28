@@ -483,28 +483,56 @@ async function tracked(run) {
 
 // Ảnh chụp điện thoại thường 3–15MB: thu về tối đa 2000px để tải nhanh và không vượt mức 8MB của
 // máy chủ. PNG giữ nguyên định dạng (nền trong suốt); GIF không đụng vào. Không đọc được thì gửi ảnh gốc.
-async function shrinkImage(file) {
-  if (file.type === 'image/gif' || file.size < 700 * 1024) return file;
+async function shrinkImage(file, { max = 2000, quality = 0.86 } = {}) {
+  if (file.type === 'image/gif' || file.size < (max < 2000 ? 300 : 700) * 1024) return file;
   const src = URL.createObjectURL(file);
   try {
     const img = new Image();
     img.src = src;
     await img.decode();
-    const k = Math.min(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight));
+    const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
     const cv = document.createElement('canvas');
     cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k);
     cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
     const type = file.type === 'image/png' || file.type === 'image/webp' ? file.type : 'image/jpeg';
-    const blob = await new Promise((ok) => cv.toBlob(ok, type, 0.86));
+    const blob = await new Promise((ok) => cv.toBlob(ok, type, quality));
     if (!blob || blob.size >= file.size) return file;
     return new File([blob], `anh.${blob.type.split('/')[1].replace('jpeg', 'jpg')}`, { type: blob.type });
   } catch { return file; } finally { URL.revokeObjectURL(src); }
 }
 
-export function uploadImage(file, kind = 'image') {
+// Chữ ký để gửi ảnh thẳng lên kho ảnh, không vòng qua máy chủ (nhanh hơn hẳn). Dùng một lần,
+// xin sẵn từ lúc mở thư viện ảnh. Có trục trặc gì thì quay về đường cũ qua máy chủ.
+let signed = null; // { at, promise }
+export function prepareUpload() {
+  if (signed && Date.now() - signed.at < 20 * 60 * 1000) return signed.promise;
+  const mine = { at: Date.now() };
+  mine.promise = apiFetch('/uploads/sign', { method: 'POST' }).then((r) => r?.direct || null).catch(() => { if (signed === mine) signed = null; return null; });
+  signed = mine;
+  return mine.promise;
+}
+async function sendDirect(file) {
+  const wait = prepareUpload(); signed = null;
+  const d = await wait;
+  if (!d) return null;
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort(), 25000);
+  try {
+    const fd = new FormData();
+    Object.entries(d.fields).forEach(([k, v]) => fd.append(k, v));
+    fd.append('file', file);
+    const res = await fetch(d.url, { method: 'POST', body: fd, signal: stop.signal });
+    const out = res.ok ? await res.json() : null;
+    return out?.secure_url ? { url: out.secure_url } : null;
+  } catch { return null; } finally { clearTimeout(timer); }
+}
+
+export function uploadImage(file, kind = 'image', opts) {
   return tracked(async () => {
-    const small = await shrinkImage(file);
+    const small = await shrinkImage(file, opts);
     if (small.size > 8 * 1024 * 1024) throw new ApiError(400, 'TOO_LARGE', 'Ảnh quá lớn, chọn ảnh dưới 8MB nhé.');
+    const direct = await sendDirect(small);
+    if (direct) return direct;
     const fd = new FormData();
     fd.append('file', small);
     return apiFetch(`/uploads/${kind === 'scene' ? 'scene' : 'image'}`, { method: 'POST', body: fd });
@@ -689,5 +717,5 @@ export default {
   stats, push,
   BASE_URL, WS_URL, apiFetch, isLoggedIn, getAccessToken, clearTokens, setAuthLostHandler,
   auth, admin, posts, rankies, tournaments, messaging, moderation, search, ranks, paths, decks, comments, bookmarks, saves, social, series, sessions, live, tags, notifications, onboarding,
-  uploadImage, uploadVideo, subscribeRankie, subscribeLive, subscribeLiveState, subscribeChat, onReconnect, isRealtimeUp, voteRealtime, ApiError,
+  uploadImage, uploadVideo, prepareUpload, subscribeRankie, subscribeLive, subscribeLiveState, subscribeChat, onReconnect, isRealtimeUp, voteRealtime, ApiError,
 };
