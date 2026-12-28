@@ -135,7 +135,7 @@ So kết quả với bạn bè (web + backend), đã lên `main` 28/12/2026:
 
 Đợt làm gọn bình luận (web + backend), đã lên `main` 28/12/2026, chủ dự án góp ý "quá nhiều thông tin, làm đơn giản như ô chat":
 - Ô bình luận là một viên: nút + (ảnh), ô chữ tự cao, nút gửi tròn (`CommentComposer`, lớp `.rk-say`). Không bảng emoji, không hàng chọn phe (tự gắn phe đã chọn, bỏ được khi đang gõ), không câu "chưa có bình luận". Sắp xếp chỉ hiện khi trên 3 bình luận. Đừng thêm lại.
-- Chạm ảnh trong bình luận để xem to. Ảnh bình luận thu về 1280px và gửi thẳng lên Cloudinary bằng chữ ký từ `POST /uploads/sign` (`prepareUpload`, `sendDirect`), hỏng thì về đường cũ qua máy chủ; bấm gửi được ngay khi ảnh còn đang tải.
+- Chạm ảnh trong bình luận để xem to. Bấm gửi là bình luận hiện ngay, gửi ngầm phía sau; lỗi thì có "Gửi lại / Xoá" (`deliver`, `sendingPics`). Ảnh thu về 1600px và luôn đổi sang JPEG (PNG chụp màn hình từng làm gửi mất 5 giây), gửi thẳng lên Cloudinary bằng chữ ký từ `POST /uploads/sign` (`prepareUpload`, `sendDirect`), hỏng thì về đường cũ qua máy chủ.
 - "Chơi tiếp" chỉ một bài, có ảnh và biểu đồ từ phiếu thật (`PlayNext`, `NextVisual`). Chủ dự án khen bố cục bài phim (`RankBoard`) và ảnh chia sẻ kết quả: giữ nguyên.
 - Bài "bấm không giới hạn" có ảnh hai bên; nút lọc "Giải đấu" ở bảng tin; thêm mẫu: Món Việt vô địch, Đấu trường video, Trà sữa hay Chè, Mai vàng hay Hoa đào. Bài phim của chủ dự án đã khôi phục (migration 0044).
 

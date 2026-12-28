@@ -483,8 +483,9 @@ async function tracked(run) {
 
 // Ảnh chụp điện thoại thường 3–15MB: thu về tối đa 2000px để tải nhanh và không vượt mức 8MB của
 // máy chủ. PNG giữ nguyên định dạng (nền trong suốt); GIF không đụng vào. Không đọc được thì gửi ảnh gốc.
-async function shrinkImage(file, { max = 2000, quality = 0.86 } = {}) {
-  if (file.type === 'image/gif' || file.size < (max < 2000 ? 300 : 700) * 1024) return file;
+// `jpeg`: đổi cả PNG sang JPEG (ảnh chụp màn hình giữ PNG thì nặng gấp nhiều lần).
+async function shrinkImage(file, { max = 2000, quality = 0.86, jpeg = false } = {}) {
+  if (file.type === 'image/gif' || file.size < (jpeg ? 150 : 700) * 1024) return file;
   const src = URL.createObjectURL(file);
   try {
     const img = new Image();
@@ -493,8 +494,10 @@ async function shrinkImage(file, { max = 2000, quality = 0.86 } = {}) {
     const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
     const cv = document.createElement('canvas');
     cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k);
-    cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
-    const type = file.type === 'image/png' || file.type === 'image/webp' ? file.type : 'image/jpeg';
+    const ctx = cv.getContext('2d');
+    if (jpeg) { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height); }
+    ctx.drawImage(img, 0, 0, cv.width, cv.height);
+    const type = !jpeg && (file.type === 'image/png' || file.type === 'image/webp') ? file.type : 'image/jpeg';
     const blob = await new Promise((ok) => cv.toBlob(ok, type, quality));
     if (!blob || blob.size >= file.size) return file;
     return new File([blob], `anh.${blob.type.split('/')[1].replace('jpeg', 'jpg')}`, { type: blob.type });

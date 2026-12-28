@@ -128,7 +128,7 @@ const RESULT_CSS = `
 .rk-say{display:flex;flex-direction:column;padding:6px;border-radius:26px;background:var(--surface);border:1px solid var(--border)}.rk-say:focus-within{border-color:var(--textFaint)}
 .rk-say .r{display:flex;align-items:flex-end;gap:2px}.rk-say textarea{flex:1;min-width:0;height:44px;max-height:160px;padding:10px 4px;resize:none;border:none;outline:none;background:transparent;color:var(--text);font:400 16px/24px ${SYS_FONT}}.rk-say textarea::placeholder{color:var(--textMuted)}
 .rk-say button{border:none;background:none;color:var(--text);cursor:pointer;display:grid;place-items:center;padding:0;flex-shrink:0}.rk-say .ic{width:44px;height:44px;border-radius:99px}.rk-say .go{background:var(--text);color:var(--bg)}.rk-say .go:disabled{background:var(--surfaceRaised);color:var(--textFaint);cursor:default}
-.rk-spin{width:20px;height:20px;border-radius:99px;border:2.5px solid currentColor;border-right-color:transparent;animation:spin .8s linear infinite}.rk-say .side{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;min-height:36px;margin:2px 6px 4px;padding:0 12px;border-radius:99px;background:var(--surfaceRaised);font:500 14px ${SYS_FONT};max-width:calc(100% - 12px)}
+.rk-say .side{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;min-height:36px;margin:2px 6px 4px;padding:0 12px;border-radius:99px;background:var(--surfaceRaised);font:500 14px ${SYS_FONT};max-width:calc(100% - 12px)}
 .rk-say .pic{position:relative;width:96px;height:96px;margin:6px 6px 4px}.rk-say .pic img{width:96px;height:96px;border-radius:16px;object-fit:cover;display:block}.rk-say .pic button{position:absolute;top:0;right:0;width:44px;height:44px;place-items:start end;padding:5px}.rk-say .pic button span{width:24px;height:24px;border-radius:99px;display:grid;place-items:center;background:rgba(0,0,0,.65);color:#fff}
 .rkr-im.whole>img,.rkr-im.whole>video{object-fit:contain}
 .rkr-im{position:relative;display:grid;place-items:center;overflow:hidden;background:var(--surfaceRaised);font-weight:700}
@@ -3574,7 +3574,7 @@ const MEDIA_ACCEPT = "image/png,image/jpeg,image/webp,image/gif,video/mp4,video/
 // Chọn file từ máy → xem trước tức thì (blob) → upload → URL thật. Video đi /uploads/video.
 // Ảnh vừa gửi lên: hiện ngay bản có sẵn trong máy, khỏi chờ tải ngược từ máy chủ về.
 const localPics = new Map();
-function pickMediaUpload(accept, apply, onFail, opts) {
+function pickMediaUpload(accept, apply, onFail) {
   api.prepareUpload?.(); // xin sẵn chữ ký trong lúc người dùng đang chọn ảnh
   const input = document.createElement("input");
   input.type = "file";
@@ -3587,7 +3587,7 @@ function pickMediaUpload(accept, apply, onFail, opts) {
     if (file.type === "image/gif" && file.size > 8 * 1024 * 1024) { window.alert("GIF tối đa 8MB."); return; }
     const local = URL.createObjectURL(file);
     apply(local + (video ? "#rk-video" : ""));
-    (video ? api.uploadVideo(file) : api.uploadImage(file, "image", opts))
+    (video ? api.uploadVideo(file) : api.uploadImage(file, "image"))
       .then((res) => { if (res && res.url) { if (!video) localPics.set(res.url, local); apply(res.url); } })
       .catch((e) => { if (onFail) onFail(); else apply(null); window.alert(`Chưa tải được ${video ? "video" : "ảnh"} lên. ${e?.message || "Thử lại nhé."}`); }); // bỏ ảnh xem trước: để lại thì tưởng đã đính
     input.remove();
@@ -7263,38 +7263,49 @@ function SearchView({ allPosts, votedMap, participatedKeys, participationByKey, 
 }
 
 // ---------- COMMENTS (shared by Rankie & Path) ----------
-// Ô soạn bình luận/trả lời: một viên gọn (ảnh, chữ, gửi). Emoji thì bàn phím của máy đã có.
-// Bấm gửi khi ảnh còn đang tải: giữ lại, ảnh xong là gửi luôn, không bắt người dùng đứng chờ.
-function CommentComposer({ value, onChange, onSubmit, placeholder, image, setImage, side = null, onDropSide, busy = false, error = null, autoFocus = false }) {
-  const [armed, setArmed] = useState(false);
-  const uploading = typeof image === "string" && image.startsWith("blob:");
-  const canSend = !busy && !armed && (value.trim() || image);
-  const pickRef = useRef(0); // bỏ ảnh giữa chừng thì kết quả tải lên về sau không được gắn lại
-  const box = useRef(null);
-  const pickImage = () => {
-    const id = ++pickRef.current;
-    pickMediaUpload("image/*", (url) => { if (pickRef.current === id) setImage(url); }, () => { if (pickRef.current === id) { setArmed(false); setImage(null); } }, { max: 1280, quality: 0.8 });
+// Ảnh bình luận tải lên ngầm. Bình luận hiện ngay bằng ảnh trong máy, địa chỉ thật có sau.
+const sendingPics = new Map(); // blob: → { file, url: Promise }
+function startPic(local) {
+  const it = sendingPics.get(local);
+  it.url = api.uploadImage(it.file, "image", { max: 1600, quality: 0.72, jpeg: true }).then((res) => { localPics.set(res.url, local); return res.url; });
+  it.url.catch(() => { it.url = null; }); // lần gửi lại sẽ tải lại từ đầu
+}
+function pickCommentPic(apply) {
+  api.prepareUpload(); // xin sẵn chữ ký trong lúc người dùng đang chọn ảnh
+  const input = document.createElement("input");
+  input.type = "file"; input.accept = "image/*"; input.style.display = "none";
+  input.onchange = () => {
+    const file = input.files?.[0]; input.remove();
+    if (!file) return;
+    if (file.type === "image/gif" && file.size > 8 * 1024 * 1024) { window.alert("GIF tối đa 8MB."); return; }
+    const local = URL.createObjectURL(file);
+    sendingPics.set(local, { file, url: null }); startPic(local); apply(local);
   };
-  const clearImage = () => { pickRef.current++; setArmed(false); setImage?.(null); };
-  const send = () => { if (!canSend) return; if (uploading) setArmed(true); else onSubmit(); };
-  useEffect(() => { if (armed && !uploading) { setArmed(false); if (image) onSubmit(); } }, [armed, uploading]); // eslint-disable-line react-hooks/exhaustive-deps
+  input.addEventListener("cancel", () => input.remove());
+  document.body.appendChild(input); // iPhone: ô chọn tệp phải nằm trong trang
+  input.click();
+}
+const picUrl = (src) => { const it = sendingPics.get(src); if (!it) return Promise.resolve(src || undefined); if (!it.url) startPic(src); return it.url; };
+
+// Ô soạn bình luận/trả lời: một viên gọn (ảnh, chữ, gửi). Emoji thì bàn phím của máy đã có.
+function CommentComposer({ value, onChange, onSubmit, placeholder, image, setImage, side = null, onDropSide, autoFocus = false }) {
+  const canSend = !!(value.trim() || image);
+  const box = useRef(null);
   useLayoutEffect(() => { const el = box.current; if (!el) return; el.style.height = "44px"; if (value) el.style.height = `${Math.min(160, el.scrollHeight)}px`; }, [value]);
-  const waiting = busy || armed;
   return (
     <div className="rk-say">
       {image && (
         <div className="pic">
           <Pic src={image} w={400} alt="Ảnh đính kèm" />
-          {!waiting && <button onClick={clearImage} aria-label="Bỏ ảnh"><span><X size={15} /></span></button>}
+          <button onClick={() => setImage(null)} aria-label="Bỏ ảnh"><span><X size={15} /></span></button>
         </div>
       )}
-      {side && (value.trim() || image) && !waiting && <button className="side" onClick={onDropSide} aria-label={`Bỏ nhãn ${side}`}><span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>Phe {side}</span><X size={15} style={{ flexShrink: 0 }} /></button>}
+      {side && canSend && <button className="side" onClick={onDropSide} aria-label={`Bỏ nhãn ${side}`}><span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>Phe {side}</span><X size={15} style={{ flexShrink: 0 }} /></button>}
       <div className="r">
-        {setImage && <button className="ic" onClick={pickImage} disabled={waiting} aria-label="Thêm ảnh"><Plus size={24} /></button>}
-        <textarea ref={box} value={value} onChange={(e) => onChange(e.target.value)} readOnly={waiting} autoFocus={autoFocus} placeholder={placeholder || "Viết bình luận"} aria-label={placeholder || "Viết bình luận"} rows={1} style={setImage ? undefined : { paddingLeft: 12 }} />
-        <button className="ic go" onClick={send} disabled={!canSend} aria-label={waiting ? "Đang gửi" : "Gửi"}>{waiting ? <span className="rk-spin" /> : <ArrowUp size={22} strokeWidth={2.4} />}</button>
+        <button className="ic" onClick={() => pickCommentPic(setImage)} aria-label="Thêm ảnh"><Plus size={24} /></button>
+        <textarea ref={box} value={value} onChange={(e) => onChange(e.target.value)} autoFocus={autoFocus} placeholder={placeholder || "Viết bình luận"} aria-label={placeholder || "Viết bình luận"} rows={1} />
+        <button className="ic go" onClick={() => canSend && onSubmit()} disabled={!canSend} aria-label="Gửi"><ArrowUp size={22} strokeWidth={2.4} /></button>
       </div>
-      {error && <div role="alert" style={{ padding: "4px 12px 8px", fontFamily: bodyFont, fontSize: 14, lineHeight: 1.4, color: C.coral }}>{error}</div>}
     </div>
   );
 }
@@ -7318,8 +7329,6 @@ function CommentsSection({ initialComments, getSupportLabel, supportPrefix, plac
 
   const [loadState, setLoadState] = useState(apiMode ? "loading" : "ready"); // loading | ready | error
   const [reload, setReload] = useState(0);
-  const [sending, setSending] = useState(null); // null | "root" | id bình luận đang được trả lời
-  const [sendErr, setSendErr] = useState(null); // { at: "root" | id, text }
 
   // Nạp comment THẬT cho bài API (lọc theo ending nếu là thảo luận theo kết quả Path).
   useEffect(() => {
@@ -7328,7 +7337,7 @@ function CommentsSection({ initialComments, getSupportLabel, supportPrefix, plac
     setLoadState("loading");
     commentApi
       .list(postId, ending ? { ending } : {})
-      .then((res) => { if (alive) { setComments(((res && res.items) || res || []).map(apiCommentToProto)); setLoadState("ready"); } })
+      .then((res) => { if (alive) { setComments((prev) => [...prev.filter((c) => c.state), ...((res && res.items) || res || []).map(apiCommentToProto)]); setLoadState("ready"); } })
       .catch(() => { if (alive) setLoadState("error"); });
     return () => { alive = false; };
   }, [apiMode, postId, ending, reload]);
@@ -7366,52 +7375,35 @@ function CommentsSection({ initialComments, getSupportLabel, supportPrefix, plac
     }
   };
 
-  // Chỉ xoá ô nhập khi máy chủ đã nhận — gửi lỗi thì chữ và ảnh vẫn còn để bấm gửi lại.
-  const failText = (e) => `Chưa gửi được, nội dung vẫn còn đây. ${e?.message || "Kiểm tra mạng rồi thử lại."}`;
-  const post = () => {
-    if (sending || (!draft.trim() && !draftImage)) return;
-    const reset = () => { setDraft(""); setDraftSupport(mySupport ? [mySupport] : []); setDraftImage(null); };
-    setSendErr(null);
-    if (apiMode) {
-      setSending("root");
-      commentApi
-        .create(postId, { text: draft.trim() || undefined, supports: draftSupport.length ? draftSupport : undefined, imageUrl: draftImage || undefined })
-        .then((c) => { setComments((prev) => [apiCommentToProto(c), ...prev]); reset(); onCommentAdded?.(); })
-        .catch((e) => setSendErr({ at: "root", text: failText(e) }))
-        .finally(() => setSending(null));
-      return;
-    }
-    setComments((prev) => [
-      { id: "c" + Date.now(), user: "Bạn", text: draft.trim(), image: draftImage, rankUp: 0, rankDown: 0, supports: draftSupport, createdAt: Date.now(), myReaction: null, replies: [] },
-      ...prev,
-    ]);
-    onCommentAdded?.();
-    reset();
+  // Bấm gửi là hiện ngay, gửi ngầm phía sau. Lỗi thì bình luận vẫn nằm đó, kèm nút Gửi lại.
+  const put = (parentId, id, fn) => setComments((prev) => (parentId
+    ? prev.map((x) => (x.id === parentId ? { ...x, replies: (x.replies || []).flatMap((c) => (c.id === id ? fn(c) : [c])) } : x))
+    : prev.flatMap((c) => (c.id === id ? fn(c) : [c]))));
+  const deliver = async (t) => {
+    if (!apiMode) return;
+    put(t.parentId, t.id, (c) => [{ ...c, state: "sending" }]);
+    try {
+      const imageUrl = await picUrl(t.image);
+      const saved = await commentApi.create(postId, { text: t.text || undefined, parentId: t.parentId, supports: t.supports.length ? t.supports : undefined, imageUrl: imageUrl || undefined });
+      put(t.parentId, t.id, () => [{ ...apiCommentToProto(saved), key: t.id, mineNow: t.createdAt }]);
+      if (t.parentId) setComments((prev) => prev.map((x) => (x.id === t.parentId ? { ...x, replyCount: (x.replyCount || 0) + 1 } : x)));
+      else onCommentAdded?.();
+    } catch { put(t.parentId, t.id, (c) => [{ ...c, state: "failed" }]); }
   };
-
-  const postReply = (cid) => {
-    if (sending || (!replyDraft.trim() && !replyImage)) return;
-    const reset = () => { setReplyTo(null); setReplyDraft(""); setReplyImage(null); };
-    setSendErr(null);
-    if (apiMode && isUuid(cid)) {
-      setSending(cid);
-      commentApi
-        .create(postId, { text: replyDraft.trim() || undefined, parentId: cid, imageUrl: replyImage || undefined })
-        .then((c) => {
-          setComments((prev) => prev.map((x) => (x.id === cid ? { ...x, replyCount: (x.replyCount || 0) + 1, replies: [...(x.replies || []), apiCommentToProto(c)] } : x)));
-          reset();
-        })
-        .catch((e) => setSendErr({ at: cid, text: failText(e) }))
-        .finally(() => setSending(null));
-      return;
-    }
-    setComments((prev) => prev.map((c) => (c.id === cid ? { ...c, replies: [...(c.replies || []), { id: "r" + Date.now(), user: "Bạn", text: replyDraft.trim(), image: replyImage, createdAt: Date.now() }] } : c)));
-    reset();
+  const send = (text, image, supports, parentId) => {
+    const now = Date.now();
+    const t = { id: `tmp${now}`, parentId, user: currentUser.name || "Bạn", author: currentUser, text: text.trim(), image, supports, rankUp: 0, rankDown: 0, myReaction: null, createdAt: now, mineNow: now, replies: [] };
+    if (parentId) setComments((prev) => prev.map((x) => (x.id === parentId ? { ...x, replies: [...(x.replies || []), t] } : x)));
+    else { setComments((prev) => [t, ...prev]); if (!apiMode) onCommentAdded?.(); }
+    deliver(t);
   };
+  const discard = (t) => put(t.parentId, t.id, () => []);
+  const post = () => { send(draft, draftImage, draftSupport); setDraft(""); setDraftSupport(mySupport ? [mySupport] : []); setDraftImage(null); };
+  const postReply = (cid) => { send(replyDraft, replyImage, [], cid); setReplyTo(null); setReplyDraft(""); setReplyImage(null); };
 
   const sorted = [...comments].sort((a, b) =>
-    sort === "hot" ? (b.rankUp + b.rankDown) - (a.rankUp + a.rankDown)
-    : (b.createdAt || 0) - (a.createdAt || 0)
+    (b.mineNow || 0) - (a.mineNow || 0) || (sort === "hot" ? (b.rankUp + b.rankDown) - (a.rankUp + a.rankDown)
+    : (b.createdAt || 0) - (a.createdAt || 0))
   );
 
   const rk = useRankieSave();
@@ -7421,7 +7413,7 @@ function CommentsSection({ initialComments, getSupportLabel, supportPrefix, plac
   return (
     <div>
       <div style={{ marginBottom: 14 }}>
-        <CommentComposer value={draft} onChange={setDraft} onSubmit={post} placeholder={placeholder} image={draftImage} setImage={setDraftImage} busy={sending === "root"} error={sendErr?.at === "root" ? sendErr.text : null}
+        <CommentComposer value={draft} onChange={setDraft} onSubmit={post} placeholder={placeholder} image={draftImage} setImage={setDraftImage}
           side={draftSupport.length ? getSupportLabel?.(draftSupport[0])?.label : null} onDropSide={() => setDraftSupport([])} />
       </div>
       {comments.length > 3 && (
@@ -7442,8 +7434,8 @@ function CommentsSection({ initialComments, getSupportLabel, supportPrefix, plac
         {sorted.map((c) => {
           const saveItem = { refType: "comment", refId: c.id, label: (c.text || "").slice(0, 60) || ("Bình luận của " + c.user), preview: { text: c.text, rankUp: c.rankUp, rankDown: c.rankDown, user: c.user, postId } };
           return (
-            <SaveWrap key={c.id} item={saveItem} style={{ padding: "12px 4px" }}>
-              <CommentRow c={c} getSupportLabel={getSupportLabel} supportPrefix={supportPrefix} onReact={react} onReply={() => { setReplyTo(replyTo === c.id ? null : c.id); setReplyDraft(""); setReplyImage(null); }} replying={replyTo === c.id} saveItem={saveItem} />
+            <SaveWrap key={c.key || c.id} item={saveItem} style={{ padding: "12px 4px" }}>
+              <CommentRow c={c} onRetry={deliver} onDiscard={discard} getSupportLabel={getSupportLabel} supportPrefix={supportPrefix} onReact={react} onReply={() => { setReplyTo(replyTo === c.id ? null : c.id); setReplyDraft(""); setReplyImage(null); }} replying={replyTo === c.id} saveItem={saveItem} />
               <div style={{ paddingLeft: 42 }}>
                 {apiMode && !c.repliesLoaded && (c.replyCount || 0) > (c.replies?.length || 0) && (
                   <button onClick={() => loadReplies(c.id)} style={{ marginTop: 8, display: "flex", alignItems: "center", gap: 8, background: "none", border: "none", padding: 0, cursor: "pointer", fontFamily: bodyFont, fontSize: 12.5, fontWeight: 700, color: C.textMuted }}>
@@ -7451,13 +7443,13 @@ function CommentsSection({ initialComments, getSupportLabel, supportPrefix, plac
                   </button>
                 )}
                 {(c.replies || []).map((r) => (
-                  <div key={r.id} style={{ marginTop: 12 }}>
-                    <CommentRow c={r} small getSupportLabel={getSupportLabel} supportPrefix={supportPrefix} onReact={apiMode && isUuid(r.id) ? react : undefined} onReply={() => { setReplyTo(c.id); setReplyDraft(`@${(r.author?.handle || r.user || "").replace(/^@/, "").replace(/\s+/g, "")} `); setReplyImage(null); }} />
+                  <div key={r.key || r.id} style={{ marginTop: 12 }}>
+                    <CommentRow c={r} small onRetry={deliver} onDiscard={discard} getSupportLabel={getSupportLabel} supportPrefix={supportPrefix} onReact={apiMode && isUuid(r.id) ? react : undefined} onReply={() => { setReplyTo(c.id); setReplyDraft(`@${(r.author?.handle || r.user || "").replace(/^@/, "").replace(/\s+/g, "")} `); setReplyImage(null); }} />
                   </div>
                 ))}
                 {replyTo === c.id && (
                   <div style={{ marginTop: 10 }}>
-                    <CommentComposer value={replyDraft} onChange={setReplyDraft} onSubmit={() => postReply(c.id)} placeholder={`Trả lời ${c.user}...`} image={replyImage} setImage={setReplyImage} busy={sending === c.id} error={sendErr?.at === c.id ? sendErr.text : null} autoFocus />
+                    <CommentComposer value={replyDraft} onChange={setReplyDraft} onSubmit={() => postReply(c.id)} placeholder={`Trả lời ${c.user}...`} image={replyImage} setImage={setReplyImage} autoFocus />
                   </div>
                 )}
               </div>
@@ -7488,7 +7480,7 @@ function SupportBadges({ labels, prefix }) {
 }
 
 // Một bình luận / trả lời: ảnh đại diện | tên · ủng hộ · thời gian / nội dung / Trả lời · ⇧ số ⇩ · lưu
-function CommentRow({ c, small = false, getSupportLabel, supportPrefix, onReact, onReply, replying = false, saveItem }) {
+function CommentRow({ c, small = false, getSupportLabel, supportPrefix, onReact, onReply, replying = false, saveItem, onRetry, onDiscard }) {
   const norm = (x) => (Array.isArray(x) ? x : x == null ? [] : [x]);
   const labels = getSupportLabel ? norm(c.supports).map((id) => getSupportLabel(id)).filter(Boolean) : [];
   const score = (c.rankUp || 0) - (c.rankDown || 0);
@@ -7508,6 +7500,14 @@ function CommentRow({ c, small = false, getSupportLabel, supportPrefix, onReact,
             <Pic w={400} src={c.image} alt="Ảnh trong bình luận" style={{ display: "block", maxWidth: small ? 180 : 240, maxHeight: small ? 200 : 280, borderRadius: 16 }} />
           </button>
         )}
+        {c.state === "sending" ? <div style={{ marginTop: 6, fontFamily: bodyFont, fontSize: 12.5, color: C.textMuted }}>Đang gửi…</div>
+        : c.state === "failed" ? (
+          <div role="alert" style={{ marginTop: 2, display: "flex", alignItems: "center", gap: 16, fontFamily: bodyFont, fontSize: 14, color: C.coral }}>
+            Chưa gửi được
+            <button onClick={() => onRetry?.(c)} style={{ minHeight: 44, padding: 0, border: "none", background: "none", color: C.text, font: "inherit", fontWeight: 600, cursor: "pointer" }}>Gửi lại</button>
+            <button onClick={() => onDiscard?.(c)} style={{ minHeight: 44, padding: 0, border: "none", background: "none", color: C.textMuted, font: "inherit", cursor: "pointer" }}>Xoá</button>
+          </div>
+        ) : (
         <div style={{ marginTop: 6, display: "flex", gap: 16, alignItems: "center" }}>
           {onReply && <button onClick={onReply} style={{ background: "none", border: "none", padding: 0, cursor: "pointer", fontFamily: bodyFont, fontSize: 12.5, fontWeight: 700, color: replying ? C.gold : C.textMuted }}>Trả lời</button>}
           {onReact && (
@@ -7519,6 +7519,7 @@ function CommentRow({ c, small = false, getSupportLabel, supportPrefix, onReact,
           )}
           {saveItem && <span style={{ marginLeft: "auto" }}><SaveFlagButton size={13} item={saveItem} /></span>}
         </div>
+        )}
       </div>
     </div>
   );
