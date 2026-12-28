@@ -125,5 +125,13 @@ So kết quả với bạn bè (web + backend), đã lên `main` 28/12/2026:
 - Riêng tư: chỉ cặp đã mời/nhận lời mới thấy phiếu của nhau, có nút "Thôi so"; ai đã chọn từ trước thì phải bấm "So ngay". Đừng mở rộng thành tự hiện phiếu của người theo dõi.
 - Chủ dự án (28/12/2026): được dùng Canva phụ việc khi cần đồ hoạ (ảnh giới thiệu, ảnh kho ứng dụng, ảnh bìa mẫu).
 
+Đợt "xếp hạng mọi thứ" (web + backend), đã lên `main` 28/12/2026:
+- Ảnh không còn bị cắt: `Face` nhận `ratio` theo ảnh thật (`useRatios`), giữ tay để xem to. Kết quả có thêm "Mảng ảnh" (`PhotoMap`) và "100 người" (`Hundred`).
+- So 2 video chạy khớp nhau, tua chung, xem chậm, phóng to (`usePairVideo`, `CompareSheet`).
+- Giải đấu: thẻ vô địch lớn (`ChampionCard`), trận hiện trọn ảnh hai bên, "Mở cả vòng" (`OpenRoundCard`), sơ đồ (`BracketMap`). Bộ bài có màn riêng (`SeriesView`).
+- Bảng xếp hạng bài, bình luận, người chơi (`RanksView`); từ đó hoặc từ phần bình luận tạo được bài bình chọn/giải đấu.
+- "Vote cùng nhóm" (`GroupSheet`, `GroupRoom`): phòng riêng từ bất kỳ bài bình chọn nào, vào bằng link/QR/mã, không cần tài khoản, thấy ai chọn gì; phiếu không cộng vào số công khai.
+- Đã gỡ bài thử của chủ dự án (bài khôi phục được, giải có bản sao). Bài mẫu mới nằm ở backend `demo.ts`, ảnh ở `public/classics/mau`; không cài phiếu giả.
+
 Đề xuất, chờ chủ dự án chọn:
 1. Trước khi ra mắt: nâng gói máy chủ Render (gói miễn phí ngủ khi vắng khách, lần mở đầu chậm).

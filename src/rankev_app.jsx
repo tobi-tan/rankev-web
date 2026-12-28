@@ -8,7 +8,7 @@ import {
   Send, Phone, Video, ArrowLeft, Smile, Image as ImageIcon, Grid3x3,
   Megaphone, MonitorOff, Star, LogOut, RefreshCw, Settings, Paperclip, Bookmark, Library, Sun, Moon, Bell, BellRing, AtSign, Hash, CalendarClock,
   Plus, MoreHorizontal, Ban, Flag, UserX, ShieldCheck, List, FileText, Mail, MoveVertical, MoveHorizontal, Swords, Sparkles, Repeat, BadgeCheck, Compass, Scissors,
-  ListChecks, ListOrdered, Timer, Target, Split, MousePointerClick, PenLine, CheckCircle2, CalendarDays, TrendingUp, TrendingDown, MonitorPlay, UserPlus, UserCheck, ImageDown } from "lucide-react";
+  ListChecks, ListOrdered, Timer, Target, Split, MousePointerClick, PenLine, CheckCircle2, CalendarDays, TrendingUp, TrendingDown, MonitorPlay, UserPlus, UserCheck, ImageDown, Volume2, VolumeX, Maximize2 } from "lucide-react";
 import api, { auth, bootCache, setAuthLostHandler, BASE_URL, pageSession, prefetch, uploadsBusy, onUploadsChange } from "./api.js";
 import { isNative, initNative, haptic, systemShare, canSystemShare, SHARE_BASE, nativeGoogleIdToken, shareImageBlob } from "./native.js";
 import { pushStatus, enablePush, disablePush, resyncPush, iosNeedsInstall } from "./push.js";
@@ -121,11 +121,12 @@ const RESULT_CSS = `
 .rkr.in-card{--sur:var(--surfaceRaised)}
 .rkr *{min-width:0}.rkr button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;text-align:inherit;touch-action:manipulation}
 :where(.rkr) p{margin:0}.rkr h3{margin:32px 0 12px;font-size:20px;line-height:1.2;font-weight:600}
+.rkr-im.whole>img,.rkr-im.whole>video{object-fit:contain}
 .rkr-im{position:relative;display:grid;place-items:center;overflow:hidden;background:var(--surfaceRaised);font-weight:700}
 .rkr-im>img,.rkr-im>video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}.rkr-im>img.fit{inset:14%;width:72%;height:72%;object-fit:contain}
 .rkr-wall{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:14px 8px}
 .rkr-wall>button{display:block;transition:transform .15s}.rkr-wall>button:active{transform:scale(.97)}
-.rkr-wall .rkr-im{border-radius:16px;aspect-ratio:3/4;font-size:44px}.rkr-wall b{display:block;margin-top:7px;font-size:15px;line-height:1.25;font-weight:600;text-align:center;overflow-wrap:anywhere}
+.rkr-wall .rkr-im{border-radius:16px;font-size:44px}.rkr-wall b{display:block;margin-top:7px;font-size:15px;line-height:1.25;font-weight:600;text-align:center;overflow-wrap:anywhere}
 .rkr-wall .w4 b{font-size:13px}.rkr-wall [aria-pressed=true] .rkr-im{box-shadow:0 0 0 4px var(--you)}
 .rkr-n{position:absolute;inset:0;display:grid;place-items:center}.rkr-n span{min-width:58px;height:58px;padding:0 10px;display:grid;place-items:center;border-radius:99px;background:var(--you);color:#1d1500;font-size:32px;font-weight:700}
 .rkr-list{display:grid;gap:8px}.rkr-list>button{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 16px;border-radius:18px;background:var(--sur);font-size:16px;font-weight:600;overflow-wrap:anywhere}
@@ -135,6 +136,7 @@ const RESULT_CSS = `
 .rkr-card{position:relative;display:flex;flex-direction:column;border-radius:18px;overflow:hidden;background:var(--sur)}.rkr-card.one{grid-row:span 2}
 .rkr-card .rkr-im{flex:1 1 0;min-height:0;font-size:48px;cursor:zoom-in}.rkr-card .cap{padding:9px 11px 11px}.rkr-card b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;line-height:1.2;font-weight:600;overflow-wrap:anywhere}
 .rkr-pc{display:block;font-weight:700;font-size:20px;line-height:1.15}.rkr-pc small{font-weight:500;font-size:14px;color:var(--textMuted)}.one .rkr-pc{font-size:38px}.one b{font-size:19px}.one .cap{padding:10px 14px 14px}
+.rkr-top.wide{grid-template-columns:1fr 1fr;grid-auto-rows:auto}.rkr-top.wide .one{grid-column:1/-1;grid-row:auto}.rkr-top.wide .rkr-im{flex:none}
 .rkr-me{box-shadow:0 0 0 4px var(--you)}
 .rkr-rk{position:absolute;left:8px;top:8px;min-width:32px;height:32px;padding:0 8px;border-radius:10px;display:grid;place-items:center;background:#16180f;color:#fff;font-weight:700;font-size:17px;pointer-events:none}.one .rkr-rk{min-width:46px;height:46px;font-size:25px;border-radius:14px}.rkr-me .rkr-rk{background:var(--you);color:#1d1500}
 .rkr-mv{display:block;font-size:13px;line-height:1.35;color:var(--textMuted);margin-top:3px}.one .rkr-mv{font-size:15px}
@@ -150,10 +152,25 @@ const RESULT_CSS = `
 .rkr-gr{display:grid;grid-template-columns:1fr 1fr;gap:8px}.rkr-gr button{display:flex;gap:11px;align-items:center;padding:7px;border-radius:18px;background:var(--sur)}.rkr-gr .rkr-im{flex:none;width:56px;height:76px;border-radius:12px;font-size:28px}.rkr-gr small{display:block;font-size:13px;color:var(--textMuted)}.rkr-gr b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;line-height:1.2;font-weight:600}.rkr-gr strong{font-size:20px;line-height:1.2}
 .rkr-seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:16px;background:var(--sur);margin-bottom:14px}.rkr-seg button{min-height:44px;border-radius:12px;text-align:center;font-weight:600;font-size:15px;color:var(--textMuted)}.rkr-seg [aria-pressed=true]{background:var(--text);color:var(--bg)}
 .rkr-heat{display:grid;gap:5px;align-items:center;text-align:center;font-weight:600;font-size:15px}.rkr-heat .rkr-im{height:56px;border-radius:9px;font-size:22px}.rkr-heat u{height:56px;display:grid;place-items:center;border-radius:11px;text-decoration:none}.rkr-heat .y{box-shadow:inset 0 0 0 4px var(--you)}.rkr-heat small{font-size:13px;font-weight:500;color:var(--textMuted)}.rkr-heat .nm{font-size:13px;line-height:1.2;text-align:left;overflow:hidden;max-height:48px}
-.rkr-duel{position:relative;height:min(104vw,470px);border-radius:24px;overflow:hidden}.rkr-duel.sm{height:min(84vw,380px)}
-.rkr-duel button,.rkr-duel .side{position:absolute;inset:0;width:100%;transition:clip-path .7s cubic-bezier(.2,.9,.25,1)}.rkr-duel img,.rkr-duel video{position:absolute;top:0;height:100%;object-fit:cover;transition:width .7s cubic-bezier(.2,.9,.25,1)}
-.rkr-duel u{position:absolute;max-width:54%;text-decoration:none;background:#fff;color:#16180f;border-radius:13px;padding:8px 13px;font-weight:600;font-size:16px;line-height:1.2;overflow-wrap:anywhere}.rkr-duel u.on{background:var(--you)}
-.rkr-vs{position:absolute;left:50%;top:50%;width:62px;height:62px;margin:-31px;border-radius:50%;display:grid;place-items:center;background:#16180f;color:#fff;font-weight:700;font-size:20px;pointer-events:none}
+.rkr-duel{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:8px}.rkr-duel.stack{grid-template-columns:1fr}
+.rkr-duel .side{display:flex;flex-direction:column;width:100%;border-radius:20px;overflow:hidden;background:var(--surfaceRaised);transition:transform .15s,box-shadow .2s}.rkr-duel button.side:active{transform:scale(.98)}.rkr-duel .side.on{box-shadow:0 0 0 4px var(--you)}
+.rkr-duel .rkr-im{width:100%}.rkr-duel .nm{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:8px 12px;border-top:4px solid var(--phe);font-size:16px;line-height:1.25;font-weight:600;text-align:center;overflow-wrap:anywhere}.rkr-duel:not(.stack) .side:first-child .nm{padding-right:26px}.rkr-duel:not(.stack) .side:nth-child(2) .nm{padding-left:26px}.rkr-duel .on .nm{background:var(--you);color:#1d1500}
+.rkr-vs{position:absolute;left:50%;width:44px;height:44px;margin:-22px;border-radius:50%;display:grid;place-items:center;background:#16180f;color:#fff;font-weight:700;font-size:15px;pointer-events:none;box-shadow:0 0 0 4px var(--surface)}
+.rkr-vid{display:flex;align-items:center;gap:8px;margin-top:10px}.rkr-vid button{flex:none;min-width:44px;height:44px;padding:0 12px;border-radius:13px;display:grid;place-items:center;background:var(--surfaceRaised);font-weight:600;font-size:14px}.rkr-vid button[aria-pressed=true]{background:var(--text);color:var(--bg)}.rkr-vid input{flex:1;height:44px;accent-color:var(--text)}
+.rkr-sheet{position:fixed;inset:0;z-index:9998;display:flex;flex-direction:column;padding:calc(10px + env(safe-area-inset-top,0px)) 10px calc(12px + env(safe-area-inset-bottom,0px));background:#0c0d0a;color:#fff;--text:#fff;--bg:#16180f;--surfaceRaised:#25281f;--surface:#0c0d0a}.rkr-sheet .two{flex:1;min-height:0;display:grid;gap:8px;grid-template-rows:1fr 1fr}.rkr-sheet .two.row{grid-template-rows:1fr;grid-template-columns:1fr 1fr}.rkr-sheet figure{margin:0;min-height:0;display:flex;flex-direction:column}.rkr-sheet figure>div{position:relative;flex:1;min-height:0}.rkr-sheet figure img,.rkr-sheet figure video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.rkr-sheet figcaption{padding:6px 4px;text-align:center;font-weight:600;font-size:15px}
+.rkr-map{position:relative;border-radius:18px;overflow:hidden}.rkr-map>button{position:absolute;padding:2px;transition:left .6s,top .6s,width .6s,height .6s}.rkr-map>button>span{display:flex;flex-direction:column;width:100%;height:100%;border-radius:10px;overflow:hidden;background:var(--sur)}.rkr-map .rkr-im{flex:1;font-size:28px}.rkr-map .cap{padding:5px 8px 6px;font-size:13px;line-height:1.2;font-weight:600;overflow:hidden}.rkr-map .cap strong{display:block;font-size:18px;line-height:1.15}.rkr-map .cap span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rkr-map .me>span{box-shadow:inset 0 0 0 4px var(--you)}.rkr-map .me .cap{background:var(--you);color:#1d1500}
+.rkr-hun{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}.rkr-hun .rkr-im{aspect-ratio:1;border-radius:8px;font-size:15px}.rkr-hun .me{box-shadow:0 0 0 2.5px var(--you)}
+.rkr-key{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;margin-top:14px;font-size:15px}.rkr-key>span{display:flex;align-items:center;gap:9px}.rkr-key .rkr-im{flex:none;width:34px;height:34px;border-radius:9px;font-size:16px}.rkr-key b{font-weight:700}.rkr-key .t{flex:1;line-height:1.25;overflow-wrap:anywhere}
+.rkr-seg.s3{grid-template-columns:repeat(3,1fr)}
+.rkr-tabs{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;margin:0 -16px 12px;padding:0 16px}.rkr-tabs button{flex:none;min-height:44px;padding:0 16px;border-radius:13px;background:var(--surface);font-weight:600;font-size:15px;color:var(--textMuted)}.rkr-tabs [aria-pressed=true]{background:var(--text);color:var(--bg)}
+.rkr .rkr-mt{display:block;width:100%;padding:8px;border-radius:24px;background:var(--surface);margin-bottom:10px}.rkr-mt .st{display:flex;justify-content:space-between;gap:10px;padding:4px 8px 10px;font-size:14px;color:var(--textMuted)}.rkr-mt .st b{font-weight:600;color:var(--text)}.rkr-mt .two{display:grid;grid-template-columns:1fr 1fr;gap:8px;position:relative}.rkr-mt .rkr-im{border-radius:17px;font-size:52px}.rkr-mt .nm{display:block;padding:8px 4px 4px;text-align:center;font-weight:600;font-size:16px;line-height:1.25;overflow-wrap:anywhere}.rkr-mt .nm small{display:block;font-size:22px;line-height:1.15;font-weight:700}.rkr-mt .out{opacity:.5}
+.rkr-bk{position:relative;margin:0 auto}.rkr-bk>svg{position:absolute;inset:0}.rkr-bk .rkr-im{position:absolute;place-content:center;border-radius:28%;font-size:13px;background:var(--surfaceRaised)}.rkr-bk .out{opacity:.35}.rkr-bk .win{box-shadow:0 0 0 2.5px var(--you)}.rkr-bk .no{border:1.5px dashed var(--border);background:var(--surface)}
+.rkr-champ{border-radius:26px;overflow:hidden;background:var(--surface);box-shadow:0 0 0 4px var(--you)}.rkr-champ .rkr-im{width:100%;font-size:120px}.rkr-champ .cap{display:block;padding:14px 18px 16px;background:var(--you);color:#1d1500;font-size:15px;line-height:1.4}.rkr-champ .cap b{display:block;font-size:26px;line-height:1.15;font-weight:700;overflow-wrap:anywhere}
+.rkr-pod{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}.rkr-pod>span{font-size:14px;line-height:1.25;text-align:center;font-weight:600;overflow-wrap:anywhere}.rkr-pod .rkr-im{aspect-ratio:1;border-radius:16px;font-size:36px;margin-bottom:6px}.rkr-pod small{display:block;font-weight:500;font-size:13px;color:var(--textMuted)}
+.rkr-ser{display:grid;gap:10px}.rkr-ser>button{display:flex;gap:14px;align-items:center;width:100%;padding:9px;border-radius:24px;background:var(--surface)}.rkr-ser .rkr-im{flex:none;width:112px;height:112px;border-radius:17px;font-size:34px}.rkr-ser .t{flex:1;padding-right:6px}.rkr-ser small{display:block;font-size:14px;color:var(--textMuted)}.rkr-ser b{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin:2px 0 4px;font-size:18px;line-height:1.25;font-weight:600}.rkr-ser .next{box-shadow:0 0 0 4px var(--you)}
+.rkr-steps{display:flex;gap:4px}.rkr-steps i{flex:1;height:6px;border-radius:9px;background:color-mix(in srgb,var(--text) 16%,var(--bg))}.rkr-steps i.d{background:var(--text)}.rkr-steps i.c{background:var(--you)}
+.rkr .rkr-top1{display:flex;align-items:center;gap:12px;width:100%;min-height:72px;padding:8px 14px 8px 8px;border-radius:18px;background:var(--surface)}.rkr-top1 .n{flex:none;width:30px;text-align:center;font-weight:700;font-size:20px}.rkr-top1 .rkr-im{flex:none;width:56px;height:56px;border-radius:14px;font-size:26px}.rkr-top1 .rkr-im.u{border-radius:50%}.rkr-top1 .t{flex:1;font-size:16px;line-height:1.3;font-weight:600;overflow-wrap:anywhere}.rkr-top1 .t>span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.rkr-top1 small{display:block;font-size:14px;font-weight:400;color:var(--textMuted)}.rkr-top1 .p{flex:none;text-align:right;font-weight:700;font-size:19px}.rkr-top1 .p small{font-size:13px}
+.rkr-in{width:100%;min-height:52px;padding:0 16px;border:0;border-radius:16px;background:var(--surfaceRaised);color:var(--text);outline:none;font-family:inherit}
 .rkr-tug{display:flex;gap:4px;margin-top:10px}.rkr-tug span{display:block;min-width:78px;padding:9px 14px;color:#fff;border-radius:14px;transition:flex-grow .7s;flex-basis:0;font-weight:700;font-size:27px;line-height:1.1}.rkr-tug small{display:block;font-size:14px;font-weight:500;white-space:nowrap;margin-top:2px}.rkr-tug span+span{text-align:right}
 .rkr-div{display:grid;grid-template-columns:max-content 1fr;gap:5px 12px;align-items:center;font-size:15px}.rkr-div>div{display:flex;gap:3px;height:34px;font-size:14px;font-weight:600;color:#fff}.rkr-div>div span{display:flex;align-items:center;padding:0 8px;border-radius:9px;min-width:44px;flex-basis:0}.rkr-div>div span+span{justify-content:flex-end}
 .rkr-area{position:relative;border-radius:18px;overflow:hidden}.rkr-area svg{display:block;width:100%;height:150px}.rkr-area span{position:absolute;color:#fff;font-weight:600;font-size:14px}.rkr-days{display:flex;justify-content:space-between;font-size:13px;color:var(--textMuted);margin-top:6px}
@@ -333,7 +350,7 @@ const AUTHORS = { me: currentUser, u_esports: authorEsports, u_fanclub: authorFa
 function isMyPost(p) {
   return !!p && (!!p.mine || p.author?.id === "me" || (!!currentUser.apiId && p.author?.id === currentUser.apiId));
 }
-const NAV = { openHandle: null, joinByCode: null, playNext: null };
+const NAV = { openHandle: null, joinByCode: null, playNext: null, openSeries: null, openRanks: null };
 const HANDLE_RE = /(@[a-zA-Z0-9_]{3,20})/g;
 
 // Hiển thị text có @handle: biến mỗi @handle thành liên kết mở hồ sơ người đó.
@@ -3844,8 +3861,8 @@ function LightboxHost() {
   return createPortal(
     <div onClick={() => lightboxStore.close()} role="dialog" aria-label="Xem ảnh"
       style={{ position: "fixed", inset: 0, zIndex: 9999, background: "rgba(0,0,0,.94)", display: "grid", placeItems: "center", animation: "popIn .18s ease", touchAction: "pinch-zoom" }}>
-      <img src={optImg(src, 1600)} alt="" onClick={(e) => { e.stopPropagation(); const r = e.currentTarget.getBoundingClientRect(); setZoom((z) => (z ? null : { x: ((e.clientX - r.left) / r.width) * 100, y: ((e.clientY - r.top) / r.height) * 100 })); }}
-        style={{ maxWidth: "100vw", maxHeight: "100vh", objectFit: "contain", transform: zoom ? "scale(2.2)" : "none", transformOrigin: zoom ? `${zoom.x}% ${zoom.y}%` : "50% 50%", transition: "transform .25s ease", cursor: zoom ? "zoom-out" : "zoom-in" }} />
+      {isVideoUrl(src) ? <video src={src} controls autoPlay loop playsInline onClick={(e) => e.stopPropagation()} style={{ maxWidth: "100vw", maxHeight: "100vh", objectFit: "contain" }} /> : <img src={optImg(src, 1600)} alt="" onClick={(e) => { e.stopPropagation(); const r = e.currentTarget.getBoundingClientRect(); setZoom((z) => (z ? null : { x: ((e.clientX - r.left) / r.width) * 100, y: ((e.clientY - r.top) / r.height) * 100 })); }}
+        style={{ maxWidth: "100vw", maxHeight: "100vh", objectFit: "contain", transform: zoom ? "scale(2.2)" : "none", transformOrigin: zoom ? `${zoom.x}% ${zoom.y}%` : "50% 50%", transition: "transform .25s ease", cursor: zoom ? "zoom-out" : "zoom-in" }} />}
       <button onClick={(e) => { e.stopPropagation(); lightboxStore.close(); }} aria-label="Đóng"
         style={{ position: "fixed", top: "calc(12px + env(safe-area-inset-top, 0px))", right: 12, width: 40, height: 40, borderRadius: 99, border: "none", background: "rgba(255,255,255,.14)", color: "#fff", display: "grid", placeItems: "center", cursor: "pointer" }}><X size={22} /></button>
     </div>,
@@ -4250,9 +4267,9 @@ function EngagementBar({ type = "rankie", joined = false, participants = 0, comm
 // Nút hành động trên thanh tiêu đề của trang chi tiết Path/Survey/Exam — bố cục giống
 // hệt Rankie: "Trình chiếu" (teal) + "Chia sẻ" (gold) mở share sheet đầy đủ.
 // Thanh tiêu đề màn chi tiết: CHỈ nút trình chiếu. Chia sẻ nằm ở thanh tương tác (✈) như mọi nơi.
-function DetailHeaderActions({ onPresent, isOwner = false, participated = false, allowGuestPresent = false }) {
-  // Người khác chỉ trình chiếu được khi chủ bài cho phép VÀ đã tự làm xong; chưa dùng được thì không hiện nút.
-  if (!onPresent || (!isOwner && !(allowGuestPresent && participated))) return null;
+function DetailHeaderActions({ onPresent, isOwner = false, allowGuestPresent = false }) {
+  // Người khác chỉ trình chiếu được khi chủ bài cho phép; chưa dùng được thì không hiện nút.
+  if (!onPresent || (!isOwner && !allowGuestPresent)) return null;
   return (
     <button onClick={onPresent} title="Bắt đầu trình chiếu" style={headerPill}>
       <MonitorPlay size={18} /> Trình chiếu
@@ -4300,6 +4317,7 @@ function ShareModal({ item, onClose, contacts = [], onShared }) {
   const nativeShare = () => { systemShare({ title: item.title, url: link }); };
   // Ảnh mời để đăng Facebook/Zalo: không lộ tỉ lệ, người xem phải vào chọn mới biết.
   const [imgState, setImgState] = useState(null);
+  const [group, setGroup] = useState(false);
   const shareImage = async () => {
     if (imgState) return;
     setImgState("Đang tạo…");
@@ -4337,6 +4355,7 @@ function ShareModal({ item, onClose, contacts = [], onShared }) {
     </span>
   );
 
+  if (group) return <GroupSheet post={item} onClose={onClose} />;
   return (
     <BottomSheet onClose={onClose}>
       {done ? (
@@ -4393,6 +4412,7 @@ function ShareModal({ item, onClose, contacts = [], onShared }) {
           <div style={{ display: "flex", gap: 4, overflowX: "auto", scrollbarWidth: "none", margin: "16px -16px 0", padding: "12px 16px 4px", borderTop: `1px solid ${C.border}` }}>
             {roundBtn(copied ? Check : Link2, copied ? "Đã chép" : "Sao chép", copyLink, copied)}
             {roundBtn(ImageDown, imgState || "Ảnh mời", shareImage, !!imgState)}
+            {canGroup(item) && roundBtn(Users, "Vote nhóm", () => setGroup(true))}
             {roundBtn(QrCode, "QR", () => setPanel(panel === "qr" ? null : "qr"), panel === "qr")}
             {canSystemShare() && roundBtn(Share2, "Khác", nativeShare)}
           </div>
@@ -4430,17 +4450,47 @@ const peopleIn = (r, options) => {
   return isRanking(r) ? Math.round(t / ((k * (k + 1)) / 2)) : t;
 };
 
-function Face({ o, w = 400, onOpen, children }) {
+// Tỉ lệ thật của từng ảnh/video, đo khi tải xong: khung tự theo ảnh, ảnh có chữ (meme) không bị cắt mất.
+const ratioStore = (() => {
+  const m = new Map(); const subs = new Set(); let ver = 0; let queued = false;
+  return {
+    get: (u) => m.get(u), ver: () => ver, subscribe: (f) => { subs.add(f); return () => subs.delete(f); },
+    note: (u, el) => {
+      const r = el ? (el.naturalWidth || el.videoWidth || 0) / (el.naturalHeight || el.videoHeight || 1) : 0;
+      if (!u || !(r > 0) || m.get(u) === r) return;
+      m.set(u, r); ver += 1;
+      if (queued) return;
+      queued = true; requestAnimationFrame(() => { queued = false; subs.forEach((f) => f()); });
+    },
+  };
+})();
+function useRatios(options) {
+  React.useSyncExternalStore(ratioStore.subscribe, ratioStore.ver, ratioStore.ver);
+  return options.filter((o) => o && isPhoto(o)).map((o) => ratioStore.get(o.image)).filter(Boolean);
+}
+const clampN = (x, a, b) => Math.max(a, Math.min(b, x));
+// Tỉ lệ khung dùng chung cho một nhóm ảnh: ảnh giữa nhóm, trong khoảng cho phép.
+const midRatio = (list, lo, hi, dflt = 1) => (list.length ? clampN([...list].sort((a, b) => a - b)[Math.floor(list.length / 2)], lo, hi) : dflt);
+// Khung lệch ảnh quá 12% thì hiện trọn ảnh trên nền trung tính, không cắt.
+const needsWhole = (img, box) => !!img && !!box && Math.abs(Math.log(img / box)) > 0.12;
+
+// `ratio` = tỉ lệ khung (rộng/cao). Có ratio thì ảnh không bao giờ bị cắt đáng kể.
+function Face({ o, w = 400, onOpen, children, ratio, className = "", style }) {
   const [broken, setBroken] = useState(false);
-  useEffect(() => { setBroken(false); }, [o.image]);
+  const [nat, setNat] = useState(() => ratioStore.get(o.image) || 0);
+  useEffect(() => { setBroken(false); setNat(ratioStore.get(o.image) || 0); }, [o.image]);
   const img = o.image && !broken;
+  const seen = (e) => { ratioStore.note(o.image, e.currentTarget); setNat(ratioStore.get(o.image) || 0); };
+  const whole = ratio && isPhoto(o) && needsWhole(nat, ratio);
   return (
-    <span className="rkr-im" onClick={onOpen && (isPhoto(o) || o.refType) ? (e) => { e.stopPropagation(); onOpen(o); } : undefined}>
-      {img ? <Pic src={o.image} w={w} alt="" className={!isPhoto(o) || isNoBg(o.image) ? "fit" : undefined} onError={() => setBroken(true)} /> : <span aria-hidden>{o.emoji || o.flag || (o.label || "?").trim().charAt(0).toUpperCase()}</span>}
+    <span className={`rkr-im${whole ? " whole" : ""}${className ? ` ${className}` : ""}`} style={ratio ? { aspectRatio: ratio, ...style } : style} onClick={onOpen && (isPhoto(o) || o.refType) ? (e) => { e.stopPropagation(); onOpen(o); } : undefined}>
+      {img ? <Pic src={o.image} w={w} alt="" className={!isPhoto(o) || isNoBg(o.image) ? "fit" : undefined} onError={() => setBroken(true)} onLoad={seen} onLoadedMetadata={seen} /> : <span aria-hidden>{o.emoji || o.flag || (o.label || o.name || "?").trim().charAt(0).toUpperCase()}</span>}
       {children}
     </span>
   );
 }
+// Đấu thủ của giải → dạng lựa chọn cho Face.
+const refFace = (c) => ({ id: c?.name, label: c?.name || "?", image: c?.imageUrl, emoji: c?.emoji });
 
 // Chạm ảnh trong kết quả: xem ảnh to; lựa chọn trỏ tới một bài/người thì mở bài/người đó.
 function useOpenFace() {
@@ -4470,8 +4520,22 @@ function useFlip(key) {
   return ref;
 }
 
+// Giữ ảnh khoảng nửa giây để xem to; lúc đó không tính là chọn.
+function useHoldZoom() {
+  const h = useRef({ t: null, fired: false, x: 0, y: 0 }).current;
+  return (img) => (!img || /twemoji/.test(img) ? {} : {
+    onPointerDown: (e) => { e.stopPropagation(); h.fired = false; h.x = e.clientX; h.y = e.clientY; clearTimeout(h.t); h.t = setTimeout(() => { h.fired = true; haptic?.("light"); lightboxStore.open(img); }, 450); },
+    onPointerMove: (e) => { if (Math.abs(e.clientX - h.x) > 10 || Math.abs(e.clientY - h.y) > 10) clearTimeout(h.t); },
+    onPointerUp: () => clearTimeout(h.t), onPointerCancel: () => clearTimeout(h.t), onPointerLeave: () => clearTimeout(h.t),
+    onClickCapture: (e) => { if (h.fired) { e.preventDefault(); e.stopPropagation(); h.fired = false; } },
+    onContextMenu: (e) => e.preventDefault(),
+  });
+}
+
 // Tường ảnh để chọn. `ranks` = thứ tự đang xếp (kiểu Top 5), `on` = các lựa chọn đang bật.
 function PickWall({ options, on = [], ranks = null, onPick, disabled = false }) {
+  const ratio = midRatio(useRatios(options), 0.75, 1.4);
+  const hold = useHoldZoom();
   const n = options.length;
   const photos = options.filter(isPhoto).length * 2 >= n;
   const state = (id) => (ranks ? ranks.includes(id) : on.includes(id));
@@ -4489,12 +4553,13 @@ function PickWall({ options, on = [], ranks = null, onPick, disabled = false }) 
       </div>
     );
   }
-  const cols = n === 2 || n === 4 ? 2 : n <= 6 || n === 9 ? 3 : 4;
+  const clips = options.some((o) => isVideoUrl(o.image));
+  const cols = n === 2 || n === 4 || clips ? 2 : n <= 6 || n === 9 || ratio > 1.15 ? 3 : 4;
   return (
     <div className="rkr-wall">
       {options.map((o) => (
-        <button key={o.id} {...props(o)} className={"w" + cols} style={{ width: `calc((100% - ${(cols - 1) * 8}px) / ${cols})` }}>
-          <Face o={o}>{ranks && state(o.id) && <span className="rkr-n"><span>{ranks.indexOf(o.id) + 1}</span></span>}</Face>
+        <button key={o.id} {...hold(o.image)} {...props(o)} className={"w" + cols} style={{ width: `calc((100% - ${(cols - 1) * 8}px) / ${cols})` }}>
+          <Face o={o} ratio={ratio} w={cols === 2 ? 1080 : 400}>{ranks && state(o.id) && <span className="rkr-n"><span>{ranks.indexOf(o.id) + 1}</span></span>}</Face>
           <b>{o.label}</b>
         </button>
       ))}
@@ -4508,15 +4573,19 @@ function RankBoard({ options, order, mine, big, line, bar, limit = 99, onOpen })
   const list = order.map((id) => by[id]).filter(Boolean);
   const photos = list.length >= 3 && options.filter(isPhoto).length * 2 >= options.length;
   const head = photos ? list.slice(0, 3) : [];
+  const ratios = useRatios(options);
+  const mid = midRatio(ratios, 0.6, 1.9, 0);
+  const wide = mid >= 0.85; // ảnh vuông/ngang: hạng 1 trải hết bề ngang; ảnh dọc (bìa phim): xếp cạnh nhau
+  const one = head[0] && clampN(ratioStore.get(head[0].image) || mid, 0.95, 1.9);
   // Rút gọn (thẻ ngoài bảng tin): luôn giữ lại lựa chọn của mình dù đứng dưới.
   const rest = list.slice(head.length).filter((o) => list.indexOf(o) < limit || mine(o.id));
   return (
     <>
       {head.length > 0 && (
-        <div className="rkr-top">
+        <div className={`rkr-top${wide ? " wide" : ""}`}>
           {head.map((o, i) => (
             <div key={o.id} data-k={o.id} className={`rkr-card${i ? "" : " one"}${mine(o.id) ? " rkr-me" : ""}`}>
-              <Face o={o} w={i ? 400 : 1080} onOpen={onOpen} />
+              <Face o={o} w={i ? 400 : 1080} onOpen={onOpen} ratio={wide ? (i ? clampN(mid, 1, 1.5) : one) : i ? 0.92 : 0.72} style={wide ? undefined : { aspectRatio: "auto" }} />
               <span className="rkr-rk">{i + 1}</span>
               <span className="cap"><span className="rkr-pc">{big(o.id)}</span><b>{o.label}</b>{line?.(o.id, i) && <span className="rkr-mv">{line(o.id, i)}</span>}</span>
             </div>
@@ -4628,6 +4697,62 @@ function GroupChips({ groups, value, onPick, boxRef }) {
 }
 
 // Kết quả bài nhiều lựa chọn (chọn 1 hoặc chọn nhiều).
+// Mảng ảnh: ô càng lớn càng nhiều phiếu (chia theo kiểu "vuông nhất có thể").
+function layoutMap(items, W, H) {
+  const out = []; const sum = items.reduce((a, b) => a + b.v, 0) || 1;
+  let rest = items.map((x) => ({ ...x, a: (x.v / sum) * W * H }));
+  let x = 0, y = 0, w = W, h = H;
+  while (rest.length) {
+    const side = Math.min(w, h);
+    const worst = (row) => { const t = row.reduce((p, q) => p + q.a, 0), d = t / side; return Math.max(...row.map((q) => Math.max(d / (q.a / d), q.a / d / d))); };
+    let row = [rest[0]]; let n = 1;
+    while (n < rest.length && worst([...row, rest[n]]) <= worst(row)) row.push(rest[n++]);
+    const d = row.reduce((p, q) => p + q.a, 0) / side;
+    let at = 0;
+    row.forEach((q) => { const len = q.a / d; out.push(w >= h ? { id: q.id, x, y: y + at, w: d, h: len } : { id: q.id, x: x + at, y, w: len, h: d }); at += len; });
+    if (w >= h) { x += d; w -= d; } else { y += d; h -= d; }
+    rest = rest.slice(n);
+  }
+  return out;
+}
+function PhotoMap({ options, votes, mine, big, onOpen }) {
+  const by = Object.fromEntries(options.map((o) => [o.id, o]));
+  const W = 100, H = 118;
+  const cells = layoutMap(orderBy(options.map((o) => o.id), votes).filter((id) => votes[id] > 0).map((id) => ({ id, v: votes[id] })), W, H);
+  return (
+    <>
+      <div className="rkr-map" style={{ aspectRatio: `${W}/${H}` }}>
+        {cells.map((c) => {
+          const o = by[c.id]; const small = c.w < 24 || c.h < 26;
+          return (
+            <button key={c.id} className={mine(c.id) ? "me" : undefined} aria-label={`${o.label}: ${big(c.id)}`} onClick={(e) => { e.stopPropagation(); onOpen?.(o); }} style={{ left: `${c.x}%`, top: `${(c.y / H) * 100}%`, width: `${c.w}%`, height: `${(c.h / H) * 100}%` }}>
+              <span><Face o={o} w={400} />{c.w > 11 && c.h > 15 && <span className="cap"><strong style={small ? { fontSize: 14 } : undefined}>{big(c.id)}</strong>{!small && <span>{o.label}</span>}</span>}</span>
+            </button>
+          );
+        })}
+      </div>
+      <p className="rkr-mv" style={{ marginTop: 10 }}>Ô càng lớn càng nhiều người chọn. {mine && options.some((o) => mine(o.id) && votes[o.id] > 0) ? "Viền vàng là lựa chọn của bạn." : ""}</p>
+    </>
+  );
+}
+// "Nếu có 100 người": quy tỉ lệ ra 100 ô, làm tròn sao cho đủ đúng 100.
+function Hundred({ options, votes, order, mineId }) {
+  const sum = order.reduce((s, id) => s + votes[id], 0) || 1;
+  const raw = order.map((id) => ({ id, x: (votes[id] / sum) * 100 })).map((r) => ({ ...r, n: Math.floor(r.x) }));
+  [...raw].sort((a, b) => (b.x - b.n) - (a.x - a.n)).slice(0, 100 - raw.reduce((s, r) => s + r.n, 0)).forEach((r) => { r.n += 1; });
+  const by = Object.fromEntries(options.map((o) => [o.id, o]));
+  const list = raw.filter((r) => r.n > 0);
+  return (
+    <>
+      <p className="rkr-hint">Nếu có 100 người, họ sẽ chọn thế này:</p>
+      <div className="rkr-hun" role="img" aria-label={list.map((r) => `${by[r.id].label}: ${r.n} người`).join(", ")}>
+        {list.flatMap((r) => Array.from({ length: r.n }, (_, i) => <Face key={`${r.id}${i}`} o={by[r.id]} w={160} className={r.id === mineId ? "me" : ""} />))}
+      </div>
+      <div className="rkr-key">{list.map((r) => <span key={r.id}><Face o={by[r.id]} w={160} className={r.id === mineId ? "me" : ""} /><span className="t">{by[r.id].label}<br /><b>{r.n} người</b></span></span>)}</div>
+    </>
+  );
+}
+
 function BoardResults({ rankie, options, mineIds, info, isClosed }) {
   const [group, setGroup] = useState(null);
   const chips = useRef(null);
@@ -4643,8 +4768,9 @@ function BoardResults({ rankie, options, mineIds, info, isClosed }) {
   const flip = useFlip(`${group}|${order.join()}`);
   const day = info?.dayAgo ? orderBy(ids, info.dayAgo) : null;
   const dayHad = info?.dayAgo && Object.values(info.dayAgo).some((n) => n > 0);
-  const single = rankie.votingType === "single" && mineIds.length === 1;
-  const me = single ? mineIds[0] : null;
+  const single = rankie.votingType === "single" && (mineIds.length === 1 || isClosed);
+  const [look, setLook] = useState("board"); // board | map | hundred
+  const me = rankie.votingType === "single" && mineIds.length === 1 ? mineIds[0] : null;
   const label = (id) => options.find((o) => o.id === id)?.label || "";
   const show = (id) => (g ? v[id] : pctOf(live[id], total));
   const line = (id, n) => {
@@ -4672,9 +4798,17 @@ function BoardResults({ rankie, options, mineIds, info, isClosed }) {
     <>
       {say && <p className="rkr-say" role="status"><b>{say[0]}</b>{say[1]}</p>}
       <GroupChips groups={groups} value={group} onPick={pick} boxRef={chips} />
+      {ids.length > 2 && total > 0 && (
+        <div className={`rkr-seg${single ? " s3" : ""}`} role="group" aria-label="Cách xem kết quả">
+          {[["board", "Bảng"], ["map", "Mảng ảnh"], single && ["hundred", "100 người"]].filter(Boolean).map(([k, t]) => <button key={k} aria-pressed={look === k} onClick={() => setLook(k)}>{t}</button>)}
+        </div>
+      )}
+      {look === "map" ? <PhotoMap options={options} votes={v} mine={(id) => mineIds.includes(id)} big={(id) => `${show(id)}%`} onOpen={openFace} />
+        : look === "hundred" ? <Hundred options={options} votes={v} order={order} mineId={me} />
+          : (
       <div ref={flip}>
         <RankBoard options={options} order={order} mine={(id) => mineIds.includes(id)} big={(id) => `${show(id)}%`} line={line} bar={(id) => (v[id] / Math.max(1, v[order[0]])) * 100} onOpen={openFace} />
-      </div>
+      </div>)}
       {total > 1 && <StatRow items={[
         [fmt(live[base[0]] - live[base[1]]), "phiếu cách biệt giữa hạng 1 và 2"],
         info && Object.values(info.frames[6].votes).reduce((a, b) => a + b, 0) >= 5 && [`${info.leadChanges} lần`, "đổi ngôi đầu trong 7 ngày"],
@@ -4774,34 +4908,103 @@ function RankingResults({ rankie, options, mineIds, info, isClosed }) {
   );
 }
 
-// Đối đầu có ảnh hai bên: một khung chéo, chạm bên nào chọn bên đó. Chọn xong vạch nghiêng về bên thua.
-function DuelPhoto({ options, votedId, onVote, showPct, small = false, winnerIdx = -1 }) {
-  const hold = useRef({ t: null, fired: false, x: 0, y: 0 });
-  const va = options[0].votes || 0, vb = options[1].votes || 0, sum = va + vb;
-  const a = sum ? pctOf(va, sum) : 50;
-  const s = showPct ? Math.max(40, Math.min(60, 50 + (a - 50))) : 50;
-  const poly = [`polygon(0 0,${s + 9}% 0,${s - 9}% 100%,0 100%)`, `polygon(${s + 10.2}% 0,100% 0,100% 100%,${s - 7.8}% 100%)`];
-  const press = (img) => ({ // giữ lâu = xem ảnh to, không tính là chọn
-    onPointerDown: (e) => { e.stopPropagation(); const h = hold.current; h.fired = false; h.x = e.clientX; h.y = e.clientY; clearTimeout(h.t); h.t = setTimeout(() => { h.fired = true; haptic?.("light"); lightboxStore.open(img); }, 450); },
-    onPointerMove: (e) => { const h = hold.current; if (Math.abs(e.clientX - h.x) > 10 || Math.abs(e.clientY - h.y) > 10) clearTimeout(h.t); },
-    onPointerUp: () => clearTimeout(hold.current.t), onPointerCancel: () => clearTimeout(hold.current.t), onPointerLeave: () => clearTimeout(hold.current.t),
-    onClickCapture: (e) => { if (hold.current.fired) { e.preventDefault(); e.stopPropagation(); hold.current.fired = false; } },
-    onContextMenu: (e) => e.preventDefault(),
-  });
+// Hai video chạy khớp nhau từng khung hình để so sánh: cùng phát, cùng tua, cùng tốc độ.
+function usePairVideo(active) {
+  const a = useRef(null), b = useRef(null), box = useRef(null);
+  const [playing, setPlaying] = useState(true);
+  const [rate, setRate] = useState(1);
+  const [sound, setSound] = useState(null); // null | 0 | 1
+  const [at, setAt] = useState(0);
+  const want = useRef(true); want.current = playing;
+  const both = () => [a.current, b.current].filter((v) => v && v.play);
+  const len = () => Math.max(0.1, ...both().map((v) => (Number.isFinite(v.duration) ? v.duration : 0)));
+  useEffect(() => {
+    if (!active) return undefined;
+    let seen = false, last = 0, raf = 0;
+    const go = () => both().forEach((v) => { if (v.currentTime < v.duration - 0.03 || !v.duration) v.play?.().catch?.(() => {}); });
+    const io = new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (!seen) both().forEach((v) => v.pause()); else if (want.current) go(); }, { threshold: 0.15 });
+    if (box.current) io.observe(box.current);
+    const tick = (t) => {
+      raf = requestAnimationFrame(tick);
+      if (t - last < 120 || !seen) return;
+      last = t;
+      const v = both(); if (v.length < 2 || v.some((x) => x.readyState < 2)) return;
+      const lead = v[0].duration >= v[1].duration ? v[0] : v[1], other = lead === v[0] ? v[1] : v[0];
+      if (want.current && lead.ended) { v.forEach((x) => { x.currentTime = 0; }); go(); return; }
+      if (want.current && lead.paused) go();
+      if (lead.currentTime < other.duration && Math.abs(lead.currentTime - other.currentTime) > 0.09) other.currentTime = lead.currentTime;
+      setAt(Math.round((lead.currentTime / len()) * 100));
+    };
+    raf = requestAnimationFrame(tick);
+    return () => { io.disconnect(); cancelAnimationFrame(raf); };
+  }, [active]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { both().forEach((v) => { v.playbackRate = rate; }); }, [rate, active]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { [a.current, b.current].forEach((v, i) => { if (v) v.muted = sound !== i; }); }, [sound, active]);
+  const toggle = () => setPlaying((p) => { both().forEach((v) => (p ? v.pause() : v.play?.().catch?.(() => {}))); return !p; });
+  const seek = (pct) => { setAt(pct); both().forEach((v) => { v.currentTime = Math.min((v.duration || 0) - 0.02, (pct / 100) * len()); }); };
+  return { refs: [a, b], box, playing, toggle, rate, setRate, sound, setSound, at, seek, attrs: { autoPlay: false, loop: false, preload: "auto" } };
+}
+function PairControls({ pv, names, onZoom }) {
+  const next = { 1: 0.5, 0.5: 0.25, 0.25: 1 };
   return (
-    <div className={`rkr-duel${small ? " sm" : ""}`}>
-      {options.slice(0, 2).map((o, i) => {
-        const Wrap = onVote ? "button" : "div";
-        const mine = votedId === o.id;
-        return (
-          <Wrap key={o.id} className="side" {...press(o.image)} style={{ clipPath: poly[i] }} aria-label={onVote ? `Chọn ${o.label}` : undefined} aria-pressed={onVote ? mine : undefined} onClick={onVote ? (e) => { e.stopPropagation(); onVote(o.id, e); } : undefined}>
-            <Pic src={o.image} w={1080} alt="" style={{ [i ? "right" : "left"]: 0, width: `${i ? 100 - s + 9 : s + 9}%` }} />
-            <u className={mine ? "on" : undefined} style={i ? { right: 12, bottom: 12, textAlign: "right" } : { left: 12, top: 12 }}>{winnerIdx === i ? "👑 " : mine ? "✓ " : ""}{o.label}</u>
-          </Wrap>
-        );
-      })}
-      {!showPct && <span className="rkr-vs">VS</span>}
+    <div className="rkr-vid" onClick={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()}>
+      <button onClick={pv.toggle} aria-label={pv.playing ? "Dừng cả hai" : "Phát cả hai"}>{pv.playing ? <Pause size={18} /> : <Play size={18} />}</button>
+      <input type="range" min="0" max="100" value={pv.at} onChange={(e) => pv.seek(+e.target.value)} aria-label="Tua cả hai video" />
+      <button onClick={() => pv.setRate(next[pv.rate])} aria-label="Tốc độ" aria-pressed={pv.rate !== 1}>{String(pv.rate).replace(".", ",")}x</button>
+      <button onClick={() => pv.setSound(pv.sound === null ? 0 : pv.sound === 0 ? 1 : null)} aria-pressed={pv.sound !== null} aria-label={pv.sound === null ? "Bật tiếng" : `Đang nghe ${names[pv.sound]}`}>{pv.sound === null ? <VolumeX size={18} /> : <span style={{ display: "flex", gap: 5 }}><Volume2 size={18} />{pv.sound + 1}</span>}</button>
+      {onZoom && <button onClick={onZoom} aria-label="Xem to để so sánh"><Maximize2 size={18} /></button>}
     </div>
+  );
+}
+// Xem to hai ảnh / hai video cùng lúc.
+function CompareSheet({ options, onClose }) {
+  const vids = options.every((o) => isVideoUrl(o.image));
+  const pv = usePairVideo(vids);
+  const rs = useRatios(options);
+  const landscape = midRatio(rs, 0.3, 3) >= 0.95;
+  useEffect(() => { const k = (e) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [onClose]);
+  return createPortal(
+    <div className="rkr rkr-sheet" role="dialog" aria-label="So sánh" onClick={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()}>
+      <button onClick={onClose} aria-label="Đóng" style={{ alignSelf: "flex-end", width: 44, height: 44, display: "grid", placeItems: "center" }}><X size={24} /></button>
+      <div ref={pv.box} className={`two${landscape ? "" : " row"}`}>
+        {options.map((o, i) => <figure key={o.id}><div>{vids ? <Pic ref={pv.refs[i]} src={o.image} {...pv.attrs} /> : <Pic src={o.image} w={1080} alt="" />}</div><figcaption>{o.label}</figcaption></figure>)}
+      </div>
+      {vids && <PairControls pv={pv} names={options.map((o) => o.label)} />}
+    </div>, document.body);
+}
+
+// Đối đầu có ảnh/video hai bên. Khung theo đúng tỉ lệ ảnh nên không cắt mất chữ của meme;
+// tên nằm dưới ảnh. Hai ảnh ngang thì xếp trên dưới cho to.
+function DuelPhoto({ options, votedId, onVote, winnerIdx = -1 }) {
+  const hold = useHoldZoom();
+  const [zoom, setZoom] = useState(false);
+  const pair = options.slice(0, 2);
+  const vids = pair.every((o) => isVideoUrl(o.image));
+  const pv = usePairVideo(vids && !zoom);
+  const rs = useRatios(pair);
+  const stack = rs.length === 2 && rs.every((x) => x > 1.25);
+  const ratio = stack ? clampN(Math.min(...rs), 1.25, 1.9) : rs.length ? clampN(Math.sqrt(rs[0] * (rs[1] || rs[0])), 0.56, 1.1) : 0.85;
+  const seen = (o) => (e) => ratioStore.note(o.image, e.currentTarget);
+  return (
+    <>
+      <div ref={pv.box} className={`rkr-duel${stack ? " stack" : ""}`}>
+        {pair.map((o, i) => {
+          const Wrap = onVote ? "button" : "div";
+          const mine = votedId === o.id;
+          return (
+            <Wrap key={o.id} className={`side${mine ? " on" : ""}`} {...hold(o.image)} style={{ "--phe": PHE[i] }} aria-label={onVote ? `Chọn ${o.label}` : undefined} aria-pressed={onVote ? mine : undefined} onClick={onVote ? (e) => { e.stopPropagation(); onVote(o.id, e); } : undefined}>
+              {vids ? <span className={`rkr-im${needsWhole(ratioStore.get(o.image), ratio) ? " whole" : ""}`} style={{ aspectRatio: ratio }}><Pic ref={pv.refs[i]} src={o.image} {...pv.attrs} onLoadedMetadata={seen(o)} /></span>
+                : <Face o={o} w={1080} ratio={ratio} />}
+              <span className="nm">{winnerIdx === i ? "👑 " : mine ? "✓ " : ""}{o.label}</span>
+            </Wrap>
+          );
+        })}
+        <span className="rkr-vs" style={{ top: stack ? "50%" : "auto", bottom: stack ? undefined : 26 }}>VS</span>
+      </div>
+      {vids ? <PairControls pv={pv} names={pair.map((o) => o.label)} onZoom={() => setZoom(true)} />
+        : <button className="rkr-lk" style={{ display: "flex", alignItems: "center", gap: 6, margin: "4px auto 0", textDecoration: "none" }} onClick={(e) => { e.stopPropagation(); setZoom(true); }}><Maximize2 size={16} />Xem to cả hai</button>}
+      {zoom && <CompareSheet options={pair} onClose={() => setZoom(false)} />}
+    </>
   );
 }
 function TugBar({ options }) {
@@ -4992,6 +5195,107 @@ function FriendRow({ f, rankie, options, mineIds, onRemove, startOpen = false })
   );
 }
 
+// ----- Vote cùng nhóm: phòng riêng, ai có link là vào chọn, không cần tài khoản, thấy ai chọn gì -----
+const ROOMS_KEY = "rankev_rooms";
+const readRooms = () => { try { return JSON.parse(localStorage.getItem(ROOMS_KEY)) || []; } catch { return []; } };
+const rememberRoom = (x) => { try { localStorage.setItem(ROOMS_KEY, JSON.stringify([x, ...readRooms().filter((q) => q.code !== x.code)].slice(0, 12))); } catch { /* */ } };
+const forgetRoom = (code) => { try { localStorage.setItem(ROOMS_KEY, JSON.stringify(readRooms().filter((q) => q.code !== code))); } catch { /* */ } };
+const roomLink = (code) => `${SHARE_BASE}/?join=${code}`;
+const canGroup = (p) => p?.type === "rankie" && isUuid(p.id) && usesBoard(p) && !!currentUser.apiId && !p._match && (isMyPost(p) || (p.allowGuestPresent !== false && (p.visibility || "public") === "public"));
+async function shareRoom(code, title) {
+  const url = roomLink(code);
+  if (canSystemShare()) { await systemShare({ title, text: `${title} Vào chọn cùng nhóm nhé, không cần tài khoản.`, url }); return false; }
+  await navigator.clipboard.writeText(url); return true;
+}
+function GroupSheet({ post, onClose }) {
+  const [name, setName] = useState("");
+  const [room, setRoom] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState(null);
+  const [copied, setCopied] = useState(false);
+  const make = () => {
+    if (busy) return;
+    const nm = name.trim() || "Nhóm của tôi";
+    setBusy(true); setErr(null);
+    api.live.create(post.id, nm, null, "group").then((x) => { rememberRoom({ code: x.code, name: nm, title: post.title }); setRoom({ code: x.code, name: nm }); }).catch((e) => setErr(e?.message || "Chưa tạo được, thử lại nhé.")).finally(() => setBusy(false));
+  };
+  return (
+    <BottomSheet onClose={onClose}>
+      <div className="rkr" style={{ padding: "4px 18px 20px" }}>
+        {!room ? (
+          <>
+            <h3 style={{ margin: "4px 0 6px" }}>Vote cùng nhóm</h3>
+            <p className="rkr-hint">Gửi link cho gia đình, bạn bè. Ai cũng chọn được mà không cần tài khoản, chọn xong thì thấy ai chọn gì. Phiếu của nhóm không cộng vào kết quả chung.</p>
+            <input className="rkr-in" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") make(); }} maxLength={60} placeholder="Tên nhóm, ví dụ: Nhà mình" aria-label="Tên nhóm" style={{ fontSize: 16 }} />
+            {err && <p role="alert" className="rkr-hint" style={{ margin: "10px 0 0", color: C.coral }}>{err}</p>}
+            <button className="rkr-go" style={{ marginTop: 12 }} disabled={busy} onClick={make}>{busy ? "Đang tạo…" : "Tạo phòng"}</button>
+          </>
+        ) : (
+          <>
+            <h3 style={{ margin: "4px 0 12px" }}>Phòng “{room.name}” đã sẵn sàng</h3>
+            <div style={{ display: "flex", alignItems: "center", gap: 16, marginBottom: 14 }}>
+              <QrImg text={roomLink(room.code)} size={116} style={{ borderRadius: 14, flexShrink: 0 }} />
+              <div><span style={{ color: C.textMuted, fontSize: 15 }}>Quét mã, hoặc nhập</span><div style={{ fontSize: 30, fontWeight: 700, letterSpacing: 2 }}>{room.code}</div></div>
+            </div>
+            <button className="rkr-go" onClick={() => shareRoom(room.code, post.title).then((c) => { if (c) { setCopied(true); setTimeout(() => setCopied(false), 2000); } }).catch(() => {})}>{copied ? "Đã chép link" : "Gửi link cho nhóm"}</button>
+            <button className="rkr-go" style={{ marginTop: 8, background: C.surfaceRaised, color: C.text }} onClick={() => { onClose(); NAV.joinByCode?.(room.code); }}>Vào phòng</button>
+          </>
+        )}
+      </div>
+    </BottomSheet>
+  );
+}
+function GroupButton({ post }) {
+  const [open, setOpen] = useState(false);
+  if (!canGroup(post)) return null;
+  return (
+    <div className="rkr" style={{ marginBottom: 20 }}>
+      <button className="rkr-top1" style={{ padding: "12px 16px" }} onClick={() => setOpen(true)}>
+        <Users size={24} style={{ flexShrink: 0 }} />
+        <span className="t">Vote cùng nhóm<small>Phòng riêng, không cần tài khoản</small></span>
+        <ChevronRight size={20} color={C.textFaint} />
+      </button>
+      {open && <GroupSheet post={post} onClose={() => setOpen(false)} />}
+    </div>
+  );
+}
+// Bên trong phòng: chọn xong mới thấy cả nhóm.
+function GroupRoom({ rankie, session, result, chosen, busy, ended, onSend }) {
+  const tally = result?.tally || {};
+  const open = !!result?.revealed;
+  const options = rankie.options.map((o) => ({ ...o, votes: open ? tally[o.id] || 0 : 0 }));
+  const people = (open && result.people) || [];
+  const by = Object.fromEntries(options.map((o) => [o.id, o]));
+  const [copied, setCopied] = useState(false);
+  const duel = options.length === 2 && options.every(isPhoto);
+  const voted = chosen.length ? (rankie.votingType === "single" ? chosen[0] : chosen) : null;
+  const room = { ...rankie, id: `room-${session.sessionId}`, author: null, authorId: null, closesAt: null, winnerIdx: null };
+  return (
+    <div className="rkr">
+      <p className="rkr-hint" style={{ margin: "0 0 4px" }}><b style={{ color: C.text, fontWeight: 600 }}>{session.name}</b>{session.hostName ? `, do ${session.hostName} mở` : ""}{ended ? ". Phòng đã đóng." : ""}</p>
+      <h1 style={{ margin: "0 0 14px", fontSize: 26, lineHeight: 1.22, fontWeight: 600, letterSpacing: "-.02em", overflowWrap: "anywhere" }}>{rankie.title}</h1>
+      {people.length > 0 && (
+        <>
+          <h3 style={{ marginTop: 0 }}>Ai chọn gì</h3>
+          <div style={{ display: "grid", gap: 8, marginBottom: 20 }}>
+            {people.map((p) => (
+              <div key={p.id} className="rkr-top1" style={{ minHeight: 60 }}>
+                <FriendFace u={{ name: p.name }} size={42} />
+                <span className="t">{p.name}<small>{p.vote.map((id, i) => (isRanking(rankie) ? `${i + 1}. ` : "") + (by[id]?.label || "?")).join(isRanking(rankie) ? "  " : ", ")}</small></span>
+                <span style={{ display: "flex", gap: 4 }}>{p.vote.slice(0, isRanking(rankie) ? 1 : 2).map((id) => by[id] && isPhoto(by[id]) && <Face key={id} o={by[id]} w={160} />)}</span>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+      {voted && !open ? <p className="rkr-hint" role="status">Đang gửi lựa chọn của bạn…</p>
+        : duel ? <DuelStage rankie={room} options={options} votedId={voted} isClosed={ended} onVote={ended || busy ? undefined : (id) => id !== chosen[0] && onSend([id])} large />
+          : <RankieBoard rankie={room} options={options} voted={voted} isClosed={ended} onPick={(id) => onSend([id])} onPickMany={(ids) => onSend(ids)} info={null} />}
+      {!ended && <button className="rkr-go" style={{ marginTop: 18, ...(voted ? {} : { background: C.surface, color: C.text }) }} onClick={() => shareRoom(session.code, rankie.title).then((c) => { if (c) { setCopied(true); setTimeout(() => setCopied(false), 2000); } }).catch(() => {})}>{copied ? "Đã chép link" : "Mời thêm người vào phòng"}</button>}
+    </div>
+  );
+}
+
 // Đầu màn: lời mời đang chờ, hoặc kết quả so với người vừa mời mình.
 function FriendInvite({ fr, rankie, options, mineIds, isClosed }) {
   const who = fr.joined && fr.friends.find((f) => f.id === fr.joined.id);
@@ -5135,7 +5439,7 @@ function VersusSplit({ rankie, options, onVote, votedId, isClosed, large = false
   if (isPhoto(a) && isPhoto(b) && !isNoBg(a.image) && !isNoBg(b.image)) {
     return (
       <div className="rkr" style={{ padding: dark ? 0 : "4px 0 10px" }}>
-        <DuelPhoto options={[a, b]} votedId={votedId} onVote={clickable ? onVote : undefined} showPct={showPct} small={!large && !dark} winnerIdx={decided ? winnerIdx : -1} />
+        <DuelPhoto options={[a, b]} votedId={votedId} onVote={clickable ? onVote : undefined} winnerIdx={decided ? winnerIdx : -1} />
         {showPct && <TugBar options={[a, b]} />}
       </div>
     );
@@ -5970,215 +6274,78 @@ function matchToRankieProto(m, author) {
   };
 }
 
-// ẢNH FEED CỦA GIẢI (slide đầu carousel) — tự đổi theo tiến độ giải, dùng CHUNG ngôn ngữ hình
-// ảnh với thẻ trận / chi tiết: khung ảnh bo góc viền màu đấu thủ, huy hiệu VS, ● LIVE, đồng hồ
-// đếm ngược, thắng viền vàng / thua xám, ruy băng WINNER. 6 giai đoạn:
-//  1 chưa đấu → ảnh bìa rõ nét (+ đếm ngược trận mở màn)   2 vòng đầu, 1 trận live → phóng to cặp
-//  3 nhiều trận live → dải các cặp (tối đa 3)              4 không live → trận sắp tới / kết quả mới
-//  5 từ bán kết → 2 tầng cuối (bán kết → chung kết)       6 có vô địch → ảnh vô địch + 👑 + WINNER
-function TournamentFeedHero({ t, data, roundName }) {
-  const H = 184;
-  const cover = t.media?.url || null;
-  const now = Date.now();
-  const ts = (s) => (s ? Date.parse(s) : null);
-  const matches = data?.matches || [];
-  const maxRound = data ? Math.max(0, (data.rounds || 1) - 1) : 0;
-  const cur = data?.currentRound ?? 0;
-  const champ = data?.championRef || t.championRef || null;
-  const closedM = (m) => ts(m.closesAt) != null && ts(m.closesAt) <= now;
-  const isLive = (m) => !!(m.rankiePostId && m.aRef && m.bRef && !m.winnerRef && ts(m.opensAt) != null && ts(m.opensAt) <= now && !closedM(m));
-  const real = matches.filter((m) => m.rankiePostId); // trận thật (bỏ miễn đấu / nhánh trống)
-  const anyStarted = real.some((m) => m.winnerRef || (ts(m.opensAt) != null && ts(m.opensAt) <= now));
-  const live = real.filter(isLive).sort((a, b) => a.round - b.round || a.position - b.position);
-  const roundReal = real.filter((m) => m.round === cur).sort((a, b) => a.position - b.position);
-  const slotV = (m, ref) => (!ref ? "empty" : m.winnerRef ? (m.winnerRef.name === ref.name ? "win" : "lose") : isLive(m) ? "live" : "plain");
+// ----- Giải đấu: phần dùng chung giữa bảng tin và màn chi tiết -----
+const msOf = (x) => (x ? Date.parse(x) : null);
+const matchClosed = (m) => msOf(m.closesAt) != null && msOf(m.closesAt) <= Date.now();
+const matchLive = (m) => !!(m.aRef && m.bRef && !m.winnerRef && msOf(m.opensAt) != null && msOf(m.opensAt) <= Date.now() && !matchClosed(m));
+const loserOf = (m) => (m?.winnerRef && m.aRef && m.bRef ? (m.aRef.name === m.winnerRef.name ? m.bRef : m.aRef) : null);
+const shortDate = (iso) => { const d = new Date(iso); const p = (n) => String(n).padStart(2, "0"); return `${p(d.getHours())}:${p(d.getMinutes())} ngày ${p(d.getDate())}/${p(d.getMonth() + 1)}`; };
 
-  // --- thành phần dùng chung (cùng kiểu với lá cờ VS của thẻ trận) ---
-  const tile = (ref, size, v = "plain", ribbon = false) => {
-    if (!ref || v === "empty") {
-      return <div style={{ width: size, height: size, borderRadius: Math.round(size * 0.22), border: "2px dashed rgba(255,255,255,0.28)", display: "grid", placeItems: "center", color: "rgba(255,255,255,0.45)", fontFamily: bodyFont, fontWeight: 700, fontSize: Math.round(size * 0.34), flexShrink: 0 }}>?</div>;
-    }
-    const col = hexColor(ref.color, "#5FC9A8");
-    const border = v === "win" ? "#F2BC48" : v === "lose" ? "#6b6b6b" : col;
-    return (
-      <div style={{ width: size, height: size, borderRadius: Math.round(size * 0.22), overflow: "hidden", position: "relative", flexShrink: 0, border: `${size >= 56 ? 3 : 2.5}px solid ${border}`, background: `linear-gradient(160deg, ${col}, ${col}bb)`, display: "grid", placeItems: "center", boxShadow: v === "win" ? "0 0 14px rgba(242,188,72,0.5)" : v === "live" ? `0 0 12px ${col}66` : "none", filter: v === "lose" ? "grayscale(1)" : "none", opacity: v === "lose" ? 0.5 : 1 }}>
-        {ref.imageUrl ? <Pic w={400} src={ref.imageUrl} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} /> : <span style={{ fontSize: Math.round(size * (ref.emoji ? 0.5 : 0.42)), fontFamily: bodyFont, fontWeight: 700, color: "#fff" }}>{ref.emoji || initialOf(ref.name)}</span>}
-        {ribbon && (
-          <div style={{ position: "absolute", top: 0, right: 0, width: size * 0.8, height: size * 0.8, overflow: "hidden", pointerEvents: "none" }}>
-            <div style={{ position: "absolute", top: size * 0.14, right: -size * 0.26, transform: "rotate(45deg)", width: size * 1.1, textAlign: "center", background: C.goldFill, color: "#1B1205", fontFamily: bodyFont, fontWeight: 700, fontSize: 10, letterSpacing: 0.8, padding: "2px 0" }}>WINNER</div>
-          </div>
-        )}
-      </div>
-    );
-  };
-  const vsBadge = (size = 34) => <div style={{ width: size, height: size, borderRadius: 99, background: "#17110a", border: `2px solid #F2BC48`, display: "grid", placeItems: "center", fontFamily: logoFont, fontStyle: "italic", fontWeight: 700, fontSize: Math.round(size * 0.4), color: "#F2BC48", flexShrink: 0 }}>VS</div>;
-  const livePill = <Pill tone="live"><span style={{ width: 6, height: 6, borderRadius: 99, background: "#62CFA6", display: "inline-block" }} /> LIVE</Pill>;
-  const label = (txt, extra) => (
-    <div style={{ display: "flex", alignItems: "center", gap: 6, fontFamily: bodyFont, fontSize: 10, fontWeight: 700, letterSpacing: 0.6, textTransform: "uppercase", color: "#F2BC48", textShadow: "0 1px 4px rgba(0,0,0,.7)" }}>{txt}{extra}</div>
-  );
-  const nameEl = (ref, max = 100, gold = false) => (
-    <div style={{ fontFamily: bodyFont, fontSize: 12, fontWeight: 700, color: gold ? "#F2BC48" : "#fff", textShadow: "0 1px 4px rgba(0,0,0,.85)", maxWidth: max, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", textAlign: "center", marginTop: 5 }}>{ref?.name || "?"}</div>
-  );
-  // Thanh tiến độ vòng: mỗi chấm = 1 trận (vàng xong · xanh đang live · mờ chưa) — không kèm chữ số.
-  const dots = roundReal.length > 1 ? (
-    <div style={{ display: "flex", gap: 5, justifyContent: "center" }}>
-      {roundReal.map((m) => {
-        const lv = isLive(m), done = !!m.winnerRef || closedM(m);
-        return <span key={m.position} style={{ width: 8, height: 8, borderRadius: 99, background: done ? C.goldFill : lv ? "#62CFA6" : "rgba(255,255,255,0.25)", boxShadow: lv ? "0 0 0 3px rgba(95,201,168,0.3)" : "none" }} />;
-      })}
-    </div>
-  ) : null;
-  const pairBig = (m, size, center) => (
-    <div style={{ display: "flex", alignItems: "flex-start", gap: 14 }}>
-      <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>{tile(m.aRef, size, slotV(m, m.aRef))}{nameEl(m.aRef, 104, slotV(m, m.aRef) === "win")}</div>
-      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, paddingTop: size / 2 - 17 }}>{vsBadge()}{center}</div>
-      <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>{tile(m.bRef, size, slotV(m, m.bRef))}{nameEl(m.bRef, 104, slotV(m, m.bRef) === "win")}</div>
-    </div>
-  );
-
-  let body = null;
-  let blur = true;
-  if (!champ && (!data || !anyStarted)) {
-    // 1 · Chưa đấu trận nào → ảnh bìa rõ nét (+ đếm ngược trận mở màn nếu đã hẹn giờ)
-    blur = false;
-    const next = real.filter((m) => ts(m.opensAt) > now).sort((a, b) => ts(a.opensAt) - ts(b.opensAt))[0];
-    body = next ? <div style={{ position: "absolute", left: 0, right: 0, bottom: 10, display: "flex", justifyContent: "center" }}><CountdownChip toTs={ts(next.opensAt)} prefix="Mở màn" /></div> : null;
-  } else if (champ) {
-    // 6 · Có nhà vô địch: 👑 vô địch + Á quân + đồng hạng 3 (bán kết thua) — đủ ý cho khung cao.
-    const fin = matches.find((m) => m.round === maxRound && m.winnerRef);
-    const loserOf = (m) => (m && m.winnerRef ? (m.aRef?.name === m.winnerRef.name ? m.bRef : m.aRef) : null);
-    const runner = loserOf(fin);
-    const thirds = maxRound >= 1 ? matches.filter((m) => m.round === maxRound - 1).map(loserOf).filter(Boolean) : [];
-    const podium = (ref, tag) => (
-      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", minWidth: 0 }}>
-        {tile(ref, 40, "plain")}
-        {nameEl(ref, 84)}
-        <div style={{ fontFamily: bodyFont, fontSize: 10, fontWeight: 700, letterSpacing: 0.5, color: "rgba(255,255,255,0.7)", textShadow: "0 1px 4px rgba(0,0,0,.8)", marginTop: 1 }}>{tag}</div>
-      </div>
-    );
-    body = (
-      <>
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
-          <div style={{ fontSize: 22, lineHeight: 1, marginBottom: 4 }}>👑</div>
-          {tile(champ, 92, "win", true)}
-          {nameEl(champ, 200, true)}
-        </div>
-        {(runner || thirds.length > 0) && (
-          <div style={{ display: "flex", gap: 18, justifyContent: "center", marginTop: 6 }}>
-            {runner && podium(runner, "Á QUÂN")}
-            {thirds.map((r, i) => <React.Fragment key={i}>{podium(r, "HẠNG 3")}</React.Fragment>)}
-          </div>
-        )}
-      </>
-    );
-  } else if (maxRound >= 1 && cur >= maxRound - 1) {
-    // 5 · Từ bán kết → 2 tầng cuối: bán kết (thắng vàng / thua xám / đang live) → chung kết
-    const sf = matches.filter((m) => m.round === maxRound - 1).sort((a, b) => a.position - b.position);
-    const fin = matches.find((m) => m.round === maxRound);
-    const finLive = fin && isLive(fin);
-    const finSoon = fin && !fin.winnerRef && ts(fin.opensAt) > now;
-    body = (
-      <>
-        {label(roundName(maxRound - 1))}
-        <div style={{ display: "flex", gap: 40 }}>
-          {sf.map((m) => (
-            <div key={m.position} style={{ display: "flex", gap: 6 }}>{tile(m.aRef, 36, slotV(m, m.aRef))}{tile(m.bRef, 36, slotV(m, m.bRef))}</div>
-          ))}
-        </div>
-        {label(roundName(maxRound), finLive ? livePill : finSoon ? <CountdownChip toTs={ts(fin.opensAt)} /> : null)}
-        {fin && (
-          <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
-            <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>{tile(fin.aRef, 48, slotV(fin, fin.aRef))}{nameEl(fin.aRef, 96)}</div>
-            <div style={{ paddingTop: 9 }}>{vsBadge(30)}</div>
-            <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>{tile(fin.bRef, 48, slotV(fin, fin.bRef))}{nameEl(fin.bRef, 96)}</div>
-          </div>
-        )}
-      </>
-    );
-  } else if (roundReal.length >= 2) {
-    // 2–4 · Vòng đang đấu (vd tứ kết) → HIỆN CÙNG LÚC mọi cặp của vòng, lưới 2 cột. Mỗi ô tự
-    // báo trạng thái (live viền xanh · thắng vàng / thua xám · chưa đấu thường) → không cần chấm tiến độ.
-    const n = roundReal.length;
-    const show = roundReal.slice(0, 8);
-    const small = n > 4; // vòng 16 trở lên: ô nhỏ, bỏ tên
-    const sz = small ? 20 : 40;
-    const anyLive = roundReal.some(isLive);
-    const next = !anyLive ? roundReal.filter((m) => !m.winnerRef && ts(m.opensAt) > now).sort((a, b) => ts(a.opensAt) - ts(b.opensAt))[0] : null;
-    const cellName = (ref, v) => (
-      <div style={{ width: "100%", marginTop: 3, textAlign: "center", fontFamily: bodyFont, fontSize: 11, fontWeight: 700, color: v === "win" ? "#F2BC48" : v === "lose" ? "rgba(255,255,255,0.5)" : "#fff", textShadow: "0 1px 4px rgba(0,0,0,.85)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{ref?.name || "?"}</div>
-    );
-    body = (
-      <>
-        {label(roundName(cur), anyLive ? livePill : next ? <CountdownChip toTs={ts(next.opensAt)} /> : null)}
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: small ? 4 : 6, width: "100%", maxWidth: 340 }}>
-          {show.map((m) => {
-            const lv = isLive(m);
-            const va = slotV(m, m.aRef), vb = slotV(m, m.bRef);
-            return (
-              <div key={`${m.round}-${m.position}`} style={{ display: "flex", alignItems: "flex-start", justifyContent: "center", gap: small ? 5 : 2, background: "rgba(0,0,0,0.38)", borderRadius: small ? 999 : 12, padding: small ? "3px 8px" : "5px 2px", boxShadow: lv ? `inset 0 0 0 1.5px #62CFA6` : "none" }}>
-                <div style={{ flex: small ? "0 0 auto" : 1, minWidth: 0, display: "flex", flexDirection: "column", alignItems: "center" }}>{tile(m.aRef, sz, va)}{!small && cellName(m.aRef, va)}</div>
-                <div style={{ height: sz, display: "grid", placeItems: "center", fontFamily: logoFont, fontStyle: "italic", fontWeight: 700, fontSize: small ? 10 : 12, color: "#F2BC48" }}>VS</div>
-                <div style={{ flex: small ? "0 0 auto" : 1, minWidth: 0, display: "flex", flexDirection: "column", alignItems: "center" }}>{tile(m.bRef, sz, vb)}{!small && cellName(m.bRef, vb)}</div>
-              </div>
-            );
-          })}
-        </div>
-        {n > 8 && <div style={{ fontFamily: bodyFont, fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,0.75)" }}>+{n - 8}</div>}
-      </>
-    );
-  } else if (live.length === 1) {
-    // 2 · Vòng đầu, 1 trận live → phóng to cặp đang đấu
-    const m = live[0];
-    body = (<>{label(roundName(m.round))}{pairBig(m, 64, livePill)}{dots}</>);
-  } else if (live.length > 1) {
-    // 3 · Nhiều trận live cùng lúc → dải các cặp (tối đa 3, dư thì "+N")
-    const show = live.slice(0, 3);
-    body = (
-      <>
-        {label(roundName(cur), livePill)}
-        <div style={{ display: "flex", flexDirection: "column", gap: 6, width: "100%", maxWidth: 300 }}>
-          {show.map((m) => (
-            <div key={`${m.round}-${m.position}`} style={{ display: "flex", alignItems: "center", gap: 8, background: "rgba(0,0,0,0.38)", borderRadius: 999, padding: "4px 10px" }}>
-              <span style={{ flex: 1, minWidth: 0, textAlign: "right", fontFamily: bodyFont, fontSize: 12, fontWeight: 700, color: "#fff", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{m.aRef?.name}</span>
-              {tile(m.aRef, 30, "live")}{vsBadge(24)}{tile(m.bRef, 30, "live")}
-              <span style={{ flex: 1, minWidth: 0, fontFamily: bodyFont, fontSize: 12, fontWeight: 700, color: "#fff", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{m.bRef?.name}</span>
-            </div>
-          ))}
-          {live.length > 3 && <div style={{ textAlign: "center", fontFamily: bodyFont, fontSize: 12, fontWeight: 700, color: "#62CFA6" }}>+{live.length - 3}</div>}
-        </div>
-        {dots}
-      </>
-    );
-  } else {
-    // 4 · Không có trận live → trận sắp tới (đếm ngược), nếu chưa hẹn thì kết quả trận vừa xong
-    const upcoming = real.filter((m) => !m.winnerRef && ts(m.opensAt) > now).sort((a, b) => ts(a.opensAt) - ts(b.opensAt))[0];
-    const recent = real.filter((m) => m.winnerRef || closedM(m)).sort((a, b) => (ts(b.closesAt) || 0) - (ts(a.closesAt) || 0))[0];
-    const m = upcoming || recent;
-    if (m) body = (<>{label(roundName(m.round))}{pairBig(m, 58, upcoming ? <CountdownChip toTs={ts(m.opensAt)} /> : null)}{dots}</>);
-    else blur = false;
-  }
-
-  // Thống kê giải ở đáy ảnh (khi đã đấu): số đội · số trận · tổng phiếu.
-  const teams = new Set(matches.flatMap((m) => [m.aRef?.name, m.bRef?.name]).filter(Boolean)).size;
-  const votesAll = matches.reduce((n, m) => n + (m.votes?.a || 0) + (m.votes?.b || 0), 0);
-  const stats = blur && data && teams > 0 ? (
-    <div style={{ display: "flex", justifyContent: "center", gap: 10, marginTop: 2, fontFamily: bodyFont, fontSize: 11, fontWeight: 600, color: "rgba(255,255,255,0.72)", textShadow: "0 1px 4px rgba(0,0,0,.8)", pointerEvents: "none" }}>
-      <span>{teams} đội</span><span>·</span><span>{real.length} trận</span><span>·</span><span>{fmtCompact(votesAll)} phiếu</span>
-    </div>
-  ) : null;
+// Nhà vô địch: ảnh trọn vẹn hết bề ngang, kèm á quân và hạng 3.
+function ChampionCard({ champ, data }) {
+  const o = refFace(champ);
+  const nat = useRatios([o])[0];
+  const last = Math.max(0, (data?.rounds || 1) - 1);
+  const ms = data?.matches || [];
+  const next = [[loserOf(ms.find((m) => m.round === last)), "Á quân"], ...(last > 0 ? ms.filter((m) => m.round === last - 1).map((m) => [loserOf(m), "Vào bán kết"]) : [])].filter((x) => x[0]);
+  const wins = ms.filter((m) => m.winnerRef?.name === champ.name && m.aRef && m.bRef).length;
   return (
-    // Cao TỐI THIỂU H, giãn theo slide cao nhất của carousel (flex) → không còn khoảng trống bên dưới.
-    <div style={{ "--teal": "#62CFA6",  position: "relative", flex: "1 1 auto", minHeight: H, display: "flex", flexDirection: "column", borderRadius: 12, overflow: "hidden", marginBottom: 10, background: "#143424" }}>
-      {cover ? (
-        <Pic src={cover} alt="" style={{ position: "absolute", top: blur ? -16 : 0, left: blur ? -16 : 0, width: blur ? "calc(100% + 32px)" : "100%", height: blur ? "calc(100% + 32px)" : "100%", objectFit: "cover", filter: blur ? "blur(8px) brightness(0.42)" : "none", transition: "filter .35s ease" }} />
-      ) : (
-        <div style={{ position: "absolute", inset: 0, background: `radial-gradient(circle at 28% 12%, rgba(242,188,72,.32), transparent 58%), linear-gradient(135deg, #1B4A36, #0A1C14)` }} />
-      )}
-      {!cover && !blur && <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center" }}><Trophy size={44} color="#F2BC48" /></div>}
-      {blur ? (
-        // Nội dung CHẢY theo chiều cao (không absolute) → nhiều thông tin thì khung tự cao lên, không đè nhau.
-        <div style={{ position: "relative", zIndex: 1, flex: "1 1 auto", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8, padding: "12px 10px", animation: "rkHeroIn .3s ease" }}>{body}{stats}</div>
-      ) : body}
+    <div className="rkr">
+      <div className="rkr-champ">
+        <Face o={o} w={1080} ratio={clampN(nat || 1, 0.78, 1.8)} />
+        <span className="cap">Vô địch{wins ? `, thắng cả ${wins} trận` : ""}<b>{champ.name}</b></span>
+      </div>
+      {next.length > 0 && <div className="rkr-pod">{next.map(([c, t], i) => <span key={i}><Face o={refFace(c)} w={400} ratio={1} />{c.name}<small>{t}</small></span>)}</div>}
+    </div>
+  );
+}
+// Một trận: hai đấu thủ bằng ảnh lớn. `showPct` khi người xem đã chọn, trận đã đóng, hoặc là chủ giải.
+function MatchFaces({ m, showPct }) {
+  const pair = [refFace(m.aRef), refFace(m.bRef)];
+  const ratio = midRatio(useRatios(pair), 0.75, 1.3);
+  const va = m.votes?.a || 0, vb = m.votes?.b || 0, sum = va + vb;
+  const pa = sum ? Math.round((va / sum) * 100) : 0;
+  return (
+    <span className="two">
+      {[m.aRef, m.bRef].map((c, i) => (
+        <span key={i} className={m.winnerRef && c && m.winnerRef.name !== c.name ? "out" : undefined}>
+          {c ? <Face o={pair[i]} w={400} ratio={ratio} /> : <span className="rkr-im" style={{ aspectRatio: ratio, color: C.textFaint, fontSize: 30 }}>?</span>}
+          <span className="nm">{c?.name || "Chờ vòng trước"}{showPct && sum > 0 && <small>{i ? 100 - pa : pa}%</small>}</span>
+        </span>
+      ))}
+    </span>
+  );
+}
+// Ảnh đại diện của giải trên bảng tin: vô địch / cặp đang đấu / ảnh bìa hoặc các đấu thủ.
+function TournamentFeedHero({ t, data, roundName }) {
+  const champ = data?.championRef || t.championRef || null;
+  const ms = data?.matches || [];
+  const real = ms.filter((m) => m.aRef && m.bRef);
+  const live = real.filter(matchLive).sort((x, y) => x.round - y.round || x.position - y.position);
+  const cover = t.media?.url ? { id: "cover", label: t.title, image: t.media.url } : null;
+  const coverRatio = useRatios([cover])[0];
+  const pad = { padding: "0 14px" };
+  if (champ) return <div style={pad}><ChampionCard champ={champ} data={data} /></div>;
+  const started = real.some((m) => m.winnerRef || matchLive(m));
+  if (started) {
+    const m = live[0] || real.find((x) => !x.winnerRef) || [...real].sort((x, y) => y.round - x.round)[0];
+    const left = real.filter((x) => x.round === m.round && !x.winnerRef).length;
+    return (
+      <div className="rkr" style={pad}>
+        <div className="rkr-mt" style={{ background: C.surfaceRaised, marginBottom: 0 }}>
+          <span className="st"><b>{roundName(m.round)}</b><span>{live.length > 1 ? `${live.length} trận đang mở` : live.length ? "Đang mở bình chọn" : m.winnerRef ? "Đã xong" : left ? `Còn ${left} trận` : ""}</span></span>
+          <MatchFaces m={m} showPct={!!m.winnerRef} />
+        </div>
+      </div>
+    );
+  }
+  if (cover) return <div className="rkr"><Face o={cover} w={1080} ratio={clampN(coverRatio || 1.6, 0.9, 2)} style={{ width: "100%" }} /></div>;
+  const all = [...new Map(ms.filter((m) => m.round === 0).flatMap((m) => [m.aRef, m.bRef]).filter(Boolean).map((c) => [c.name, c])).values()];
+  if (!all.length) return <div style={{ ...pad, color: C.textMuted, fontFamily: bodyFont, fontSize: 15 }}>Sắp bắt đầu.</div>;
+  return (
+    <div className="rkr" style={pad}>
+      <div className="rkr-wall">{all.slice(0, 8).map((c) => <span key={c.name} style={{ width: "calc((100% - 24px) / 4)" }}><Face o={refFace(c)} w={400} ratio={0.85} /></span>)}</div>
+      <p className="rkr-mv" style={{ marginTop: 10 }}>{all.length} đấu thủ, chưa khai mạc.</p>
     </div>
   );
 }
@@ -6251,7 +6418,7 @@ function TournamentCarousel({ t, onOpenTournament, onOpenRankie, onOpenAuthor, o
       <div style={{ marginBottom: 10 }}><TypePill item={{ type: "tournament" }} /></div>
       <div style={{ fontFamily: displayFont, fontWeight: 700, fontSize: 20, lineHeight: 1.25, color: C.text, marginBottom: 12 }}>{t.title}</div>
       {/* Ảnh bảng đấu tràn viền như ảnh các bài khác */}
-      <div className="rk-bleed" style={{ ...postBleed, flex: "1 1 auto", display: "flex", flexDirection: "column" }}><TournamentFeedHero t={t} data={data} roundName={roundName} /></div>
+      <div className="rk-bleed" style={{ ...postBleed, flex: "1 1 auto" }}><TournamentFeedHero t={t} data={data} roundName={roundName} /></div>
       <div className="rk-engage" style={{ marginTop: 10 }}>
         <EngagementBar
           type="tournament"
@@ -6295,7 +6462,7 @@ function TournamentCarousel({ t, onOpenTournament, onOpenRankie, onOpenAuthor, o
 // Dùng scroll-snap gốc của trình duyệt → mượt, không cần bắt cử chỉ tay thủ công; chấm tròn
 // (dots) đồng bộ vị trí. Giới hạn maxInline chapter render sẵn; quá số đó → slide cuối mời vào
 // chi tiết series (tránh nặng khi series quá dài — đúng lựa chọn dự phòng).
-function SeriesFeedCarousel({ chapters, seriesName, renderCard, onOpenChapter, maxInline = 6 }) {
+function SeriesFeedCarousel({ chapters, seriesName, renderCard, onOpenChapter, onOpenSeries, isDone, maxInline = 6 }) {
   const [idx, setIdx] = useState(0);
   // Lazy-mount: chỉ dựng slide đang xem ± 1 (còn lại là khung rỗng nhẹ) → feed không phải
   // render sẵn mọi chapter, tránh nặng. Slide đã ghé thì giữ luôn (khỏi dựng lại).
@@ -6310,10 +6477,16 @@ function SeriesFeedCarousel({ chapters, seriesName, renderCard, onOpenChapter, m
     setIdx((prev) => (i !== prev ? i : prev));
   };
   const goto = (i) => { const el = ref.current; if (el) el.scrollTo({ left: i * el.clientWidth, behavior: "smooth" }); };
-  const dot = (active) => ({ width: active ? 18 : 6, height: 6, borderRadius: 999, border: "none", padding: 0, cursor: "pointer", background: active ? C.goldFill : C.border, transition: "width .2s, background .2s" });
   return (
-    // Series: KHÔNG còn dải tên series + "1/2" phía trên — chấm trượt bên dưới đã đủ hiểu.
     <div className="rk-carousel" style={{ position: "relative", paddingBottom: 14 }}>
+      {/* Tên bộ + thanh đoạn: vàng = phần đang xem, đậm = đã chơi. */}
+      <div className="rkr" style={{ padding: "4px 18px 12px" }}>
+        <button onClick={onOpenSeries} style={{ display: "flex", alignItems: "center", gap: 9, width: "100%", minHeight: 44 }}>
+          <Layers size={20} style={{ flexShrink: 0 }} /><b style={{ flex: 1, minWidth: 0, fontSize: 18, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{seriesName}</b>
+          <span style={{ fontSize: 14, color: C.textMuted }}>Phần {Math.min(idx + 1, total)}/{total}</span><ChevronRight size={18} color={C.textFaint} />
+        </button>
+        <div className="rkr-steps">{chapters.slice(0, maxInline).map((c, i) => <i key={c.id} role="button" tabIndex={-1} aria-label={`Phần ${i + 1}`} onClick={() => goto(i)} className={i === idx ? "c" : isDone?.(c) ? "d" : undefined} />)}</div>
+      </div>
       <div
         ref={ref}
         onScroll={onScroll}
@@ -6323,7 +6496,7 @@ function SeriesFeedCarousel({ chapters, seriesName, renderCard, onOpenChapter, m
           <div key={ch.id} className="rk-slide" style={{ flex: "0 0 100%", width: "100%", boxSizing: "border-box", scrollSnapAlign: "start", scrollSnapStop: "always" }}>
             {live.has(i) ? renderCard(ch) : (
               <div style={{ minHeight: 300, display: "grid", placeItems: "center" }}>
-                <span style={{ fontFamily: bodyFont, fontSize: 14, color: C.textFaint }}>Chapter {i + 1}…</span>
+                <span style={{ fontFamily: bodyFont, fontSize: 14, color: C.textFaint }}>Phần {i + 1}…</span>
               </div>
             )}
           </div>
@@ -6331,14 +6504,10 @@ function SeriesFeedCarousel({ chapters, seriesName, renderCard, onOpenChapter, m
         {hasMore && (
           <div style={{ flex: "0 0 100%", width: "100%", scrollSnapAlign: "start", display: "grid", placeItems: "center", padding: "32px 16px" }}>
             <button onClick={() => onOpenChapter?.(slides[slides.length - 1] || chapters[0])} style={{ padding: "12px 18px", borderRadius: 12, background: C.goldFill, border: "none", color: "#1A1305", fontFamily: bodyFont, fontWeight: 700, fontSize: 14, cursor: "pointer" }}>
-              Xem tiếp {total - maxInline} chapter còn lại →
+              Xem tiếp {total - maxInline} phần còn lại
             </button>
           </div>
         )}
-      </div>
-      <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 5, marginTop: 8 }}>
-        {slides.map((_, i) => <button key={i} onClick={() => goto(i)} aria-label={`Chapter ${i + 1}`} style={dot(i === idx)} />)}
-        {hasMore && <span style={{ ...dot(idx >= maxInline), cursor: "default" }} />}
       </div>
     </div>
   );
@@ -6383,7 +6552,7 @@ function itemFacts(it) {
 function PlayTile({ item, done, wide, onOpen }) {
   const key = postTypeKey(item);
   const M = POST_TYPE_META[key];
-  const cover = item.media?.url && !isVideoUrl(item.media.url) ? item.media.url : null;
+  const cover = item.championRef?.imageUrl || (item.media?.url && !isVideoUrl(item.media.url) ? item.media.url : null) || (item.type === "rankie" ? (item.options || []).find((o) => isPhoto(o) && !isVideoUrl(o.image))?.image : null);
   return (
     <button onClick={onOpen} style={{ position: "relative", overflow: "hidden", minWidth: 0, minHeight: wide ? 132 : 172, gridColumn: wide ? "1 / -1" : undefined, padding: 16, display: "flex", flexDirection: "column", alignItems: "flex-start", border: "none", borderRadius: 26, background: C.surface, color: C.text, textAlign: "left", fontFamily: bodyFont, cursor: "pointer" }}>
       <span style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 14, fontWeight: 500 }}><M.icon size={19} />{M.label}</span>
@@ -6402,6 +6571,62 @@ function pickNext(items, { isDone, skipId, types, max = 4 }) {
   types.forEach((k) => { if (!QUIZ_ENABLED && /survey|exam/.test(k)) return; const f = items.find((it) => postTypeKey(it) === k && ok(it) && !out.includes(it)); if (f) out.push(f); });
   return out.slice(0, max);
 }
+// ----- Bảng xếp hạng của Rankev: bài viết, bình luận, người chơi (số thật từ máy chủ) -----
+function RanksView({ onBack }) {
+  const rk = useRankieSave();
+  const [tab, setTab] = useState("posts");
+  const [period, setPeriod] = useState("week");
+  const [data, setData] = useState({});
+  const [err, setErr] = useState(false);
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    let alive = true; setErr(false);
+    api.ranks(period).then((d) => { if (alive) setData((p) => ({ ...p, [period]: d })); }).catch(() => { if (alive) setErr(true); });
+    return () => { alive = false; };
+  }, [period, n]);
+  const list = data[period]?.[tab];
+  const rows = (list || []).map((x) => (tab === "posts"
+    ? { key: x.id, o: { id: x.id, label: x.title, image: x.image }, t: x.title, sub: `${POST_TYPE_META[x.type === "deck" ? "survey" : x.type]?.label || ""}${x.authorName ? `, ${x.authorName}` : ""}`, big: fmtCompact(x.n), unit: "lượt chơi", open: () => (x.type === "tournament" ? rk?.openTournament(x.id) : rk?.openRef({ refType: "post", refId: x.id, preview: { postType: x.type } })), item: { refType: "post", refId: x.id, label: x.title, preview: { postType: x.type, avatarUrl: x.image, participants: x.n } } }
+    : tab === "comments"
+      ? { key: x.id, u: x, t: `“${x.text}”`, sub: `${x.name} trong ${x.postTitle || "một bài"}`, big: fmtCompact(x.up - x.down), unit: "điểm", open: () => rk?.openRef({ refType: "comment", refId: x.id, preview: { postId: x.postId, postType: x.postType } }), item: { refType: "comment", refId: x.id, label: (x.text || "").slice(0, 100), preview: { text: x.text, user: x.name, postId: x.postId } } }
+      : { key: x.id, u: x, t: x.name || x.handle, sub: `${x.handle ? `@${x.handle}, ` : ""}${x.posts} bài`, big: fmtCompact(x.n), unit: "lượt chơi", open: () => rk?.openRef({ refType: "user", refId: x.id }), item: { refType: "user", refId: x.id, label: x.name || x.handle, preview: { avatarUrl: x.avatarUrl, name: x.name } } }));
+  const what = { posts: "Bài nào hay nhất?", comments: "Bình luận nào hay nhất?", users: "Ai xứng đáng đứng đầu?" }[tab];
+  const items = rows.slice(0, 10).map((x) => x.item).filter((x) => x.refType !== "post" || x.preview.postType !== "tournament");
+  return (
+    <div>
+      <TopBar title="Bảng xếp hạng" onBack={onBack} />
+      <div className="rkr" style={{ padding: 16 }}>
+        <div className="rkr-seg s3" role="group" aria-label="Xếp hạng gì">{[["posts", "Bài viết"], ["comments", "Bình luận"], ["users", "Người chơi"]].map(([k, t]) => <button key={k} aria-pressed={tab === k} onClick={() => setTab(k)}>{t}</button>)}</div>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, margin: "2px 0 8px" }}>
+          <span className="rkr-hint" style={{ margin: 0 }}>{{ posts: "Theo số người chơi", comments: "Theo điểm mọi người chấm", users: "Theo lượt chơi các bài họ đăng" }[tab]}</span>
+          <button className="rkr-lk" style={{ flexShrink: 0 }} onClick={() => setPeriod((p) => (p === "week" ? "all" : "week"))}>{period === "week" ? "7 ngày qua" : "Từ trước tới nay"}</button>
+        </div>
+        {!list && !err && <p className="rkr-hint">Đang tải…</p>}
+        {err && !list && <p className="rkr-hint">Chưa tải được. <button className="rkr-lk" onClick={() => setN((v) => v + 1)}>Thử lại</button></p>}
+        {list && !rows.length && <p className="rkr-hint">{period === "week" ? "Tuần này chưa có ai lên bảng." : "Chưa có ai lên bảng."} {period === "week" && <button className="rkr-lk" onClick={() => setPeriod("all")}>Xem từ trước tới nay</button>}</p>}
+        <div style={{ display: "grid", gap: 8 }}>
+          {rows.map((x, i) => (
+            <button key={x.key} className="rkr-top1" onClick={x.open}>
+              <span className="n">{i + 1}</span>
+              {x.u ? <FriendFace u={x.u} size={52} /> : <Face o={x.o} w={160} />}
+              <span className="t"><span>{x.t}</span><small>{x.sub}</small></span>
+              <span className="p">{x.big}<small>{x.unit}</small></span>
+            </button>
+          ))}
+        </div>
+        {items.length > 1 && (
+          <div style={{ marginTop: 20, padding: 16, borderRadius: 26, background: C.surface }}>
+            <b style={{ fontWeight: 600, fontSize: 19 }}>Bạn không đồng ý với bảng này?</b>
+            <p className="rkr-hint" style={{ margin: "4px 0 12px" }}>Đưa top {items.length} ra cho mọi người bình chọn lại.</p>
+            <button className="rkr-go" onClick={() => rk?.createFrom?.(items, what)}>Tạo bài bình chọn</button>
+            {items.length > 3 && <button className="rkr-lk" style={{ width: "100%", marginTop: 6 }} onClick={() => rk?.tournamentFrom?.(items.slice(0, 8))}>Hoặc tổ chức giải đấu loại</button>}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 // Hàng "Chơi tiếp" ở cuối màn kết quả.
 function PlayNext({ currentId }) {
   const inSeries = React.useContext(ChapterNavCtx);
@@ -6470,7 +6695,7 @@ function FeedView({ daily = null, classics = [], feedItems, seriesMap, votedMap,
     return [it, votedMap?.[id], liveOptions?.[id], bookmarks?.[`rankie:${id}`], bookmarks?.[`path:${id}`], bookmarks?.[`deck:${id}`],
       participatedKeys?.has?.(`path:${id}`), participatedKeys?.has?.(`deck:${id}`), participationByKey?.[`path:${id}`], participationByKey?.[`deck:${id}`],
       pathUnlocks?.[id], sessionCounts?.[id], deckSessionCounts?.[id], pathSessionCounts?.[id], rankTiers?.[aid], fanCounts?.[aid],
-      it.seriesId ? seriesMap?.[it.seriesId] : null, presentationHistory, typeFilter, it._hiddenNow];
+      it.seriesId ? seriesMap?.[it.seriesId] : null, it.seriesId ? (seriesMap?.[it.seriesId]?.posts || []).map((p) => (itemDone(p, votedMap, participatedKeys) ? 1 : 0)).join("") : null, presentationHistory, typeFilter, it._hiddenNow];
   };
   const renderCard = (it) => (
     it.type === "tournament" ? (
@@ -6590,6 +6815,15 @@ function FeedView({ daily = null, classics = [], feedItems, seriesMap, votedMap,
           </div>
         </section>
       )}
+      {typeFilter === "all" && status !== "loading" && (
+        <div className="rkr" style={{ margin: "0 14px 24px" }}>
+          <button className="rkr-top1" onClick={() => NAV.openRanks?.()} style={{ padding: "14px 16px", borderRadius: 24 }}>
+            <Trophy size={26} style={{ flexShrink: 0 }} />
+            <span className="t">Bảng xếp hạng<small>Bài viết, bình luận và người chơi nổi bật</small></span>
+            <ChevronRight size={20} color={C.textFaint} />
+          </button>
+        </div>
+      )}
       {typeFilter === "all" && status !== "loading" && (daily || showTiles) && <h2 style={{ margin: "0 20px 10px", fontFamily: displayFont, fontSize: 19, fontWeight: 600, color: C.text }}>Mới đăng</h2>}
       <div className="rk-hscroll" role="group" aria-label="Lọc theo loại bài" style={{ display: "flex", gap: 8, overflowX: "auto", scrollbarWidth: "none", padding: "2px 14px 4px" }}>
         {typeOptions.map((t) => {
@@ -6646,6 +6880,8 @@ function FeedView({ daily = null, classics = [], feedItems, seriesMap, votedMap,
                 seriesName={item.seriesName}
                 renderCard={renderCard}
                 onOpenChapter={openChapter}
+                onOpenSeries={() => NAV.openSeries?.(item.seriesId)}
+                isDone={isDone}
               />
             );
           }
@@ -7267,6 +7503,8 @@ function CommentsSection({ initialComments, getSupportLabel, supportOptions, pro
     </div>
   );
 
+  const rk = useRankieSave();
+  const rankable = apiMode ? [...comments].filter((c) => (c.text || "").trim() && isUuid(c.id)).sort((x, y) => (y.rankUp || 0) - (y.rankDown || 0) - (x.rankUp || 0) + (x.rankDown || 0)).slice(0, 10).map((c) => ({ refType: "comment", refId: c.id, label: c.text.trim().slice(0, 100), preview: { text: c.text, user: c.user, postId } })) : [];
   return (
     <div>
       {/* Bộ lọc kiểu Facebook — bỏ chữ "Bình luận" */}
@@ -7274,6 +7512,7 @@ function CommentsSection({ initialComments, getSupportLabel, supportOptions, pro
         {tab("hot", "Phù hợp nhất")}
         {tab("new", "Mới nhất")}
         {tab("all", "Tất cả")}
+        {rankable.length >= 3 && rk?.createFrom && currentUser.apiId && <button onClick={() => rk.createFrom(rankable, "Bình luận nào hay nhất?")} style={{ marginLeft: "auto", minHeight: 44, padding: "0 4px", display: "inline-flex", alignItems: "center", gap: 6, background: "none", border: "none", color: C.text, fontFamily: bodyFont, fontSize: 14, fontWeight: 600, cursor: "pointer" }}><ListOrdered size={17} />Đem ra bình chọn</button>}
       </div>
 
       {/* Composer bình luận gốc */}
@@ -7404,64 +7643,36 @@ function LockedCommentsNotice() {
 }
 
 // Trang Series: danh sách tất cả chapter, chỉnh sửa tên/thứ tự (kèm cảnh báo).
-function SeriesView({ series, allSeries, onOpenPost, onBack, onRename, onReorder, onRemove }) {
-  const [editName, setEditName] = useState(false);
+// Ảnh đại diện của một bài: ảnh bìa, hoặc ảnh lựa chọn đầu tiên.
+const thumbOf = (p) => (p?.media?.url ? { id: p.id, label: p.title, image: p.media.url } : (p?.options || []).find((o) => o.image && !/twemoji/.test(o.image)) || { id: p?.id, label: p?.title, emoji: (p?.options || [])[0]?.emoji });
+function SeriesView({ series, isDone, onOpenPost, onBack, onRename, onRemove }) {
+  const [edit, setEdit] = useState(false);
   const [nameInput, setNameInput] = useState(series?.name || "");
-  const [dragIdx, setDragIdx] = useState(null);
-  const [reorderWarn, setReorderWarn] = useState(false);
   const posts = series?.posts || [];
-  if (!series) return null;
-
-  const typeMeta = (p) => POST_TYPE_META[postTypeKey(p)];
-
+  if (!series) return <div><TopBar title="Bộ bài" onBack={onBack} /></div>;
+  const mine = posts.length > 0 && posts.every((p) => isMyPost(p));
+  const done = posts.map((p) => !!isDone?.(p));
+  const n = done.filter(Boolean).length;
+  const next = done.indexOf(false);
+  const save = () => { if (nameInput.trim()) onRename?.(series.id, nameInput); setEdit(false); };
   return (
     <div>
-      <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "13px 16px", borderBottom: `1px solid ${C.border}`, position: "sticky", top: 0, background: C.bg, zIndex: 10 }}>
-        <button onClick={onBack} style={{ ...iconButton, color: C.text }}><ChevronLeft size={20} /></button>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          {editName ? (
-            <div style={{ display: "flex", gap: 8 }}>
-              <input value={nameInput} onChange={(e) => setNameInput(e.target.value)} style={{ flex: 1, background: C.surface, border: `1px solid ${C.border}`, borderRadius: 8, padding: "6px 10px", color: C.text, fontFamily: bodyFont, fontSize: 14, outline: "none" }} autoFocus />
-              <button onClick={() => { onRename?.(series.id, nameInput); setEditName(false); }} style={{ padding: "6px 12px", borderRadius: 8, background: C.goldFill, border: "none", color: "#1A1305", fontFamily: bodyFont, fontWeight: 700, fontSize: 14, cursor: "pointer" }}>Lưu</button>
-            </div>
-          ) : (
-            <button onClick={() => { setNameInput(series.name); setEditName(true); }} style={{ background: "none", border: "none", cursor: "pointer", display: "flex", alignItems: "center", gap: 6, padding: 0 }}>
-              <span style={{ fontFamily: bodyFont, fontWeight: 700, fontSize: 16, color: C.text }}>{series.name}</span>
-              <Edit3 size={13} color={C.textFaint} />
+      <TopBar title="Bộ bài" onBack={onBack} right={mine ? <button onClick={() => (edit ? save() : setEdit(true))} style={{ ...headerPill, minHeight: 44 }}>{edit ? "Xong" : "Sửa"}</button> : null} />
+      <div className="rkr" style={{ padding: 16 }}>
+        {edit ? <input className="rkr-in" autoFocus value={nameInput} onChange={(e) => setNameInput(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") save(); }} maxLength={120} aria-label="Tên bộ bài" style={{ fontSize: 20, fontWeight: 600 }} />
+          : <h1 style={{ margin: 0, fontSize: 28, lineHeight: 1.2, fontWeight: 600, letterSpacing: "-.02em", overflowWrap: "anywhere" }}>{series.name}</h1>}
+        <p className="rkr-hint" style={{ margin: "8px 0 10px" }}>{posts.length} phần{n ? `, bạn đã chơi ${n}` : ""}</p>
+        <div className="rkr-steps" style={{ marginBottom: 16 }}>{done.map((d, i) => <i key={i} className={d ? "d" : i === next ? "c" : undefined} />)}</div>
+        {!edit && posts.length > 0 && <button className="rkr-go" style={{ marginBottom: 18 }} onClick={() => onOpenPost?.(posts[next < 0 ? 0 : next])}>{next < 0 ? "Xem lại từ phần 1" : n ? `Chơi tiếp phần ${next + 1}` : "Bắt đầu phần 1"}</button>}
+        <div className="rkr-ser">
+          {posts.map((p, i) => (
+            <button key={p.id} className={i === next && n ? "next" : undefined} onClick={() => (edit ? null : onOpenPost?.(p))} style={edit ? { cursor: "default" } : undefined}>
+              <Face o={thumbOf(p)} ratio={1} />
+              <span className="t"><small>Phần {i + 1}, {POST_TYPE_META[postTypeKey(p)].label.toLowerCase()}</small><b>{p.title}</b><small>{done[i] ? "✓ Đã chơi" : itemFacts(p)}</small></span>
+              {edit ? <span role="button" tabIndex={0} aria-label={`Gỡ ${p.title} khỏi bộ`} onClick={(e) => { e.stopPropagation(); onRemove?.(series.id, p.id); }} style={{ width: 44, height: 44, display: "grid", placeItems: "center", color: C.coral }}><X size={20} /></span> : <ChevronRight size={20} color={C.textFaint} style={{ marginRight: 6 }} />}
             </button>
-          )}
+          ))}
         </div>
-        <Pill tone="muted">{posts.length} chapter</Pill>
-      </div>
-
-      {reorderWarn && (
-        <div style={{ margin: "12px 16px 0", padding: 12, background: `color-mix(in srgb, var(--coral) 9%, transparent)`, border: `1px solid ${C.coral}`, borderRadius: 12, fontFamily: bodyFont, fontSize: 14, color: C.text }}>
-          ⚠️ Thay đổi thứ tự có thể gây nhầm lẫn cho người đang đọc dở.
-          <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
-            <button onClick={() => setReorderWarn(false)} style={{ flex: 1, padding: "7px", borderRadius: 8, background: C.coral, border: "none", color: "#fff", fontFamily: bodyFont, fontWeight: 700, fontSize: 12, cursor: "pointer" }}>Vẫn tiếp tục</button>
-            <button onClick={() => { setReorderWarn(false); onReorder?.(series.id, posts.map((p) => p.id)); }} style={{ flex: 1, padding: "7px", borderRadius: 8, background: C.surface, border: `1px solid ${C.border}`, color: C.textMuted, fontFamily: bodyFont, fontSize: 12, cursor: "pointer" }}>Huỷ</button>
-          </div>
-        </div>
-      )}
-
-      <div style={{ padding: "4px 16px 16px", display: "flex", flexDirection: "column" }}>
-        {posts.map((p, idx) => (
-          <div key={p.id} onClick={() => onOpenPost?.(p)} style={{ ...listRow, gap: 10 }}>
-            <div style={{ fontFamily: monoFont, fontWeight: 700, fontSize: 14, color: C.textFaint, flexShrink: 0, width: 24, textAlign: "center" }}>
-              {idx + 1}
-            </div>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontFamily: bodyFont, fontWeight: 600, fontSize: 14, color: C.text, marginBottom: 3, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{p.title}</div>
-              <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                {(() => { const M = typeMeta(p); const I = M.icon; return <span title={M.label} style={{ display: "inline-flex" }}><I size={13} color={C.text} /></span>; })()}
-                <span style={{ fontFamily: bodyFont, fontSize: 12, color: C.textFaint }}>{timeAgo(p.createdAt)}</span>
-              </div>
-            </div>
-            <div style={{ display: "flex", gap: 4, flexShrink: 0 }}>
-              <button onClick={(e) => { e.stopPropagation(); onRemove?.(series.id, p.id); }} title="Gỡ khỏi series" aria-label="Gỡ khỏi series" style={{ ...iconButton, color: C.textFaint }}><X size={15} /></button>
-            </div>
-          </div>
-        ))}
       </div>
     </div>
   );
@@ -7507,7 +7718,7 @@ function ChapterIsland({ nav, hidden }) {
   }, [idx]);
   const n = series.posts.length;
   const tour = !!series._tournamentId;
-  const nameOf = (p, i) => (p._bracket ? "Bảng nhánh" : tour ? `Trận ${i}` : `Chapter ${i + 1}`);
+  const nameOf = (p, i) => (p._bracket ? "Bảng nhánh" : tour ? `Trận ${i}` : `Phần ${i + 1}`);
   const small = n > 14;
   const indexAt = (x) => {
     const kids = [...(dotsRef.current?.children || [])];
@@ -7529,7 +7740,7 @@ function ChapterIsland({ nav, hidden }) {
         </div>
       )}
       <div style={{ display: "flex", alignItems: "center", gap: 4, padding: 4, borderRadius: 999, background: "rgba(16,20,18,.62)", backdropFilter: "blur(14px) saturate(1.4)", WebkitBackdropFilter: "blur(14px) saturate(1.4)", border: "1px solid rgba(255,255,255,.14)", boxShadow: "0 8px 28px rgba(0,0,0,.28)", color: "#fff" }}>
-        <button onClick={openSwitcher} title={`${series.name} — đa nhiệm`} aria-label="Mở đa nhiệm chapter"
+        <button onClick={openSwitcher} title={`${series.name} — đa nhiệm`} aria-label="Mở danh sách phần"
           style={{ flexShrink: 0, height: 30, display: "flex", alignItems: "center", gap: 6, padding: "0 10px", borderRadius: 999, border: "none", background: "rgba(255,255,255,.1)", color: "#fff", fontFamily: bodyFont, fontSize: 12, fontWeight: 700, fontVariantNumeric: "tabular-nums", cursor: "pointer" }}>
           <Icon size={14} color={C.gold} />{shownI + 1}/{n}
         </button>
@@ -8243,7 +8454,7 @@ function RankieDetailView({ rankie, options, setOptions, voted, setVoted, onBack
         onBack={onBack}
         right={
           <div style={{ position: "relative", display: "flex", gap: 4, alignItems: "center" }}>
-            {(isMyPost(rankie) || (rankie.allowGuestPresent && voted)) && (
+            {(isMyPost(rankie) || rankie.allowGuestPresent) && (
               <button onClick={onPresent} title="Trình chiếu" style={headerPill}>
                 <MonitorPlay size={18} color={C.teal} /> Trình chiếu
               </button>
@@ -8712,6 +8923,7 @@ function RankieDetailView({ rankie, options, setOptions, voted, setVoted, onBack
         </div>
 
         <FriendsBlock fr={fr} rankie={rankie} options={options} mineIds={votedIdsFor(voted)} isClosed={isClosed} />
+        <GroupButton post={rankie} />
         <div style={{ marginBottom: 12 }}>
           <EngagementBar tiles type="rankie" comments={Math.max(rankie.comments?.length || 0, rankie.commentCount || 0)} bookmarked={bookmarked}
             onCommentClick={() => commentsBoxRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })} onShareClick={() => setShareOpen(true)} onBookmarkClick={onToggleBookmark} />
@@ -10872,13 +11084,16 @@ function LiveJoinView({ code: initialCode = "", onExit }) {
   const [busy, setBusy] = useState(false);
   const [now, setNow] = useState(Date.now());
   const autoSubmitted = useRef(false);
+  const pollRef = useRef(null);
+  const [rooms, setRooms] = useState(readRooms);
 
+  const isGroup = session?.mode === "group";
   const quick = !!session && ["rankie", "path"].includes(session.post?.type); // vào là chơi ngay, không cần tên hay phòng chờ
   const proto = useMemo(() => (!session ? null : session.post?.type === "rankie" ? apiRankieToProto(session.post) : session.post?.type === "path" ? apiPathToProto(session.post) : null), [session]);
   const liveKey = (sid) => `rankev.live.${sid}`;
   useEffect(() => {
     if (!participantId || !session) return;
-    try { sessionStorage.setItem(liveKey(session.sessionId), JSON.stringify({ participantId, name, answers, submitted: phase === "review" || phase === "result" })); } catch { /* ignore */ }
+    try { (isGroup ? localStorage : sessionStorage).setItem(liveKey(session.sessionId), JSON.stringify({ participantId, name, answers, submitted: phase === "review" || phase === "result" })); } catch { /* ignore */ }
   }, [participantId, session, name, answers, phase]);
 
   const lookup = (c) => {
@@ -10890,7 +11105,13 @@ function LiveJoinView({ code: initialCode = "", onExit }) {
         setSession(s); setLivePhase(s.phase || "waiting"); setLiveEndsAt(s.endsAt || null);
         // Lỡ tải lại trang giữa giờ → vào lại đúng chỗ, giữ nguyên đáp án (trước đây thành người mới, làm lại từ đầu).
         let saved = null;
-        try { saved = JSON.parse(sessionStorage.getItem(liveKey(s.sessionId)) || "null"); } catch { /* ignore */ }
+        try { saved = JSON.parse((s.mode === "group" ? localStorage : sessionStorage).getItem(liveKey(s.sessionId)) || "null"); } catch { /* ignore */ }
+        if (s.mode === "group") {
+          rememberRoom({ code: s.code, name: s.name, title: s.post?.title });
+          setName(saved?.name || (currentUser.apiId ? currentUser.name : "") || "");
+          if (saved?.participantId) { setAnswers(saved.answers || {}); setParticipantId(saved.participantId); setPhase("play"); } else setPhase(s.phase === "ended" ? "result" : "name");
+          return undefined;
+        }
         if (["rankie", "path"].includes(s.post?.type)) {
           if (saved?.participantId) { setAnswers(saved.answers || {}); setParticipantId(saved.participantId); setPhase("play"); return undefined; }
           if (s.phase === "ended") { setPhase("result"); return undefined; }
@@ -10909,8 +11130,8 @@ function LiveJoinView({ code: initialCode = "", onExit }) {
 
   const join = () => {
     setBusy(true); setErr(null);
-    api.live.join(session.sessionId, name.trim() || "Ẩn danh")
-      .then((r) => { setParticipantId(r.participantId); setPhase(session.phase === "live" ? "answer" : "waiting"); })
+    api.live.join(session.sessionId, name.trim() || (isGroup ? "Khách" : "Ẩn danh"))
+      .then((r) => { setParticipantId(r.participantId); setPhase(isGroup ? "play" : session.phase === "live" ? "answer" : "waiting"); })
       .catch((e) => setErr(e?.message || "Không vào được phiên"))
       .finally(() => setBusy(false));
   };
@@ -10924,9 +11145,9 @@ function LiveJoinView({ code: initialCode = "", onExit }) {
     const poll = () => api.live.participantResult(session.sessionId, participantId)
       .then((r) => { if (!alive) return; setLivePhase(r.phase); setLiveEndsAt(r.endsAt ?? null); if (r.revealed) setResult({ ...r, score: liveScore10(r.score, session.post?.questions) }); })
       .catch(() => {});
-    poll();
+    poll(); pollRef.current = poll;
     let tick = 0;
-    const t = setInterval(() => { if (!api.isRealtimeUp() || ++tick % 5 === 0) poll(); }, 4000);
+    const t = setInterval(() => { if (document.hidden) return; if (isGroup || !api.isRealtimeUp() || ++tick % 5 === 0) poll(); }, isGroup ? 6000 : 4000);
     return () => { alive = false; if (unsub) unsub(); clearInterval(t); };
   }, [participantId, session]);
 
@@ -10934,7 +11155,7 @@ function LiveJoinView({ code: initialCode = "", onExit }) {
   useEffect(() => {
     if (!participantId || !session) return;
     if (livePhase === "live" && phase === "waiting") setPhase("answer");
-    if (livePhase === "ended" && phase !== "result") {
+    if (livePhase === "ended" && phase !== "result" && !isGroup) {
       api.live.participantResult(session.sessionId, participantId)
         .then((r) => { setResult({ ...r, score: liveScore10(r.score, session.post?.questions) }); setPhase("result"); })
         .catch(() => setPhase("result"));
@@ -10979,7 +11200,7 @@ function LiveJoinView({ code: initialCode = "", onExit }) {
     const prev = answers;
     setErr(null); setBusy(true); setAnswers(next);
     const go = (n) => api.live.submit(session.sessionId, participantId, next)
-      .then(() => { setBusy(false); haptic("light"); })
+      .then(() => { setBusy(false); haptic("light"); pollRef.current?.(); })
       .catch((e) => {
         if (n > 1 && !(e?.status >= 400 && e.status < 500)) { setTimeout(() => go(n - 1), 700); return; }
         setAnswers(prev); setBusy(false); setErr(e?.message || "Chưa gửi được, bấm lại nhé.");
@@ -11018,20 +11239,32 @@ function LiveJoinView({ code: initialCode = "", onExit }) {
             <div style={{ fontFamily: bodyFont, fontSize: 14, color: C.textFaint }}>Mã do người trình chiếu cung cấp (6 ký tự).</div>
             <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="VD: ABC123" maxLength={6} style={{ ...input, fontFamily: monoFont, fontSize: 22, letterSpacing: 3, textAlign: "center" }} />
             <button onClick={() => lookup(code)} disabled={busy || code.trim().length < 4} style={{ ...primaryButton, width: "100%", marginTop: 14, opacity: busy || code.trim().length < 4 ? 0.5 : 1 }}>Tiếp tục</button>
+            {rooms.length > 0 && (
+              <div className="rkr" style={{ marginTop: 22 }}>
+                <h3 style={{ margin: "0 0 8px" }}>Phòng gần đây</h3>
+                {rooms.map((x) => (
+                  <div key={x.code} style={{ display: "flex", alignItems: "center" }}>
+                    <button onClick={() => { setCode(x.code); lookup(x.code); }} style={{ flex: 1, minHeight: 56 }}><b style={{ display: "block", fontWeight: 600, fontSize: 16 }}>{x.name}</b><span style={{ fontSize: 14, color: C.textMuted }}>{x.title}</span></button>
+                    <button onClick={() => { forgetRoom(x.code); setRooms(readRooms()); }} aria-label={`Bỏ ${x.name} khỏi danh sách`} style={{ width: 44, height: 44, display: "grid", placeItems: "center", color: C.textFaint }}><X size={18} /></button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
 
         {phase === "name" && session && (
           <div style={box}>
-            <div style={{ fontFamily: bodyFont, fontSize: 12, color: C.textFaint, marginBottom: 4 }}>PHIÊN</div>
-            <div style={{ fontFamily: displayFont, fontWeight: 700, fontSize: 18, color: C.text, marginBottom: 14 }}>{session.post?.title || session.name}</div>
+            {isGroup ? <div style={{ fontFamily: bodyFont, fontSize: 15, lineHeight: 1.5, color: C.textMuted, marginBottom: 6 }}>{session.hostName ? `${session.hostName} rủ bạn vote cùng nhóm “${session.name}”` : `Nhóm “${session.name}”`}</div> : <div style={{ fontFamily: bodyFont, fontSize: 12, color: C.textFaint, marginBottom: 4 }}>PHIÊN</div>}
+            <div style={{ fontFamily: displayFont, fontWeight: 700, fontSize: isGroup ? 24 : 18, lineHeight: 1.25, color: C.text, marginBottom: 14 }}>{session.post?.title || session.name}</div>
             <div style={{ fontFamily: bodyFont, fontWeight: 700, fontSize: 14, color: C.text }}>Tên của bạn</div>
             <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Nhập tên hiển thị" maxLength={60} style={input} />
             <button onClick={join} disabled={busy} style={{ ...primaryButton, width: "100%", marginTop: 14, opacity: busy ? 0.5 : 1 }}>Vào phòng</button>
           </div>
         )}
 
-        {phase === "play" && proto?.type === "rankie" && <LiveVote rankie={proto} chosen={answers.vote || []} busy={busy} onSend={(vote) => sendQuick({ vote })} />}
+        {phase === "play" && isGroup && proto && <GroupRoom rankie={proto} session={session} result={result} chosen={answers.vote || []} busy={busy} ended={livePhase === "ended"} onSend={(vote) => sendQuick({ vote })} />}
+        {phase === "play" && !isGroup && proto?.type === "rankie" && <LiveVote rankie={proto} chosen={answers.vote || []} busy={busy} onSend={(vote) => sendQuick({ vote })} />}
         {phase === "play" && proto?.type === "path" && (
           <div style={{ margin: "0 -14px" }}>
             {answers.ending && <div role="status" style={{ margin: "0 14px 10px", padding: "11px 14px", borderRadius: 14, background: C.goldSoft, color: C.gold, fontFamily: bodyFont, fontSize: 14, fontWeight: 600 }}>{busy ? "Đang gửi…" : `Đã gửi kết quả "${answers.ending}" lên màn chiếu`}</div>}
@@ -12740,7 +12973,10 @@ function CreateTypeList({ onPick }) {
           {half("head_to_head", "Đối đầu", "Hai bên, chọn một", Swords)}
           {half("bar", "Xếp hạng", "Mỗi người chọn một", List)}
         </span>
-        <span style={{ display: "flex", width: "100%", marginTop: 8 }}>{half("ranking", "Top 5 của tôi", "Mỗi người tự xếp cả bảng, rồi so với mọi người", ListOrdered)}</span>
+        <span style={{ display: "flex", gap: 8, width: "100%", marginTop: 8 }}>
+          {half("ranking", "Top 5 của tôi", "Mỗi người tự xếp hạng", ListOrdered)}
+          {half("head_to_head", "So 2 video", "Chạy khớp nhau, tua chậm", Video)}
+        </span>
       </div>
       {tiles.map((t) => {
         const Icon = POST_TYPE_META[t.key].icon;
@@ -12877,7 +13113,7 @@ function upsertDraft(draft) {
 function deleteDraft(id) { persistDrafts(loadDrafts().filter((d) => d.id !== id)); }
 const DRAFT_TYPE_LABEL = { rankie: "Bình chọn", path: "Câu chuyện", deck: "Khảo sát", exam: "Bài thi", tournament: "Giải đấu" };
 
-function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStartTournament, onResumeTournamentDraft, onBack }) {
+function CreateView({ seed = null, onCreate, onUpdate, editItem = null, mySeries = [], onStartTournament, onResumeTournamentDraft, onBack }) {
   // Chế độ SỬA: nạp sẵn cấu trúc cũ (reverse-map). editItem chỉ dùng cho path/deck
   // (rankie sửa qua EditPostModal). emit() gọi onUpdate khi sửa, onCreate khi tạo.
   const editing = !!editItem;
@@ -12892,9 +13128,9 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
     ? (editItem.type === "deck" ? (dk?.deckMode === "exam" ? "exam" : "deck") : editItem.type)
     : "rankie";
   const [contentType, setContentType] = useState(initContentType);
-  const [building, setBuilding] = useState(editing); // false = đang xem trang đệm giới thiệu; true = vào trình tạo
-  const [title, setTitle] = useState(editItem?.title || "");
-  const [opts, setOpts] = useState([
+  const [building, setBuilding] = useState(editing || !!seed); // false = đang xem trang đệm giới thiệu; true = vào trình tạo
+  const [title, setTitle] = useState(editItem?.title || seed?.title || "");
+  const [opts, setOpts] = useState(seed?.opts || [
     { label: "", emoji: null, image: null },
     { label: "", emoji: null, image: null },
   ]);
@@ -13739,7 +13975,7 @@ function CreateView({ onCreate, onUpdate, editItem = null, mySeries = [], onStar
                   <div key={i} style={{ position: "relative", flex: "1 1 0", minWidth: 0, padding: 8, borderRadius: 26, background: SIDE[i], color: ON_DUEL, display: "flex", flexDirection: "column", gap: 8 }}>
                     <div style={{ position: "relative", aspectRatio: "1 / 0.86", borderRadius: 18, overflow: "hidden" }}>
                       <button onClick={() => mockUpload(i)} title="Ảnh nền banner" aria-label={o.image ? `Đổi ảnh bên ${i + 1}` : `Thêm ảnh bên ${i + 1}`} style={{ position: "absolute", inset: 0, padding: 0, border: "none", background: o.image ? "transparent" : "rgba(255,255,255,.16)", color: ON_SIDE, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6, fontFamily: bodyFont, fontSize: 14, fontWeight: 500, cursor: "pointer" }}>
-                        {o.image ? <Pic w={400} src={o.image} alt="" style={{ width: "100%", height: "100%", objectFit: isNoBg(o.image) ? "contain" : "cover" }} /> : <><ImagePlus size={28} />Thêm ảnh</>}
+                        {o.image ? <Pic w={400} src={o.image} alt="" style={{ width: "100%", height: "100%", objectFit: isNoBg(o.image) ? "contain" : "cover" }} /> : <><ImagePlus size={28} />Ảnh hoặc video</>}
                       </button>
                       {o.image && (
                         <div style={{ position: "absolute", top: 6, right: 6, display: "flex", gap: 6 }}>
@@ -14909,37 +15145,83 @@ function BottomNav({ active, setView, chatUnread = 0 }) {
 // ---------- Giải đấu (đấu loại) ----------
 // Xem một giải: vòng đang bình chọn (mỗi ván là Rankie thật, mở ra để vote) + sơ đồ
 // phân nhánh (phiếu/%), tự làm mới ~4s. Chủ giải có nút "Chốt vòng".
+// Ô trống từ đầu giải (không bao giờ có đấu thủ): không vẽ.
+function matchDead(matches, r, p) {
+  if (r === 0) { const m = matches.find((x) => x.round === 0 && x.position === p); return !m || (!m.aRef && !m.bRef && !m.winnerRef); }
+  return matchDead(matches, r - 1, 2 * p) && matchDead(matches, r - 1, 2 * p + 1);
+}
+// Chủ giải mở mọi trận đang chờ của vòng trong một lần chạm.
+function OpenRoundCard({ n, name, onOpen }) {
+  const [h, setH] = useState(24);
+  const [busy, setBusy] = useState(false);
+  return (
+    <div className="rkr" style={{ padding: 16, borderRadius: 26, background: C.surface, marginBottom: 18 }}>
+      <b style={{ fontWeight: 600, fontSize: 19 }}>{name}: {n} trận chờ mở</b>
+      <p className="rkr-hint" style={{ margin: "4px 0 12px" }}>Mở cho mọi người bình chọn trong bao lâu?</p>
+      <div className="rkr-seg" style={{ gridTemplateColumns: "repeat(4, 1fr)", background: C.surfaceRaised }}>{[[1, "1 giờ"], [24, "1 ngày"], [72, "3 ngày"], [168, "1 tuần"]].map(([v, t]) => <button key={v} aria-pressed={h === v} onClick={() => setH(v)}>{t}</button>)}</div>
+      <button className="rkr-go" disabled={busy} onClick={() => { setBusy(true); Promise.resolve(onOpen(h)).finally(() => setBusy(false)); }}>{busy ? "Đang mở…" : n > 1 ? `Mở cả ${n} trận` : "Mở trận này"}</button>
+      <p className="rkr-mv" style={{ margin: "10px 0 0" }}>Hết giờ, giải tự chọn người thắng và xếp cặp vòng sau. Muốn hẹn giờ từng trận thì chạm vào trận đó.</p>
+    </div>
+  );
+}
+// Sơ đồ gọn trong một màn: mỗi cột là một vòng, ảnh to dần tới nhà vô địch.
+function BracketMap({ data, roundName, onOpen }) {
+  const R = data.rounds || 1;
+  const box = useRef(null);
+  const [W, setW] = useState(330);
+  useEffect(() => { const el = box.current; if (!el) return undefined; const f = () => setW(el.clientWidth); f(); const ro = new ResizeObserver(f); ro.observe(el); return () => ro.disconnect(); }, []);
+  const at = (r, p) => data.matches.find((m) => m.round === r && m.position === p);
+  const n0 = 2 ** R;
+  const row = n0 <= 8 ? 50 : n0 <= 16 ? 40 : 30;
+  const size = (l) => Math.min(l === R ? 84 : 200, (row - 6) * (1 + l * 0.32));
+  const H = Math.max(n0 * row, size(R) + 8);
+  const x = (l) => size(0) / 2 + (l / R) * (W - size(0) / 2 - size(R) / 2 - 4);
+  const y = (l, p) => ((p + 0.5) / 2 ** (R - l)) * H;
+  const nodes = [];
+  for (let l = 0; l <= R; l++) for (let p = 0; p < 2 ** (R - l); p++) {
+    const from = l ? at(l - 1, p) : null, into = l < R ? at(l, p >> 1) : null;
+    const c = l ? from?.winnerRef : p % 2 ? into?.bRef : into?.aRef;
+    if (l ? matchDead(data.matches, l - 1, p) : !c) continue;
+    const out = c && into?.winnerRef && into.winnerRef.name !== c.name;
+    const won = c && into?.winnerRef?.name === c.name;
+    nodes.push({ l, p, c, m: into || from, out, won: won || (l === R && !!c) });
+  }
+  return (
+    <div style={{ padding: "16px 12px", borderRadius: 24, background: C.surface }}>
+      <div ref={box} className="rkr-bk" style={{ height: H }}>
+        <svg width={W} height={H} aria-hidden>{nodes.filter((k) => k.l < R).sort((p, q) => p.won - q.won).map((k) => {
+          const a = x(k.l) + size(k.l) / 2, b = x(k.l + 1) - size(k.l + 1) / 2, m = (a + b) / 2;
+          return <path key={`${k.l}-${k.p}`} d={`M${a} ${y(k.l, k.p)}H${m}V${y(k.l + 1, k.p >> 1)}H${b}`} fill="none" stroke={k.won ? "var(--you)" : "var(--border)"} strokeWidth={k.won ? 3 : 1.5} />;
+        })}</svg>
+        {nodes.map((k) => {
+          const z = size(k.l);
+          const st = { left: x(k.l) - z / 2, top: y(k.l, k.p) - z / 2, width: z, height: z };
+          return k.c
+            ? <button key={`${k.l}-${k.p}`} style={{ position: "absolute", ...st }} aria-label={`${k.c.name}, ${k.l === R ? "vô địch" : roundName(k.l)}`} title={k.c.name} onClick={() => onOpen(k.m)}><Face o={refFace(k.c)} w={160} className={k.out ? "out" : k.won ? "win" : ""} style={{ inset: 0, width: "100%", height: "100%" }} /></button>
+            : <span key={`${k.l}-${k.p}`} className="rkr-im no" style={{ ...st, color: C.textFaint }}>{k.l === R ? <Trophy size={z * 0.42} /> : ""}</span>;
+        })}
+      </div>
+    </div>
+  );
+}
+
 function TournamentView({ guest = false, tournamentId, onBack, onOpenRankie, currentUserId, showToast, contacts }) {
   // Có sẵn trong cache (carousel feed đã nạp) → hiện NGAY, rồi làm mới ngầm.
   const [data, setData] = useState(() => tournamentCache.get(tournamentId) || null);
   useEffect(() => { if (data?.id) tournamentCache.set(data.id, data); }, [data]);
-  const [rosterOpen, setRosterOpen] = useState(false); // roster: lưới rút gọn ↔ danh sách chi tiết
   const [focusName, setFocusName] = useState(null); // đấu thủ vừa chạm trong lưới
-  const rosterRowRefs = useRef({});
-  useEffect(() => {
-    if (!rosterOpen || !focusName) return;
-    const el = rosterRowRefs.current[focusName];
-    requestAnimationFrame(() => el?.scrollIntoView?.({ behavior: "smooth", block: "center" }));
-  }, [rosterOpen, focusName]);
+  const [roundTab, setRoundTab] = useState(null); // vòng đang xem; null = vòng hiện tại
   const commentsRef = useRef(null);
   const [busy, setBusy] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [sheetKey, setSheetKey] = useState(null); // "round-position" trận đang mở bảng chi tiết
-  const bracketScrollRef = useRef(null); // #3: tự cuộn bracket tới vòng đang diễn ra
   const [editDescName, setEditDescName] = useState(null); // #14: đấu thủ đang sửa mô tả
   const [descDraft, setDescDraft] = useState("");
   const load = useCallback(() => { api.tournaments.get(tournamentId).then(setData).catch(() => {}); }, [tournamentId]);
-  useEffect(() => { load(); const t = setInterval(load, 4000); return () => clearInterval(t); }, [load]);
-  // #3: khi tải giải / chuyển vòng → cuộn ngang bảng nhánh để vòng đang diễn ra vào giữa màn hình.
-  useEffect(() => {
-    const el = bracketScrollRef.current;
-    if (!el || !data) return;
-    const COLW = 152, GAP = 30, maxRound = (data.rounds || 1) - 1;
-    const activeCol = Math.min(data.currentRound ?? 0, maxRound); // cột nhánh trái của vòng hiện tại
-    const targetX = activeCol * (COLW + GAP) + COLW / 2;
-    const to = Math.max(0, targetX - el.clientWidth / 2);
-    requestAnimationFrame(() => { try { el.scrollTo({ left: to, behavior: "smooth" }); } catch { el.scrollLeft = to; } });
-  }, [data?.id, data?.currentRound, data?.rounds]);
+  useEffect(() => { load(); const t = setInterval(() => { if (!document.hidden) load(); }, 8000); return () => clearInterval(t); }, [load]);
+  const rosterRatio = midRatio(useRatios((data?.matches || []).filter((m) => m.round === 0).flatMap((m) => [m.aRef, m.bRef]).filter(Boolean).map(refFace)), 0.75, 1.3);
+  let waiting = []; // trận đủ hai bên mà chưa mở
+  const openRound = (hours) => api.tournaments.openRound(tournamentId, waiting[0].round, hours).then((t) => { setData(t); setRoundTab(null); showToast?.("Đã mở cả vòng"); }).catch((e) => showToast?.(e?.message || "Chưa mở được, thử lại nhé"));
   const advance = () => {
     setBusy(true);
     api.tournaments.advance(tournamentId).then((t) => setData(t)).catch((e) => showToast?.(e?.message || "Chốt vòng thất bại")).finally(() => setBusy(false));
@@ -14972,10 +15254,10 @@ function TournamentView({ guest = false, tournamentId, onBack, onOpenRankie, cur
   for (let r = 0; r < data.rounds; r++) rounds.push(data.matches.filter((m) => m.round === r).sort((a, b) => a.position - b.position));
   const roundName = (r) => ({ 2: "Chung kết", 4: "Bán kết", 8: "Tứ kết", 16: "Vòng 1/8" }[(rounds[r]?.length || 1) * 2]) || `Vòng ${r + 1}`;
   const paOf = (m) => { const t = (m.votes?.a || 0) + (m.votes?.b || 0); return t ? Math.round((m.votes?.a || 0) / t * 100) : 50; };
-  const nm = (ref) => ref ? `${ref.emoji ? ref.emoji + " " : ""}${ref.name}` : "— chờ —";
   const winnerSide = (m) => (m.winnerRef ? (m.aRef && m.winnerRef.name === m.aRef.name ? "a" : "b") : null); // bên thắng thật
   const voteSide = (m) => (paOf(m) >= 50 ? "a" : "b"); // bên đám đông dự đoán
   const ar = data.currentRound, champ = data.championRef;
+  waiting = data.matches.filter((m) => m.round === ar && m.aRef && m.bRef && !m.winnerRef && !m.opensAt);
   // Điểm dự đoán của người xem: đúng khi phiếu của mình trùng kết quả thật.
   const decided = data.matches.filter((m) => m.rankiePostId && m.winnerRef && m.myPick);
   const myCorrect = decided.filter((m) => m.myPick === winnerSide(m)).length;
@@ -14989,6 +15271,12 @@ function TournamentView({ guest = false, tournamentId, onBack, onOpenRankie, cur
   // Vòng hiện tại có trận đang LIVE → mới cho chủ giải "Kết thúc vòng" (đóng sớm); không có thì nút vô nghĩa.
   const roundHasLive = data.matches.some((m) => m.round === data.currentRound && !m.winnerRef && m.opensAt && new Date(m.opensAt) <= new Date() && !(m.closesAt && new Date(m.closesAt) <= new Date()));
 
+  const tab = Math.min(roundTab ?? ar ?? 0, rounds.length - 1);
+  const openMatch = (m) => {
+    if (!m?.aRef || !m?.bRef) return;
+    if (isOwner && !m.winnerRef && (matchClosed(m) || !m.opensAt)) setSheetKey(`${m.round}-${m.position}`);
+    else if (m.rankiePostId) onOpenRankie?.(m.rankiePostId, matchToRankieProto(m)); // hiện ngay, nạp đầy đủ ngầm
+  };
   return (
     <div>
       <TopBar title={data.title} onBack={onBack} />
@@ -15018,7 +15306,8 @@ function TournamentView({ guest = false, tournamentId, onBack, onOpenRankie, cur
         );
       })()}
       <div style={{ padding: 16 }}>
-        {data.media?.url && (
+        {champ && <div style={{ marginBottom: 18 }}><ChampionCard champ={champ} data={data} /></div>}
+        {!champ && data.media?.url && (
           <div style={{ ...postBleed, marginBottom: 14 }}><PostMedia media={data.media} radius={0} bleed /></div>
         )}
         {data.caption && (
@@ -15026,69 +15315,6 @@ function TournamentView({ guest = false, tournamentId, onBack, onOpenRankie, cur
         )}
         {(data.tags?.length || data.category) && (
           <div style={{ marginBottom: 14 }}><TagPills tags={data.tags} category={data.category} max={6} /></div>
-        )}
-        {/* ĐẤU THỦ — mặc định LƯỚI RÚT GỌN 4 cột (ảnh + tên). Chạm đấu thủ / nút ⌄ → danh sách
-            chi tiết (cờ đuôi nheo so le + mô tả; chủ giải sửa mô tả tại đây). */}
-        {roster.length > 0 && (
-          <div style={{ marginBottom: 16 }}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
-              <div style={{ fontFamily: displayFont, fontWeight: 600, fontSize: 16, color: C.text }}>Đấu thủ</div>
-              <button onClick={() => { setRosterOpen((v) => !v); setFocusName(null); }} aria-label={rosterOpen ? "Thu gọn" : "Xem chi tiết"} title={rosterOpen ? "Thu gọn" : "Xem chi tiết"} style={{ background: "none", border: "none", cursor: "pointer", display: "grid", placeItems: "center", width: 30, height: 30, color: C.textMuted }}>
-                <ChevronDown size={18} style={{ transform: rosterOpen ? "rotate(180deg)" : "none", transition: "transform .2s" }} />
-              </button>
-            </div>
-            {!rosterOpen ? (
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 10 }}>
-                {roster.map((c) => (
-                  <button key={c.name} onClick={() => { setFocusName(c.name); setRosterOpen(true); }} style={{ background: "none", border: "none", padding: 0, cursor: "pointer", minWidth: 0, textAlign: "center" }}>
-                    <div style={{ width: "100%", aspectRatio: "1 / 1", borderRadius: 12, overflow: "hidden", position: "relative", background: c.color ? `linear-gradient(160deg, ${c.color}, ${c.color}cc)` : C.surfaceRaised, border: `1px solid ${c.color || C.border}`, display: "grid", placeItems: "center" }}>
-                      {c.imageUrl ? <Pic w={400} src={c.imageUrl} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} /> : <span style={{ fontSize: c.emoji ? 26 : 22, fontFamily: bodyFont, fontWeight: 700 }}>{c.emoji || initialOf(c.name)}</span>}
-                    </div>
-                    <div style={{ fontFamily: bodyFont, fontSize: 12, fontWeight: 600, color: C.text, marginTop: 5, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{c.name}</div>
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-                {roster.map((c, idx) => {
-                  const left = idx % 2 === 0;
-                  const editing = editDescName === c.name;
-                  const focused = focusName === c.name;
-                  const pennant = (
-                    <div style={{ width: 124, height: 156, flexShrink: 0, borderRadius: "10px 10px 0 0", clipPath: "polygon(0 0,100% 0,100% 100%,50% 78%,0 100%)", background: c.color ? `linear-gradient(160deg, ${c.color}, ${c.color}cc)` : C.surfaceRaised, display: "grid", placeItems: "center", overflow: "hidden", position: "relative" }}>
-                      {c.imageUrl ? <Pic w={400} src={c.imageUrl} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} /> : <span style={{ fontSize: c.emoji ? 52 : 40, marginTop: -18, fontFamily: bodyFont, fontWeight: 700 }}>{c.emoji || initialOf(c.name)}</span>}
-                    </div>
-                  );
-                  const text = (
-                    <div style={{ flex: 1, minWidth: 0, textAlign: left ? "left" : "right", paddingTop: 8 }}>
-                      <div style={{ display: "flex", alignItems: "center", gap: 6, flexDirection: left ? "row" : "row-reverse" }}>
-                        <span style={{ fontFamily: displayFont, fontWeight: 700, fontSize: 18, color: focused ? C.gold : C.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", minWidth: 0 }}>{c.name}</span>
-                        {isOwner && !editing && (
-                          <button onClick={() => { setEditDescName(c.name); setDescDraft(c.desc || ""); }} title="Sửa mô tả" aria-label="Sửa mô tả" style={{ background: "none", border: "none", cursor: "pointer", color: C.textFaint, display: "grid", placeItems: "center", padding: 2, flexShrink: 0 }}><Edit3 size={13} /></button>
-                        )}
-                      </div>
-                      {editing ? (
-                        <div style={{ marginTop: 6 }}>
-                          <textarea value={descDraft} onChange={(e) => setDescDraft(e.target.value)} placeholder="Mô tả đấu thủ…" rows={2} style={{ width: "100%", background: C.surfaceRaised, border: `1px solid ${C.border}`, borderRadius: 8, padding: "8px 10px", color: C.text, fontFamily: bodyFont, fontSize: 14, outline: "none", resize: "vertical", textAlign: "left" }} />
-                          <div style={{ display: "flex", gap: 8, marginTop: 6, justifyContent: left ? "flex-start" : "flex-end" }}>
-                            <button onClick={() => setEditDescName(null)} style={{ padding: "6px 12px", borderRadius: 8, background: "transparent", border: `1px solid ${C.border}`, color: C.textMuted, fontFamily: bodyFont, fontSize: 12, fontWeight: 700, cursor: "pointer" }}>Huỷ</button>
-                            <button onClick={() => saveContestantDesc(c.name, descDraft)} style={{ padding: "6px 14px", borderRadius: 8, background: C.goldFill, border: "none", color: "#231a05", fontFamily: bodyFont, fontSize: 12, fontWeight: 700, cursor: "pointer" }}>Lưu</button>
-                          </div>
-                        </div>
-                      ) : c.desc ? (
-                        <div style={{ fontFamily: bodyFont, fontSize: 12, color: C.textMuted, marginTop: 4, lineHeight: 1.5 }}>{c.desc}</div>
-                      ) : null}
-                    </div>
-                  );
-                  return (
-                    <div key={c.name + idx} ref={(el) => { rosterRowRefs.current[c.name] = el; }} style={{ display: "flex", flexDirection: left ? "row" : "row-reverse", alignItems: "flex-start", gap: 14 }}>
-                      {pennant}{text}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
         )}
         {/* Giải dự đoán: điểm đoán đúng của người xem (vòng/nhà vô địch đã thể hiện trong bảng nhánh). */}
         {isPrediction && decided.length > 0 && (
@@ -15098,152 +15324,58 @@ function TournamentView({ guest = false, tournamentId, onBack, onOpenRankie, cur
           </div>
         )}
 
-        {/* BẢNG NHÁNH ĐẤU (kiểu liquipedia) — nội dung chính. Chạm một trận để mở chi tiết. */}
-        <div style={{ ...detailBlock, paddingBottom: 10 }}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
-            <div style={{ fontFamily: displayFont, fontWeight: 600, fontSize: 16, color: C.text }}>Bảng nhánh đấu</div>
-            {/* Chủ giải: đóng sớm mọi trận đang live của vòng (trận hết giờ vốn tự chốt + tự điền vòng trong). */}
-            {isOwner && !champ && roundHasLive && (
-              <button onClick={advance} disabled={busy} title="Đóng sớm mọi trận đang live của vòng này" style={{ display: "flex", alignItems: "center", gap: 5, padding: "6px 11px", borderRadius: 9, background: C.goldSoft, border: `1px solid ${C.gold}`, color: C.gold, fontFamily: bodyFont, fontWeight: 700, fontSize: 12, cursor: "pointer", opacity: busy ? 0.6 : 1 }}>
-                <Lock size={12} /> Kết thúc vòng
-              </button>
-            )}
+        {isOwner && !champ && waiting.length > 0 && <OpenRoundCard key={ar} n={waiting.length} name={roundName(waiting[0].round)} onOpen={openRound} />}
+
+        <div className="rkr">
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, minHeight: 44 }}>
+            <h3 style={{ margin: 0 }}>Các trận</h3>
+            {isOwner && !champ && roundHasLive && <button className="rkr-lk" onClick={advance} disabled={busy}>Kết thúc vòng này</button>}
           </div>
-          {(() => {
-            // BỐ CỤC HỘI TỤ: 2 nhánh (nửa trên trận → chảy phải, nửa dưới → chảy trái) dồn vào
-            // CHUNG KẾT ở giữa, nhà VÔ ĐỊCH ngay dưới. Chiều cao chỉ bằng ~½ kiểu 1 chiều nên
-            // dễ theo dõi trên điện thoại (theo mẫu bảng nhánh thể thao).
-            const ROW = 92, COLW = 152, GAP = 30, HEADER = 26, CHAMPW = 132;
-            const maxRound = rounds.length - 1;
-            const n0 = rounds[0]?.length || 1;
-            const halfN0 = Math.max(1, n0 / 2);
-            const H = halfN0 * ROW;
-            const hOf = (r) => Math.max(1, (rounds[r]?.length || 1) / 2); // số trận mỗi bên ở vòng r
-            const colIndexOf = (r, position) => (r === maxRound ? maxRound : (position < hOf(r) ? r : (2 * maxRound - r)));
-            const sideLocal = (r, position) => { const h = hOf(r); return position < h ? { side: "L", localI: position } : { side: "R", localI: position - h }; };
-            const xOf = (r, position) => colIndexOf(r, position) * (COLW + GAP);
-            const yOf = (r, position) => (r === maxRound ? HEADER + H / 2 : HEADER + (sideLocal(r, position).localI + 0.5) * ROW * Math.pow(2, r));
-            const parentOf = (r, position) => {
-              if (r >= maxRound) return null;
-              const { side, localI } = sideLocal(r, position);
-              const parentR = r + 1, parentLocalI = Math.floor(localI / 2);
-              const parentPos = parentR === maxRound ? 0 : (side === "L" ? parentLocalI : hOf(parentR) + parentLocalI);
-              return { r: parentR, position: parentPos, side };
-            };
-            const totalCols = 2 * maxRound + 1;
-            const totalW = totalCols * COLW + (totalCols - 1) * GAP + 4;
-            const finalX = maxRound * (COLW + GAP);
-            const champTop = HEADER + H / 2 + 46;
-            const containerH = Math.max(HEADER + H, champTop + 112) + 6;
-            // Nhánh "chết" (không bao giờ có đấu thủ): vòng 0 trống cả 2 bên, vòng sau = cả 2 nhánh con
-            // đều chết → ẩn (không để ô "— chờ —" treo mãi). Khớp logic đối soát ở backend.
-            const deadMemo = {};
-            const isDeadAt = (r, p) => {
-              const k = `${r}-${p}`;
-              if (k in deadMemo) return deadMemo[k];
-              let v;
-              if (r === 0) { const m0 = rounds[0]?.find((x) => x.position === p); v = !m0 || (!m0.aRef && !m0.bRef && !m0.winnerRef); }
-              else v = isDeadAt(r - 1, 2 * p) && isDeadAt(r - 1, 2 * p + 1);
-              deadMemo[k] = v;
-              return v;
-            };
-            const isPhantom = (m, r) => isDeadAt(r, m.position ?? 0);
-            const av = (ref, size) => ref
-              ? (ref.imageUrl
-                  ? <Pic w={160} src={ref.imageUrl} alt="" style={{ width: size, height: size, borderRadius: 7, objectFit: "cover", flexShrink: 0, background: C.surfaceRaised }} />
-                  : <div style={{ width: size, height: size, borderRadius: 7, flexShrink: 0, display: "grid", placeItems: "center", fontSize: Math.round(size * 0.55), background: ref.color ? ref.color + "26" : C.surfaceRaised, border: `1px solid ${ref.color || C.border}` }}>{ref.emoji || <span style={{ fontFamily: bodyFont, fontWeight: 700, fontSize: Math.round(size * 0.45), color: C.text }}>{initialOf(ref.name)}</span>}</div>)
-              : <div style={{ width: size, height: size, borderRadius: 7, flexShrink: 0, background: C.surfaceRaised, border: `1px dashed ${C.border}` }} />;
-            const hseg = (xa, xb, y, col) => <div style={{ position: "absolute", left: Math.min(xa, xb), top: y - 1, width: Math.abs(xa - xb) || 2, height: 2, background: col }} />;
-            const vseg = (x, ya, yb, col) => <div style={{ position: "absolute", left: x - 1, top: Math.min(ya, yb), width: 2, height: Math.abs(ya - yb) || 2, background: col }} />;
+          {rounds.length > 1 && <div className="rkr-tabs" role="group" aria-label="Vòng đấu">{rounds.map((_, k) => <button key={k} aria-pressed={k === tab} onClick={() => setRoundTab(k)}>{roundName(k)}</button>)}</div>}
+          {(rounds[tab] || []).filter((m) => m.aRef || m.bRef || !matchDead(data.matches, m.round, m.position)).map((m) => {
+            const bye = !!m.winnerRef && (!m.aRef || !m.bRef);
+            if (bye) return <p key={m.position} className="rkr-mv" style={{ margin: "0 8px 12px" }}><b>{m.winnerRef.name}</b> được vào thẳng vòng sau.</p>;
+            const both = m.aRef && m.bRef;
+            const isL = matchLive(m), closed = matchClosed(m);
+            const need = both && closed && !m.winnerRef;
+            const mine = m.myPick ? (m.myPick === "a" ? m.aRef : m.bRef) : null;
+            const state = m.winnerRef ? `${m.winnerRef.name} đi tiếp` : isL ? "Đang mở" : need ? (isOwner ? "Chạm để chọn kết quả" : "Chờ kết quả") : !both ? "Chưa đủ hai bên" : msOf(m.opensAt) ? `Mở lúc ${shortDate(m.opensAt)}` : isOwner ? "Chạm để mở trận" : "Chưa mở";
             return (
-              <div ref={bracketScrollRef} style={{ overflowX: "auto", paddingBottom: 6 }}>
-                <div style={{ position: "relative", width: totalW, height: containerH, minWidth: totalW }}>
-                  {/* Tiêu đề mỗi cột (2 bên + giữa) */}
-                  {Array.from({ length: totalCols }).map((_, c) => {
-                    const r = c <= maxRound ? c : (2 * maxRound - c);
-                    return <div key={`h${c}`} style={{ position: "absolute", left: c * (COLW + GAP), top: 0, width: COLW, textAlign: "center", fontFamily: bodyFont, fontSize: 10, letterSpacing: 0.5, textTransform: "uppercase", color: r === ar ? C.gold : C.textFaint, fontWeight: 700 }}>{roundName(r)}</div>;
-                  })}
-
-                  {/* Đường nối con → cha (elbow), vẽ trước để nằm dưới hộp */}
-                  {rounds.map((round, r) => round.map((m, i) => {
-                    if (isPhantom(m, r)) return null;
-                    const p = parentOf(r, m.position ?? i);
-                    if (!p) return null;
-                    const col = m.winnerRef ? C.gold : C.border;
-                    const cx = xOf(r, m.position ?? i), cy = yOf(r, m.position ?? i);
-                    const px = xOf(p.r, p.position), py = yOf(p.r, p.position);
-                    if (p.side === "L") {
-                      const x1 = cx + COLW, x2 = px, midX = (x1 + x2) / 2;
-                      return <React.Fragment key={`c${r}-${i}`}>{hseg(x1, midX, cy, col)}{vseg(midX, cy, py, col)}{hseg(midX, x2, py, col)}</React.Fragment>;
-                    }
-                    const x1 = cx, x2 = px + COLW, midX = (x1 + x2) / 2;
-                    return <React.Fragment key={`c${r}-${i}`}>{hseg(x1, midX, cy, col)}{vseg(midX, cy, py, col)}{hseg(midX, x2, py, col)}</React.Fragment>;
-                  }))}
-                  {/* Đường xuống nhà vô địch */}
-                  {vseg(finalX + COLW / 2, HEADER + H / 2 + 24, champTop, champ ? C.gold : C.border)}
-
-                  {/* Hộp trận */}
-                  {rounds.map((round, r) => round.map((m, i) => {
-                    if (isPhantom(m, r)) return null;
-                    const pos = m.position ?? i;
-                    // opensAt = null → CHƯA lên sóng (không auto-live); >now → đã hẹn; <=now → đang live.
-                    const started = m.opensAt && new Date(m.opensAt) <= new Date();
-                    const scheduled = m.opensAt && new Date(m.opensAt) > new Date();
-                    const closed = m.closesAt && new Date(m.closesAt) <= new Date();
-                    const hasBoth = m.aRef && m.bRef;
-                    const isLive = !m.winnerRef && hasBoth && started && !closed;
-                    const notStarted = hasBoth && !m.winnerRef && !m.opensAt && !closed; // đủ đấu thủ nhưng chủ giải chưa mở
-                    const isBye = !!m.winnerRef && (!m.aRef || !m.bRef); // 1 bên trống + đã có người thắng = miễn đấu
-                    const tie = hasBoth && (m.votes?.a || 0) === (m.votes?.b || 0);
-                    const needResult = closed && !m.winnerRef && hasBoth && (isPrediction || tie);
-                    const onBox = () => {
-                      if (isOwner && (notStarted || needResult)) setSheetKey(`${m.round}-${m.position}`);
-                      else if (m.rankiePostId) onOpenRankie?.(m.rankiePostId, matchToRankieProto(m)); // hiện ngay, nạp đầy đủ ngầm
-                    };
-                    const slot = (ref, side) => {
-                      const win = m.winnerRef && ref && m.winnerRef.name === ref.name;
-                      const lose = m.winnerRef && ref && m.winnerRef.name !== ref.name;
-                      const cnt = side === "a" ? (m.votes?.a || 0) : (m.votes?.b || 0);
-                      const emptyLabel = isBye ? "Miễn đấu (vào thẳng)" : "— chờ —";
-                      return (
-                        <div style={{ display: "flex", alignItems: "center", gap: 7, padding: "5px 8px", background: win ? "rgba(231,188,85,.14)" : "transparent", opacity: lose ? 0.55 : 1 }}>
-                          {av(ref, 20)}
-                          <span style={{ flex: 1, minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", fontFamily: bodyFont, fontSize: 12, fontWeight: win ? 800 : 600, color: win ? C.gold : ref ? C.text : C.textFaint, fontStyle: ref ? "normal" : "italic" }}>{ref ? ref.name : emptyLabel}</span>
-                          {hasBoth && started && <span style={{ fontFamily: bodyFont, fontVariantNumeric: "tabular-nums", fontSize: 12, fontWeight: 700, color: win ? C.gold : C.textFaint, flexShrink: 0 }}>{fmt(cnt)}</span>}
-                          {win && <span style={{ fontSize: 12, flexShrink: 0 }}>🏆</span>}
-                        </div>
-                      );
-                    };
-                    const badge = isLive ? { t: "● LIVE", c: C.teal } : scheduled ? { t: `🕒 ${fmtWhen(m.opensAt)}`, c: C.gold } : (isOwner && needResult) ? { t: tie && !isPrediction ? "⚠️ hoà — chọn bên" : "⚠️ chọn kết quả", c: C.coral } : notStarted ? { t: isOwner ? "chạm để lên sóng" : "chưa lên sóng", c: C.textFaint } : (closed && !m.winnerRef) ? { t: "chờ kết quả", c: C.textFaint } : null; // đã có người thắng → ô thắng tự nổi bật, không cần nhãn
-                    return (
-                      <div key={`m${r}-${i}`} style={{ position: "absolute", left: xOf(r, pos), top: yOf(r, pos), width: COLW, transform: "translateY(-50%)" }}>
-                        <div onClick={onBox} style={{ position: "relative", background: C.bg, border: `1px solid ${isLive ? C.gold : C.border}`, borderRadius: 9, overflow: "hidden", cursor: (m.rankiePostId || isOwner) ? "pointer" : "default", boxShadow: isLive ? `0 0 0 1px ${C.gold}` : "none" }}>
-                          {slot(m.aRef, "a")}
-                          <div style={{ height: 1, background: C.border }} />
-                          {slot(m.bRef, "b")}
-                        </div>
-                        {badge && <div style={{ position: "absolute", top: "100%", left: 0, marginTop: 2, fontFamily: bodyFont, fontSize: 10, fontWeight: 700, letterSpacing: 0.3, color: badge.c, whiteSpace: "nowrap" }}>{badge.t}</div>}
-                      </div>
-                    );
-                  }))}
-
-                  {/* Nhà vô địch (ngay dưới chung kết, giữa) */}
-                  <div style={{ position: "absolute", left: finalX + (COLW - CHAMPW) / 2, top: champTop, width: CHAMPW, textAlign: "center" }}>
-                    {/* Vương miện + ảnh/biểu tượng + tên nhà vô địch (giống mẫu WINNER); chưa có → khung chờ. */}
-                    <div style={{ fontSize: 20, lineHeight: 1, marginBottom: 2 }}>👑</div>
-                    {champ ? (
-                      <div style={{ background: C.goldSoft, border: `1px solid ${C.gold}`, borderRadius: 10, padding: "8px" }}>
-                        <div style={{ width: 44, height: 44, margin: "0 auto", borderRadius: 10, overflow: "hidden", position: "relative", background: champ.color ? champ.color + "33" : C.surfaceRaised, display: "grid", placeItems: "center" }}>
-                          {champ.imageUrl ? <Pic w={160} src={champ.imageUrl} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} /> : <span style={{ fontSize: 24 }}>{champ.emoji || "🏆"}</span>}
-                        </div>
-                        <div style={{ fontFamily: bodyFont, fontWeight: 700, fontSize: 14, color: C.gold, marginTop: 5, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{champ.name}</div>
-                      </div>
-                    ) : <div style={{ height: 44, background: C.bg, border: `1px dashed ${C.border}`, borderRadius: 9 }} />}
-                  </div>
-                </div>
-              </div>
+              <button key={m.position} className="rkr-mt" onClick={() => openMatch(m)} disabled={!both}>
+                <span className="st"><b>{state}</b><span>{mine ? `Bạn chọn ${mine.name}` : isL ? "Chạm để chọn" : ""}</span></span>
+                <MatchFaces m={m} showPct={!!(m.winnerRef || closed || m.myPick || isOwner)} />
+              </button>
             );
-          })()}
+          })}
+          <h3>Sơ đồ giải</h3>
+          <BracketMap data={data} roundName={roundName} onOpen={openMatch} />
+          <h3>{roster.length} đấu thủ</h3>
+          <div className="rkr-wall">
+            {roster.map((c) => (
+              <React.Fragment key={c.name}>
+                <button style={{ width: "calc((100% - 16px) / 3)" }} aria-expanded={focusName === c.name} onClick={() => { setEditDescName(null); setFocusName((v) => (v === c.name ? null : c.name)); }}><Face o={refFace(c)} ratio={rosterRatio} /><b>{c.name}</b></button>
+                {focusName === c.name && (
+                  <div style={{ flex: "1 1 100%", gridColumn: "1 / -1", padding: 14, borderRadius: 18, background: C.surface }}>
+                    <b style={{ fontWeight: 600, fontSize: 17 }}>{c.name}</b>
+                    {editDescName === c.name ? (
+                      <>
+                        <textarea className="rkr-in" value={descDraft} onChange={(e) => setDescDraft(e.target.value)} placeholder="Giới thiệu đấu thủ" rows={3} style={{ marginTop: 8, padding: "12px 14px", resize: "vertical", fontSize: 16 }} />
+                        <button className="rkr-go" style={{ marginTop: 8 }} onClick={() => saveContestantDesc(c.name, descDraft)}>Lưu</button>
+                      </>
+                    ) : (
+                      <>
+                        <p className="rkr-mv" style={{ margin: "4px 0 0" }}>{c.desc || "Chưa có giới thiệu."}</p>
+                        <div style={{ display: "flex", gap: 18 }}>
+                          {c.imageUrl && <button className="rkr-lk" onClick={() => lightboxStore.open(c.imageUrl)}>Xem ảnh to</button>}
+                          {isOwner && <button className="rkr-lk" onClick={() => { setEditDescName(c.name); setDescDraft(c.desc || ""); }}>Sửa giới thiệu</button>}
+                        </div>
+                      </>
+                    )}
+                  </div>
+                )}
+              </React.Fragment>
+            ))}
+          </div>
         </div>
 
         {/* Thanh tương tác của giải — CÙNG EngagementBar & vị trí như chi tiết rankie/path. */}
@@ -15532,7 +15664,7 @@ function CreateTournamentView({ initialContestants = [], initialDraft = null, on
   const [tags, setTags] = useState([]); // hashtag tự do
   const uploading = useUploading();
   const [closingTime, setClosingTime] = useState(null); // null = vô hạn | số giờ | { custom }
-  const [allowGuestPresent, setAllowGuestPresent] = useState(false);
+  const [allowGuestPresent, setAllowGuestPresent] = useState(true);
   const [advanceMode, setAdvanceMode] = useState("vote"); // 'vote' | 'result' (giải dự đoán)
   const [media, setMedia] = useState(null); // ảnh mô tả (bìa) giải: { type:'image', url }
   const addCover = () => {
@@ -15617,7 +15749,7 @@ function CreateTournamentView({ initialContestants = [], initialDraft = null, on
   };
   const uploadFor = (i) => {
     const svg = `data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='80' height='80'><rect width='80' height='80' fill='%232E5D4E'/><text x='40' y='48' font-size='28' text-anchor='middle' fill='white'>${contestants[i]?.emoji || "🏳️"}</text></svg>`;
-    pickImageUpload((url) => updateC(i, { image: url }), "image", svg);
+    void svg; pickMediaUpload(MEDIA_ACCEPT, (url) => updateC(i, { image: url }));
   };
   const issues = [!title.trim() && "tên giải đấu", filled.length < 2 && "ít nhất 2 đấu thủ"].filter(Boolean);
 
@@ -15637,7 +15769,7 @@ function CreateTournamentView({ initialContestants = [], initialDraft = null, on
       category: undefined, // đã bỏ hệ thống danh mục — chỉ dùng hashtag
       tags,
       caption: caption.trim() || undefined,
-      media: coverUrl ? { type: "image", url: coverUrl } : undefined,
+      media: coverUrl ? { type: isVideoUrl(coverUrl) ? "video" : "image", url: coverUrl } : undefined,
       closesInHours,
       allowGuestPresent,
       advanceMode,
@@ -17678,7 +17810,7 @@ function RankieRefPreview({ item }) {
       <div style={{ width: 34, height: 34, borderRadius: 9, background: C.surfaceRaised, display: "grid", placeItems: "center", flexShrink: 0 }}><TypeIcon size={16} color={C.text} /></div>
       <div style={{ minWidth: 0 }}>
         <div style={{ fontFamily: bodyFont, fontWeight: 700, fontSize: 14, color: C.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{item.label}</div>
-        <div style={{ fontFamily: bodyFont, fontSize: 12, color: C.textFaint }}>{fmtCompact(p.participants || 0)} tham gia · {fmt(p.comments || 0)} bình luận</div>
+        <div style={{ fontFamily: bodyFont, fontSize: 12, color: C.textFaint }}>{[p.participants ? `${fmtCompact(p.participants)} lượt chơi` : null, p.comments ? `${fmt(p.comments)} bình luận` : null].filter(Boolean).join(", ") || "Bài trên Rankev"}</div>
       </div>
     </div>
   );
@@ -19422,7 +19554,12 @@ export default function RankevApp() {
       .map((t) => ({ id: t.id, title: t.title, category: t.category, createdAt: t.createdAt, tags: t.tags || [], author: (t.author && t.author.id === currentUser.apiId) ? currentUser : apiAuthorToProto(t.author), status: t.status, championRef: t.championRef, rounds: t.rounds, matchCount: t.matchCount, totalVotes: t.totalVotes, media: t.media || null, commentCount: t.commentCount || 0, bookmarked: !!t.bookmarked }));
   }, [tournamentFeed]);
 
-  const rankieSaveValue = useMemo(() => ({ save: saveToRankie, toggle: toggleSave, basket: rankieBasket, openRef, openTournament }), [saveToRankie, toggleSave, rankieBasket, openRef, openTournament]);
+  // Soạn bài bình chọn / giải đấu từ một danh sách có sẵn (bảng xếp hạng, bình luận của một bài).
+  const [createSeed, setCreateSeed] = useState(null);
+  const createFrom = useCallback((items, title) => { setCreateSeed({ n: Date.now(), title, opts: items.map((it) => ({ label: it.label, emoji: null, image: it.preview?.avatarUrl || null, refType: it.refType, refId: it.refId, preview: it.preview })) }); setView("create"); }, []);
+  const tournamentFrom = useCallback((items) => startCreateTournament(items.map((it) => ({ name: it.label.slice(0, 60), image: it.preview?.avatarUrl || undefined, emoji: it.preview?.avatarUrl ? undefined : it.refType === "user" ? "👤" : it.refType === "comment" ? "💬" : "📊", refType: it.refType, refId: it.refId }))), [startCreateTournament]);
+  useEffect(() => { if (view !== "create") setCreateSeed(null); }, [view]);
+  const rankieSaveValue = useMemo(() => ({ save: saveToRankie, toggle: toggleSave, basket: rankieBasket, openRef, openTournament, createFrom, tournamentFrom }), [saveToRankie, toggleSave, rankieBasket, openRef, openTournament, createFrom, tournamentFrom]);
   const liveVoteValue = useMemo(() => ({ liveOptions, votedMap }), [liveOptions, votedMap]);
 
   const handleCreate = (item) => {
@@ -20290,7 +20427,9 @@ export default function RankevApp() {
 
   // Cổng đăng nhập (Phần 1): chờ kiểm tra phiên → nếu chưa đăng nhập thì hiện AuthGate.
   // Tham gia phiên trực tiếp qua link ?join=CODE — KHÔNG cần đăng nhập.
-  NAV.joinByCode = () => { window.scrollTo(0, 0); setJoinCode(""); };
+  NAV.joinByCode = (c) => { window.scrollTo(0, 0); setJoinCode(c || ""); };
+  NAV.openSeries = openSeriesDetail;
+  NAV.openRanks = () => setView("ranks");
   if (joinCode !== null) {
     return <LiveJoinView code={joinCode} onExit={() => { setJoinCode(null); try { window.history.replaceState({}, "", window.location.pathname); } catch { /* */ } }} />;
   }
@@ -20481,7 +20620,6 @@ export default function RankevApp() {
                     item={selectedPath}
                     onPresent={() => setView("pathPresent")}
                     isOwner={isMyPost(selectedPath)}
-                    participated={participatedKeys.has(`path:${selectedPath.id}`)}
                     allowGuestPresent={!!selectedPath.allowGuestPresent}
                     contacts={contacts}
                     onShared={() => bumpShares(selectedPath)}
@@ -20559,7 +20697,6 @@ export default function RankevApp() {
                     item={selectedDeck}
                     onPresent={() => setView(isApiId(selectedDeck.id) ? "livePresent" : "deckPresent")}
                     isOwner={isMyPost(selectedDeck)}
-                    participated={participatedKeys.has(`deck:${selectedDeck.id}`)}
                     allowGuestPresent={!!selectedDeck.allowGuestPresent}
                     contacts={contacts}
                     onShared={() => bumpShares(selectedDeck)}
@@ -20604,7 +20741,7 @@ export default function RankevApp() {
           {view === "livePresent" && selectedDeck && (
             <LivePresenterView deck={selectedDeck} onBack={() => setView("deckDetail")} onSessionEnd={loadHosted} />
           )}
-          {view === "create" && <CreateView onCreate={handleCreate} onUpdate={handleUpdate} editItem={editStructPost} mySeries={mySeries} onStartTournament={startCreateTournament} onResumeTournamentDraft={resumeTournamentDraft} onBack={() => setView("feed")} />}
+          {view === "create" && <CreateView key={createSeed?.n || "new"} seed={createSeed} onCreate={handleCreate} onUpdate={handleUpdate} editItem={editStructPost} mySeries={mySeries} onStartTournament={startCreateTournament} onResumeTournamentDraft={resumeTournamentDraft} onBack={() => setView("feed")} />}
           <KeepAlive active={view === "profile"}>
             <ProfileView
               pathUnlocks={pathUnlocks}
@@ -20705,11 +20842,12 @@ export default function RankevApp() {
               onBack={() => setView("profile")}
             />
           )}
+          {view === "ranks" && <RanksView onBack={() => goBack("feed")} />}
           {view === "seriesDetail" && selectedSeriesId2 && (
             <SeriesView
               series={allSeries[selectedSeriesId2]}
-              allSeries={allSeries}
-              onBack={() => goBack(prevAfterSession || "profile")}
+              isDone={(p) => itemDone(p, votedMap, participatedKeys)}
+              onBack={() => goBack("feed")}
               onOpenPost={(p) => navigateChapter(p)}
               onRename={renameSeries}
               onRemove={removeFromSeries}

@@ -280,6 +280,7 @@ export const tournaments = {
   create(body) { return apiFetch('/tournaments', { method: 'POST', body }); },
   get(id) { return apiFetch(`/tournaments/${id}`); },
   advance(id) { return apiFetch(`/tournaments/${id}/advance`, { method: 'POST' }); },
+  openRound(id, round, hours) { return apiFetch(`/tournaments/${id}/rounds/${round}/open`, { method: 'POST', body: { hours } }); }, // mở mọi trận đang chờ của vòng
   setResult(id, round, position, winner) { return apiFetch(`/tournaments/${id}/matches/${round}/${position}/result`, { method: 'POST', body: { winner } }); },
   setSchedule(id, round, position, sched) { return apiFetch(`/tournaments/${id}/matches/${round}/${position}/schedule`, { method: 'POST', body: sched }); },
   customizeMatch(id, round, position, patch) { return apiFetch(`/tournaments/${id}/matches/${round}/${position}/customize`, { method: 'POST', body: patch }); },
@@ -304,6 +305,9 @@ export const tags = {
 
 // Tìm kiếm toàn hệ thống → { posts: FeedSummary[], users: PublicUser[], tournaments: [...] }
 export function search(q) { return apiFetch(`/search?q=${encodeURIComponent(q)}`); }
+
+// Xếp hạng bài viết / bình luận / người chơi theo hoạt động thật. period: 'week' | 'all'
+export function ranks(period = 'week') { return apiFetch(`/ranks?period=${period}`); }
 
 // ---------------- Messaging (chat) ----------------
 export const messaging = {
@@ -455,7 +459,7 @@ export const sessions = {
 
 // ---------------- Live presentation sessions (join by code) ----------------
 export const live = {
-  create(postId, name, durationMinutes = null) { return apiFetch('/live-sessions', { method: 'POST', body: { postId, name, durationMinutes } }); },
+  create(postId, name, durationMinutes = null, mode = undefined) { return apiFetch('/live-sessions', { method: 'POST', body: { postId, name, durationMinutes, mode } }); },
   rename(sessionId, name) { return apiFetch(`/live-sessions/${sessionId}`, { method: 'PATCH', body: { name } }); },
   remove(sessionId) { return apiFetch(`/live-sessions/${sessionId}`, { method: 'DELETE' }); },
   byCode(code) { return apiFetch(`/live-sessions/code/${encodeURIComponent(code)}`, { auth: false }); },
@@ -684,6 +688,6 @@ export function subscribeLiveState(sessionId, onState) {
 export default {
   stats, push,
   BASE_URL, WS_URL, apiFetch, isLoggedIn, getAccessToken, clearTokens, setAuthLostHandler,
-  auth, admin, posts, rankies, tournaments, messaging, moderation, search, paths, decks, comments, bookmarks, saves, social, series, sessions, live, tags, notifications, onboarding,
+  auth, admin, posts, rankies, tournaments, messaging, moderation, search, ranks, paths, decks, comments, bookmarks, saves, social, series, sessions, live, tags, notifications, onboarding,
   uploadImage, uploadVideo, subscribeRankie, subscribeLive, subscribeLiveState, subscribeChat, onReconnect, isRealtimeUp, voteRealtime, ApiError,
 };
