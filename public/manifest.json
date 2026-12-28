@@ -4,7 +4,7 @@
   "description": "Rank Everything",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#E7EFEA",
+  "background_color": "#F2F3EF",
   "theme_color": "#D4A94A",
   "orientation": "portrait",
   "icons": [

@@ -24,10 +24,10 @@ Mạng xã hội bình chọn/xếp hạng: Rankie (bình chọn, đối đầu,
 - Người mới phải hiểu ngay: nút và số liệu quan trọng có chữ, không chỉ biểu tượng.
 - Mở màn không báo đỏ; bấm Đăng khi còn thiếu mới nêu lỗi (`SubmitButton`).
 - Thứ người xem không dùng được thì ẩn, không hiện dạng khoá đỏ.
-- Chủ dự án chọn hướng "Sân chơi" (25/12/2026): khối màu phẳng, bo góc lớn, không viền, chữ Lexend; mỗi loại bài một màu (`TYPE_HUE`), hai phe dùng `SIDE`, khối câu hỏi/kết quả nền `STAGE`. Form soạn bài là các hàng "nhãn + giá trị" (`SettingRows`), không dùng thanh biểu tượng.
+- Giao diện hiện tại (28/12/2026, thay hướng nhiều màu "Sân chơi"): nền xám nhạt, thẻ trắng, mực đen (`STAGE`), bo góc lớn, chữ Lexend. Màu chỉ có nghĩa: vàng = "của bạn"/nút chính, xanh lá và đỏ (`SIDE`) = hai phe đối đầu. Đừng tô thêm khối màu theo loại bài. Form soạn bài là các hàng "nhãn + giá trị" (`SettingRows`), không dùng thanh biểu tượng.
 - "Màn hình lớn" (`BigScreen`) giữ nguyên màu `DUEL` cũ, đừng đổi theo.
 
-## Trạng thái (24/12/2026)
+## Trạng thái (28/12/2026)
 Đã thử với bản sao máy chủ thật chạy tại chỗ (Postgres + `rankev-backend`, dữ liệu mẫu) và máy giả lập; chưa thử trên điện thoại thật.
 Chủ dự án (24/12/2026): Claude tự thử hết, họ chỉ kiểm tra khi sản phẩm hoàn thiện; chưa ra mắt nên giữ máy chủ gói miễn phí, không phát sinh chi phí.
 
@@ -112,6 +112,14 @@ Hướng sản phẩm chủ dự án chốt 27/12/2026 (đọc trước khi thê
 - Màn vote/kết quả phải đẹp, giữ chân người xem; giao diện nhiều màu hiện tại bị chê rối. Đang thử bằng bản bấm riêng: 5 phim, đối đầu, 10 lựa chọn, "Top 5 của tôi" (xếp cả danh sách, hạng 1 được nhiều điểm nhất, so với top chung), Câu chuyện chạm chọn ngay trên ảnh. Họ ưng rồi mới đưa vào app.
 - Góp ý vòng 2 (27/12/2026): không dùng đường nối chằng chịt để so hai bảng (thay bằng nút đổi "Top của mọi người / Top của bạn", ảnh tự chạy về chỗ, và bảng ô đậm nhạt); lựa chọn trong Câu chuyện không được che ảnh (trên ảnh chỉ có số nhỏ, chữ nằm ở khung dưới). Giao diện đơn giản, đủ thông tin; kết quả phải nhiều hơn con số %: cách biệt, số lần đổi ngôi, cuộc đua 7 ngày xem lại được, mỗi nhóm chọn ai.
 - Bản bấm thử: https://claude.ai/artifact/D7y1dgLCZkQakvf5TrcLMq
+
+Đợt kết quả mới (web + backend), chủ dự án duyệt bản bấm thử ("làm đi"), đã lên `main` 28/12/2026:
+- Chọn trên bức tường ảnh (`PickWall`), kết quả là bảng xếp hạng ảnh (`RankBoard`, `BoardResults`), kèm cách biệt, số lần đổi ngôi, "Cuộc đua 7 ngày" (`RaceReplay`), từng nhóm chọn ai. Số liệu thật từ `GET /rankies/:id/insights` (tính từ `vote_events`); nhóm dưới 10 người thì ẩn.
+- Đối đầu có ảnh: hai ảnh cắt chéo + thanh kéo co (`DuelPhoto`, `TugBar`, `DuelInsights`).
+- Kiểu mới "Top 5 của tôi" (`votingType: "ranking"`): xếp tối đa 5 hạng, hạng 1 nhiều điểm nhất, so với top chung (`RankingResults`). Khi trình chiếu, mỗi người chỉ chọn hạng 1.
+- Câu chuyện (`StoryScene`): ảnh không bị che, trên ảnh chỉ có số, chữ nằm khung dưới; người soạn chạm ảnh để đặt số.
+- Soạn bài không còn chọn kiểu biểu đồ; xem trước đúng màn người xem thấy, không số giả.
+- Chưa làm, đã đồng ý: so kết quả với bạn bè.
 
 Đề xuất, chờ chủ dự án chọn:
 1. Trước khi ra mắt: nâng gói máy chủ Render (gói miễn phí ngủ khi vắng khách, lần mở đầu chậm).

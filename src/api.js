@@ -342,6 +342,7 @@ export const rankies = {
   unvote(id) { return apiFetch(`/rankies/${id}/vote`, { method: 'DELETE' }); }, // huỷ phiếu
   myVote(id) { return apiFetch(`/rankies/${id}/votes/me`); },
   results(id) { return apiFetch(`/rankies/${id}/results`); },
+  insights(id) { return apiFetch(`/rankies/${id}/insights`); }, // số liệu gộp cho màn kết quả
   timeline(id, limit = 5) { return apiFetch(`/rankies/${id}/timeline?limit=${limit}`); },
 };
 
