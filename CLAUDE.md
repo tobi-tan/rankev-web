@@ -144,5 +144,12 @@ So kết quả với bạn bè (web + backend), đã lên `main` 28/12/2026:
 - Bài không có ảnh bìa thì ô Khám phá/hồ sơ ghép ảnh các lựa chọn, giải đấu dùng `faces` của `GET /tournaments` (`facesOf`, `FaceMosaic`).
 - Chủ bài: "Đóng bình chọn" (có hỏi lại) và "Hẹn giờ đóng / Gia hạn" chọn từ danh sách, thay ô gõ "00:30".
 
+Góp ý 29/12/2026 (web + backend), đã lên `main`:
+- KHÔNG viết câu diễn giải điều biểu đồ đã cho thấy ("Bạn thuộc phe…", "Bạn là người đầu tiên…", "đang dẫn…", "cùng ý với X%"). Số phụ (cách biệt, đổi ngôi) chỉ hiện từ 5 phiếu.
+- Bỏ "Chơi tiếp" trong màn chi tiết (gây sao nhãng khi đọc bình luận). "Câu hỏi hôm nay" dùng thẻ như bài thường. Tab đầu tên "Trang chủ" (không "Sân chơi").
+- Giải đấu: hàng số liệu (`BracketStatus`), trận tô vàng bên mình chọn, sơ đồ có % và người đang dẫn (chỉ ở trận đã chọn hoặc đã đóng).
+- Quay lại từ trang giải từng đứng yên do ngăn xếp có hai bản trang giải (`replaceNavRef`).
+- Bài mẫu phải có ảnh thật; đã gỡ iPhone/Android, Tom/Jerry, Doraemon/Conan (`RETIRED_MATCHUPS`).
+
 Đề xuất, chờ chủ dự án chọn:
 1. Trước khi ra mắt: nâng gói máy chủ Render (gói miễn phí ngủ khi vắng khách, lần mở đầu chậm).

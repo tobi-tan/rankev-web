@@ -121,10 +121,6 @@ const RESULT_CSS = `
 .rkr.in-card{--sur:var(--surfaceRaised)}
 .rkr *{min-width:0}.rkr button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;text-align:inherit;touch-action:manipulation}
 :where(.rkr) p{margin:0}.rkr h3{margin:32px 0 12px;font-size:20px;line-height:1.2;font-weight:600}
-.rkr-next{display:block;width:100%;margin-top:24px;padding:16px 14px 14px;border:none;border-radius:26px;background:var(--surface);color:var(--text);text-align:left;font:inherit;font-family:${SYS_FONT};cursor:pointer}
-.rkr-next .t{display:block;padding:0 4px 12px}.rkr-next small{font-size:14px;color:var(--textMuted)}.rkr-next strong{display:block;margin-top:2px;font-size:20px;line-height:1.25;font-weight:600;overflow-wrap:anywhere}
-.rkr-nx{display:flex;gap:8px;align-items:flex-end}.rkr-nx>span{flex:1 1 0;min-width:0;display:flex;flex-direction:column}.rkr-nx .rkr-im{width:100%;border-radius:16px;font-size:34px}.rkr-nx i{display:block;margin-top:4px;border-radius:8px;background:var(--text)}.rkr-nx b{margin-top:7px;font-size:14px;line-height:1.25;font-weight:500;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rkr-nxs{display:flex;gap:3px;height:10px;margin-top:10px}.rkr-nxs i{min-width:10px;border-radius:9px}.rkr-nxb span{display:block;padding:5px 4px}.rkr-nxb b{font-size:15px;font-weight:500}.rkr-nxb i{display:block;min-width:6px;height:10px;margin-top:5px;border-radius:9px;background:var(--text)}
 .rk-say{display:flex;flex-direction:column;padding:6px;border-radius:26px;background:var(--surface);border:1px solid var(--border)}.rk-say:focus-within{border-color:var(--textFaint)}
 .rk-say .r{display:flex;align-items:flex-end;gap:2px}.rk-say textarea{flex:1;min-width:0;height:44px;max-height:160px;padding:10px 4px;resize:none;border:none;outline:none;background:transparent;color:var(--text);font:400 16px/24px ${SYS_FONT}}.rk-say textarea::placeholder{color:var(--textMuted)}
 .rk-say button{border:none;background:none;color:var(--text);cursor:pointer;display:grid;place-items:center;padding:0;flex-shrink:0}.rk-say .ic{width:44px;height:44px;border-radius:99px}.rk-say .go{background:var(--text);color:var(--bg)}.rk-say .go:disabled{background:var(--surfaceRaised);color:var(--textFaint);cursor:default}
@@ -171,9 +167,10 @@ const RESULT_CSS = `
 .rkr-hun{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}.rkr-hun .rkr-im{aspect-ratio:1;border-radius:8px;font-size:15px}.rkr-hun .me{box-shadow:0 0 0 2.5px var(--you)}
 .rkr-key{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;margin-top:14px;font-size:15px}.rkr-key>span{display:flex;align-items:center;gap:9px}.rkr-key .rkr-im{flex:none;width:34px;height:34px;border-radius:9px;font-size:16px}.rkr-key b{font-weight:700}.rkr-key .t{flex:1;line-height:1.25;overflow-wrap:anywhere}
 .rkr-seg.s3{grid-template-columns:repeat(3,1fr)}
+.rkr-mt .two .you{border-radius:20px;background:var(--you);color:#1d1500;box-shadow:0 0 0 3px var(--you)}.rkr-mt .two .you .nm small{color:#1d1500}
 .rkr-tabs{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;margin:0 -16px 12px;padding:0 16px}.rkr-tabs button{flex:none;min-height:44px;padding:0 16px;border-radius:13px;background:var(--surface);font-weight:600;font-size:15px;color:var(--textMuted)}.rkr-tabs [aria-pressed=true]{background:var(--text);color:var(--bg)}
 .rkr .rkr-mt{display:block;width:100%;padding:8px;border-radius:24px;background:var(--surface);margin-bottom:10px}.rkr-mt .st{display:flex;justify-content:space-between;gap:10px;padding:4px 8px 10px;font-size:14px;color:var(--textMuted)}.rkr-mt .st b{font-weight:600;color:var(--text)}.rkr-mt .two{display:grid;grid-template-columns:1fr 1fr;gap:8px;position:relative}.rkr-mt .rkr-im{border-radius:17px;font-size:52px}.rkr-mt .nm{display:block;padding:8px 4px 4px;text-align:center;font-weight:600;font-size:16px;line-height:1.25;overflow-wrap:anywhere}.rkr-mt .nm small{display:block;font-size:22px;line-height:1.15;font-weight:700}.rkr-mt .out{opacity:.5}
-.rkr-bk{position:relative;margin:0 auto}.rkr-bk>svg{position:absolute;inset:0}.rkr-bk .rkr-im{position:absolute;place-content:center;border-radius:28%;font-size:13px;background:var(--surfaceRaised)}.rkr-bk .out{opacity:.35}.rkr-bk .win{box-shadow:0 0 0 2.5px var(--you)}.rkr-bk .no{border:1.5px dashed var(--border);background:var(--surface)}
+.rkr-bk{position:relative;margin:0 auto}.rkr-bk>svg{position:absolute;inset:0}.rkr-bk .rkr-im{position:absolute;place-content:center;border-radius:28%;font-size:13px;background:var(--surfaceRaised)}.rkr-bk .out{opacity:.35}.rkr-bk .you{box-shadow:0 0 0 3px var(--you)}.rkr-bk .ahead{opacity:.45;outline:1.5px dashed var(--textMuted);outline-offset:2px}.rkr-bk .no{border:1.5px dashed var(--border);background:var(--surface)}
 .rkr-champ{border-radius:26px;overflow:hidden;background:var(--surface);box-shadow:0 0 0 4px var(--you)}.rkr-champ .rkr-im{width:100%;font-size:120px}.rkr-champ .cap{display:block;padding:14px 18px 16px;background:var(--you);color:#1d1500;font-size:15px;line-height:1.4}.rkr-champ .cap b{display:block;font-size:26px;line-height:1.15;font-weight:700;overflow-wrap:anywhere}
 .rkr-pod{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}.rkr-pod>span{font-size:14px;line-height:1.25;text-align:center;font-weight:600;overflow-wrap:anywhere}.rkr-pod .rkr-im{aspect-ratio:1;border-radius:16px;font-size:36px;margin-bottom:6px}.rkr-pod small{display:block;font-weight:500;font-size:13px;color:var(--textMuted)}
 .rkr-ser{display:grid;gap:10px}.rkr-ser>button{display:flex;gap:14px;align-items:center;width:100%;padding:9px;border-radius:24px;background:var(--surface)}.rkr-ser .rkr-im{flex:none;width:112px;height:112px;border-radius:17px;font-size:34px}.rkr-ser .t{flex:1;padding-right:6px}.rkr-ser small{display:block;font-size:14px;color:var(--textMuted)}.rkr-ser b{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin:2px 0 4px;font-size:18px;line-height:1.25;font-weight:600}.rkr-ser .next{box-shadow:0 0 0 4px var(--you)}
@@ -359,7 +356,7 @@ const AUTHORS = { me: currentUser, u_esports: authorEsports, u_fanclub: authorFa
 function isMyPost(p) {
   return !!p && (!!p.mine || p.author?.id === "me" || (!!currentUser.apiId && p.author?.id === currentUser.apiId));
 }
-const NAV = { openHandle: null, joinByCode: null, playNext: null, openSeries: null, openRanks: null };
+const NAV = { openHandle: null, joinByCode: null, openSeries: null, openRanks: null };
 const HANDLE_RE = /(@[a-zA-Z0-9_]{3,20})/g;
 
 // Hiển thị text có @handle: biến mỗi @handle thành liên kết mở hồ sơ người đó.
@@ -1355,7 +1352,7 @@ function fmtCountdown(ms) {
   const d = Math.floor(s / 86400); s -= d * 86400;
   const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), ss = s % 60;
   const p = (n) => String(n).padStart(2, "0");
-  return d > 0 ? `${d}D ${p(h)}:${p(m)}:${p(ss)}` : `${p(h)}:${p(m)}:${p(ss)}`;
+  return d > 0 ? `${d} ngày ${p(h)}:${p(m)}:${p(ss)}` : `${p(h)}:${p(m)}:${p(ss)}`;
 }
 
 // Đồng hồ đếm ngược DÙNG CHUNG (feed + chi tiết): nền tối cố định, chữ SÁNG mono,
@@ -2630,18 +2627,14 @@ function PathCompanions({ path, ending, useGlobal }) {
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
-  if (!isUuid(path.id) || !data) return null;
+  const first = data?.companions[0];
+  if (!isUuid(path.id) || !first) return null;
   const { companions, total } = data;
-  const first = companions[0];
-  const text = !first
-    ? (useGlobal ? "Bạn là người đầu tiên chơi câu chuyện này" : `Bạn là người đầu tiên đến "${ending}"`)
-    : `${first.name}${total > 1 ? ` và ${fmt(total - 1)} người khác` : ""} ${useGlobal ? "cũng đã chơi câu chuyện này" : `cũng đến "${ending}"`}`;
+  const text = `${first.name}${total > 1 ? ` và ${fmt(total - 1)} người khác` : ""} ${useGlobal ? "cũng đã chơi câu chuyện này" : `cũng đến "${ending}"`}`;
   return (
     <div style={{ ...detailBlock, marginBottom: 14, display: "flex", alignItems: "center", gap: 12 }}>
       <div style={{ display: "flex", flexShrink: 0 }}>
-        {first
-          ? companions.slice(0, 5).map((u, i) => <CompanionAvatar key={u.id} u={u} i={i} />)
-          : <div style={{ width: 32, height: 32, borderRadius: "50%", background: C.goldSoft, display: "grid", placeItems: "center", fontSize: 16 }}>🌟</div>}
+        {companions.slice(0, 5).map((u, i) => <CompanionAvatar key={u.id} u={u} i={i} />)}
       </div>
       <div style={{ minWidth: 0 }}>
         <div style={{ fontFamily: bodyFont, fontWeight: 700, fontSize: 14, color: C.text }}>{useGlobal ? "Người cùng chơi" : "Bạn đồng hành"}</div>
@@ -4727,24 +4720,12 @@ function BoardResults({ rankie, options, mineIds, info, isClosed }) {
     else if (day && dayHad && !isClosed) { const d = day.indexOf(id) - base.indexOf(id); if (d) out.push(d > 0 ? `Tăng ${d} bậc hôm nay` : `Tụt ${-d} bậc hôm nay`); }
     return out.filter(Boolean).join(". ");
   };
-  let say = null;
-  if (g) say = [`Nhóm ${GROUP_NAME[g.key].toLowerCase()} chọn ${label(order[0])}`, me ? `Lựa chọn của bạn đứng hạng ${order.indexOf(me) + 1} trong nhóm này, được ${v[me]}%.` : ""];
-  else if (me) {
-    const r = base.indexOf(me);
-    const top = live[base[0]];
-    say = total <= 1 ? ["Bạn là người đầu tiên", "Rủ thêm bạn bè chọn để bảng xếp hạng bắt đầu chạy."]
-      : [`Bạn cùng ý với ${pctOf(live[me], total)}% mọi người`, live[me] === top
-        ? (live[base[1]] === top ? `${label(me)} đang đồng hạng nhất với ${label(base.find((x) => x !== me))}.` : `${label(me)} ${isClosed ? "về nhất" : "đang dẫn đầu"}, hơn hạng nhì ${fmt(live[me] - live[base[1]])} phiếu.`)
-        : live[base[r - 1]] === live[me] ? `${label(me)} đang bằng phiếu với ${label(base[r - 1])}.`
-          : isClosed ? `${label(me)} về hạng ${r + 1}, kém hạng ${r} đúng ${fmt(live[base[r - 1]] - live[me])} phiếu.` : `${label(me)} đang hạng ${r + 1}, cần thêm ${fmt(live[base[r - 1]] - live[me])} phiếu để đuổi kịp hạng ${r}.`];
-  } else if (isClosed && total) say = [`${label(base[0])} về nhất`, live[base[0]] === live[base[1]] ? `Đồng hạng với ${label(base[1])}.` : `Hơn hạng nhì ${fmt(live[base[0]] - live[base[1]])} phiếu.`];
   const lead3 = base.slice(0, 3).reduce((s, id) => s + live[id], 0);
   const pick = (k, up) => { setGroup(k); if (up) chips.current?.scrollIntoView({ behavior: CALM ? "auto" : "smooth", block: "start" }); };
   const frames = info?.frames && [...info.frames.slice(0, 6), { ...info.frames[6], votes: live }];
   const moved = frames && total >= 3 && ids.some((id) => frames[0].votes[id] !== live[id]);
   return (
     <>
-      {say && <p className="rkr-say" role="status"><b>{say[0]}</b>{say[1]}</p>}
       <GroupChips groups={groups} value={group} onPick={pick} boxRef={chips} />
       {ids.length > 2 && total > 0 && (
         <div className={`rkr-seg${single ? " s3" : ""}`} role="group" aria-label="Cách xem kết quả">
@@ -4757,7 +4738,7 @@ function BoardResults({ rankie, options, mineIds, info, isClosed }) {
       <div ref={flip}>
         <RankBoard options={options} order={order} mine={(id) => mineIds.includes(id)} big={(id) => `${show(id)}%`} line={line} bar={(id) => (v[id] / Math.max(1, v[order[0]])) * 100} onOpen={openFace} />
       </div>)}
-      {total > 1 && <StatRow items={[
+      {total >= 5 && <StatRow items={[
         [fmt(live[base[0]] - live[base[1]]), "phiếu cách biệt giữa hạng 1 và 2"],
         info && Object.values(info.frames[6].votes).reduce((a, b) => a + b, 0) >= 5 && [`${info.leadChanges} lần`, "đổi ngôi đầu trong 7 ngày"],
         ids.length > 3 ? [`${pctOf(lead3, total)}%`, "số phiếu dồn vào top 3"] : info?.dayAgo && [fmt(Math.max(0, total - Object.values(info.dayAgo).reduce((a, b) => a + b, 0))), "phiếu mới trong 24 giờ"],
@@ -4813,9 +4794,8 @@ function RankingResults({ rankie, options, mineIds, info, isClosed }) {
   const moved = frames && people >= 3 && ids.some((id) => frames[0].votes[id] !== live[id]);
   return (
     <>
-      {has && (people <= 1
-        ? <p className="rkr-say" role="status"><b>Bạn là người đầu tiên</b>Rủ bạn bè cùng xếp để xem gu của mọi người khác nhau ra sao.</p>
-        : <p className="rkr-say" role="status"><b>Bạn giống mọi người {pctOf(same, pairs)}%</b>{far[0] ? `Khác nhất ở ${label(far[1])}: bạn xếp hạng ${far[2] + 1}, mọi người xếp hạng ${rankOf(global, far[1])}.` : "Bạn xếp y như bảng chung."}</p>)}
+      {has && people > 1 && (
+          <p className="rkr-say" role="status"><b>Bạn giống mọi người {pctOf(same, pairs)}%</b>{far[0] ? `Khác nhất ở ${label(far[1])}: bạn xếp hạng ${far[2] + 1}, mọi người xếp hạng ${rankOf(global, far[1])}.` : ""}</p>)}
       {has && people > 1 && (
         <div className="rkr-seg">
           <button aria-pressed={!mineView} onClick={() => setView("all")}>Top của mọi người</button>
@@ -4978,7 +4958,7 @@ function DuelInsights({ rankie, options, votedId, info, isClosed }) {
   return (
     <>
       <StatRow items={[
-        big ? [`${big[0]}%`, `nhóm ${GROUP_NAME[big[1]].toLowerCase()} chọn ${big[2].label}, lệch nhất`] : [fmt(Math.abs(va - vb)), "phiếu cách biệt"],
+        big ? [`${big[0]}%`, `nhóm ${GROUP_NAME[big[1]].toLowerCase()} chọn ${big[2].label}, lệch nhất`] : total >= 5 && [fmt(Math.abs(va - vb)), "phiếu cách biệt"],
         info && total >= 5 && [`${info.leadChanges} lần`, "đổi bên dẫn trong 7 ngày"],
         had && Math.round(d0) !== Math.round(h[6]) ? [`${Math.round(d0)}→${Math.round(h[6])}%`, `${A.label} trong 24 giờ`] : null,
       ]} />
@@ -5343,27 +5323,14 @@ function isRedundantVersusTitle(r) {
   return t === `${a} vs ${b}` || t === `${b} vs ${a}`;
 }
 
-// Câu nói sau khi chọn: phe mình có bao nhiêu người, đang dẫn hay bị dẫn (chỉ dùng số phiếu thật).
-function sideLine({ rankie, options, votedId, isClosed }) {
-  const i = options.findIndex((o) => o.id === votedId);
-  if (i < 0) return null;
-  const mine = options[i].votes || 0, other = options[1 - i].votes || 0;
-  const w = rankie?.winnerIdx;
-  const won = w === 0 || w === 1 ? (w === i ? 1 : -1) : Math.sign(mine - other);
-  const over = isClosed || w === 0 || w === 1;
-  const lead = won > 0 ? (over ? "Phe bạn đã thắng." : "Phe bạn đang dẫn.") : won < 0 ? (over ? "Phe bạn đã thua." : "Phe bạn đang bị dẫn.") : "Hai phe đang hoà.";
-  return { name: options[i].label || `Bên ${i + 1}`, text: `${mine > 1 ? `Cùng ${fmt(mine - 1)} người khác.` : "Bạn là người đầu tiên của phe này."} ${lead}` };
-}
-// Khung một câu đối đầu: câu hỏi, hai bên, rồi mình thuộc phe nào.
+// Khung một câu đối đầu: câu hỏi và hai bên. Không thêm câu diễn giải: biểu đồ đã nói đủ.
 function DuelStage({ rankie, options, votedId, isClosed, onVote, kicker, title, large = false, onOpen, footer, corner }) {
-  const mine = votedId != null ? sideLine({ rankie, options, votedId, isClosed }) : null;
   return (
     <section onClick={onOpen} style={{ position: "relative", overflow: "hidden", padding: "16px 14px 14px", borderRadius: 28, background: C.surface, color: C.text, cursor: onOpen ? "pointer" : "default" }}>
       {(kicker || corner) && <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, minHeight: 22, padding: "0 4px", fontFamily: bodyFont, fontSize: 14, color: C.textMuted }}><span>{kicker}</span>{corner}</div>}
       {title && <div style={{ margin: "4px 4px 14px", fontFamily: displayFont, fontSize: 25, lineHeight: 1.22, fontWeight: 600, letterSpacing: "-0.02em", overflowWrap: "anywhere" }}>{title}</div>}
       {!title && <div style={{ height: 8 }} />}
       <VersusSplit rankie={rankie} options={options} votedId={votedId} onVote={onVote} isClosed={isClosed} large={large} dark />
-      {mine && <div className="rkr" style={{ marginTop: 12 }}><p className="rkr-say" role="status" style={{ marginBottom: 0 }}><b>Bạn thuộc phe {mine.name}</b>{mine.text}</p></div>}
       {footer}
     </section>
   );
@@ -5569,7 +5536,7 @@ function HeadToHead({ rankie, options, onVote, votedId, isClosed, tapCounts, act
       <div className="rkr" style={{ width: "100%" }}>
         <DuelPhoto options={[a, b]} votedId={votedId} onVote={live ? onVote : undefined} />
         {a.votes + b.votes > 0 && <div style={{ marginTop: 10 }}><TugBar options={[a, b]} unit="lượt" /></div>}
-        {live && <p className="rkr-hint" style={{ margin: "10px 0 0", textAlign: "center" }}>{mine ? `Bạn đã chạm ${fmt(mine)} lần. Chạm tiếp đi!` : "Chạm liên tục vào bên bạn ủng hộ"}</p>}
+        {live && <p className="rkr-hint" style={{ margin: "10px 0 0", textAlign: "center" }}>{mine ? `Bạn đã chạm ${fmt(mine)} lần` : "Chạm liên tục vào bên bạn ủng hộ"}</p>}
       </div>
     );
   }
@@ -6261,6 +6228,7 @@ function ChampionCard({ champ, data }) {
 }
 // Một trận: hai đấu thủ bằng ảnh lớn. `showPct` khi người xem đã chọn, trận đã đóng, hoặc là chủ giải.
 function MatchFaces({ m, showPct }) {
+  const mine = m.myPick ? (m.myPick === "a" ? 0 : 1) : -1;
   const pair = [refFace(m.aRef), refFace(m.bRef)];
   const ratio = midRatio(useRatios(pair), 0.75, 1.3);
   const va = m.votes?.a || 0, vb = m.votes?.b || 0, sum = va + vb;
@@ -6268,9 +6236,9 @@ function MatchFaces({ m, showPct }) {
   return (
     <span className="two">
       {[m.aRef, m.bRef].map((c, i) => (
-        <span key={i} className={m.winnerRef && c && m.winnerRef.name !== c.name ? "out" : undefined}>
+        <span key={i} className={`${m.winnerRef && c && m.winnerRef.name !== c.name ? "out" : ""}${mine === i ? " you" : ""}`}>
           {c ? <Face o={pair[i]} w={400} ratio={ratio} /> : <span className="rkr-im" style={{ aspectRatio: ratio, color: C.textFaint, fontSize: 30 }}>?</span>}
-          <span className="nm">{c?.name || "Chờ vòng trước"}{showPct && sum > 0 && <small>{i ? 100 - pa : pa}%</small>}</span>
+          <span className="nm">{mine === i && <Check size={16} strokeWidth={3} aria-label="Bạn chọn" style={{ marginRight: 5, verticalAlign: "-2px" }} />}{c?.name || "Chờ vòng trước"}{showPct && sum > 0 && <small>{i ? 100 - pa : pa}%</small>}</span>
         </span>
       ))}
     </span>
@@ -6538,15 +6506,9 @@ function PlayTile({ item, done, wide, onOpen }) {
     </button>
   );
 }
-// Chọn bài thật cho mục "chơi tiếp": mỗi loại một bài chưa tham gia, không lấy bài của mình.
-function pickNext(items, { isDone, skipId, types, max = 4, visual = false }) {
+// Chọn bài thật cho mục "Chơi gì tiếp?": mỗi loại một bài chưa tham gia, không lấy bài của mình.
+function pickNext(items, { isDone, skipId, types, max = 4 }) {
   const ok = (it) => it && it.id !== skipId && !it._hiddenNow && !it.seriesId && !isMyPost(it) && it.type !== "share" && !isDone(it) && !(it.type === "rankie" && isRankieClosed(it));
-  if (visual) { // ưu tiên bài vẽ được cả ảnh lẫn biểu đồ, rồi tới bài có ảnh; còn lại giữ thứ tự bảng tin
-    const all = items.filter((it) => types.includes(postTypeKey(it)) && ok(it));
-    const photo = (it) => (it.options || []).some(isPhoto);
-    const rank = (it) => (it.type === "rankie" && photo(it) && it.options.some((o) => o.votes > 0) ? 2 : it.type === "tournament" || it.media?.url || photo(it) ? 1 : 0);
-    return all.sort((x, y) => rank(y) - rank(x)).slice(0, max);
-  }
   const out = [];
   types.forEach((k) => { if (!QUIZ_ENABLED && /survey|exam/.test(k)) return; const f = items.find((it) => postTypeKey(it) === k && ok(it) && !out.includes(it)); if (f) out.push(f); });
   return out.slice(0, max);
@@ -6603,83 +6565,6 @@ function RanksView({ onBack }) {
           </div>
         )}
       </div>
-    </div>
-  );
-}
-
-// Hình của bài gợi ý: ảnh thật cộng biểu đồ từ phiếu thật (chưa có phiếu thì chỉ có ảnh).
-function NextVisual({ item }) {
-  const [tour, setTour] = useState(() => (item.type === "tournament" ? tournamentCache.get(item.id) || null : null));
-  useEffect(() => {
-    if (item.type !== "tournament") return undefined;
-    let alive = true;
-    api.tournaments.get(item.id).then((d) => { tournamentCache.set(item.id, d); if (alive) setTour(d); }).catch(() => {});
-    return () => { alive = false; };
-  }, [item.id, item.type]);
-  const opts = item.options || [];
-  const votes = Object.fromEntries(opts.map((o) => [o.id, o.votes || 0]));
-  const sum = opts.reduce((n, o) => n + (o.votes || 0), 0);
-  const duel = opts.length === 2;
-  const show = duel ? opts : orderBy(opts.map((o) => o.id), votes).slice(0, 4).map((id) => opts.find((o) => o.id === id));
-  const ratio = midRatio(useRatios(show), 0.75, 1.3);
-  if (item.type === "tournament") {
-    const n = tour?.rounds || item.rounds || 1;
-    const roundName = (r) => ({ 2: "Chung kết", 4: "Bán kết", 8: "Tứ kết", 16: "Vòng 1/8" }[2 ** (n - r)] || `Vòng ${r + 1}`);
-    return <div style={{ margin: "0 -14px", minHeight: 200 }}><TournamentFeedHero t={item} data={tour} roundName={roundName} /></div>;
-  }
-  if (item.type !== "rankie") return item.media?.url ? <Face o={{ id: item.id, label: item.title, image: item.media.url }} w={1080} ratio={1.5} style={{ width: "100%", borderRadius: 18 }} /> : null;
-  const photos = show.some(isPhoto);
-  const max = Math.max(1, ...show.map((o) => o.votes || 0));
-  if (!photos) return sum > 0 && !duel ? <div className="rkr-nxb">{show.map((o) => <span key={o.id}><b>{o.label}</b><i style={{ width: `${((o.votes || 0) / max) * 100}%` }} /></span>)}</div> : null;
-  return (
-    <>
-      <div className="rkr-nx">
-        {show.map((o) => (
-          <span key={o.id}>
-            <Face o={o} w={duel ? 1080 : 400} ratio={ratio} />
-            {!duel && sum > 0 && <i style={{ height: 6 + ((o.votes || 0) / max) * 58 }} />}
-            <b>{o.label}</b>
-          </span>
-        ))}
-      </div>
-      {duel && sum > 0 && <div className="rkr-nxs">{show.map((o, i) => <i key={o.id} style={{ flexGrow: o.votes || 0, background: PHE[i] }} />)}</div>}
-    </>
-  );
-}
-// Một bài gợi ý ở cuối màn kết quả.
-function PlayNext({ currentId }) {
-  const inSeries = React.useContext(ChapterNavCtx);
-  const nx = NAV.playNext;
-  const [it] = useState(() => (nx ? pickNext(nx.items, { isDone: nx.isDone, skipId: currentId, types: ["rankie", "tournament", "path"], visual: true })[0] : null));
-  if (!it || inSeries) return null;
-  return (
-    <button className="rkr-next" onClick={() => NAV.playNext?.open(it)}>
-      <span className="t"><small>Chơi tiếp</small><strong>{it.title}</strong></span>
-      <NextVisual item={it} />
-    </button>
-  );
-}
-// Câu hỏi hôm nay: "sân khấu" xanh đậm đầu trang.
-function DailyHero({ item, options, votedId, onVote, onOpen, engage, menu }) {
-  const closed = isRankieClosed(item);
-  const duel = options.length === 2 && item.votingType !== "unlimited" && item.votingType !== "rating";
-  const single = item.votingType === "single" && !closed;
-  const corner = <span onClick={(e) => e.stopPropagation()} style={{ display: "contents" }}>{menu}</span>;
-  const kicker = "Câu hỏi hôm nay";
-  const cast = (id, e) => { e?.stopPropagation?.(); onVote(id, e); };
-  const voted = votedId != null;
-  return (
-    <div style={{ margin: "0 14px 22px" }}>
-      {duel ? (
-        <DuelStage rankie={item} options={options} votedId={votedId} isClosed={closed} onVote={single ? cast : undefined} kicker={kicker} corner={corner} title={isRedundantVersusTitle(item) ? (voted ? null : closed ? "Kết quả" : "Bạn chọn bên nào?") : item.title} onOpen={onOpen} />
-      ) : (
-        <section onClick={onOpen} style={{ padding: "16px 14px 14px", borderRadius: 28, background: C.surface, color: C.text, cursor: "pointer" }}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", minHeight: 22, padding: "0 4px", fontFamily: bodyFont, fontSize: 14, color: C.textMuted }}><span>{kicker}</span>{corner}</div>
-          <div style={{ margin: "4px 4px 16px", fontFamily: displayFont, fontSize: 25, lineHeight: 1.22, fontWeight: 600, letterSpacing: "-0.02em", overflowWrap: "anywhere" }}>{item.title}</div>
-          <FeedBoard rankie={item} options={options} mineIds={votedId != null ? [votedId] : []} onVote={single ? cast : undefined} isClosed={closed} onOpen={onOpen} />
-        </section>
-      )}
-      {voted && <div style={{ marginTop: 10 }}>{engage}</div>}
     </div>
   );
 }
@@ -6810,8 +6695,10 @@ function FeedView({ daily = null, classics = [], feedItems, seriesMap, votedMap,
       </div>
 
       {daily && typeFilter === "all" && status !== "loading" && (
-        <DailyHero item={daily} options={liveOptions?.[daily.id] || daily.options || []} votedId={votedIdsFor(votedMap?.[daily.id])?.[0] ?? null} onVote={(id, e) => onVoteInline?.(daily, id, e)} onOpen={() => onOpenRankie(daily.id, daily)} menu={<FeedPostMenu item={daily} />}
-          engage={<EngagementBar tiles comments={daily.commentCount || daily.comments?.length || 0} bookmarked={!!bookmarks?.[`rankie:${daily.id}`]} onCommentClick={() => onOpenRankie(daily.id, daily)} onShareClick={() => setShareTarget(daily)} onBookmarkClick={() => onToggleBookmark?.(daily)} />} />
+        <section style={{ marginBottom: 22 }}>
+          <h2 style={{ margin: "4px 20px 10px", fontFamily: displayFont, fontSize: 19, fontWeight: 600, color: C.text }}>Câu hỏi hôm nay</h2>
+          <div className="rk-feedlist" style={postListStyle}>{renderCard(daily)}</div>
+        </section>
       )}
       {showTiles && status !== "loading" && (
         <section style={{ margin: "0 14px 22px" }}>
@@ -8840,7 +8727,6 @@ function RankieDetailView({ rankie, options, setOptions, voted, setVoted, onBack
         )}
 
         {!usesBoard(rankie) && options.length > 2 && <RankieTimeline rankie={rankie} options={displayOptions} />}
-        {(voted || isClosed) && <PlayNext key={"next-" + rankie.id} currentId={rankie.id} />}
         <div ref={commentsBoxRef} style={{ height: 24, scrollMarginTop: 60 }} />
 
         <CommentsSection
@@ -9157,7 +9043,7 @@ function PathView({ path = samplePath, startAtIntro = false, onComplete, onPrese
             {!revealAll && (
               <div style={{ marginTop: 14, paddingTop: 14, borderTop: `1px solid ${C.border}`, display: "flex", alignItems: "center", justifyContent: "center", gap: 7, fontFamily: bodyFont, fontSize: 14, color: C.textMuted }}>
                 {remaining > 0 || hideCount ? <Lock size={15} /> : <CheckCircle2 size={15} color={C.teal} />}
-                {hideCount ? `Đã mở ${discovered} kết quả, vẫn còn kết quả ẩn` : remaining > 0 ? `Đã mở ${discovered}/${allEndings.length} kết quả` : "Bạn đã mở tất cả kết quả! 🎉"}
+                {hideCount ? `Đã mở ${discovered} kết quả, vẫn còn kết quả ẩn` : remaining > 0 ? `Đã mở ${discovered}/${allEndings.length} kết quả` : `Đã mở ${allEndings.length}/${allEndings.length} kết quả`}
               </div>
             )}
             {onLogin && <button onClick={onLogin} style={{ ...primaryButton, width: "100%", marginTop: 16, padding: 15, borderRadius: 999, fontSize: 16 }}>Đăng nhập để lưu kết quả</button>}
@@ -9241,7 +9127,6 @@ function PathView({ path = samplePath, startAtIntro = false, onComplete, onPrese
         <div style={{ marginTop: 24 }}>
           <EngagementBar type="path" joined participants={path.participants} comments={path.comments} shares={path.shares || 0} onShareClick={() => setShareSheet(true)} />
         </div>
-        {!preview && <PlayNext key={"next-" + path.id} currentId={path.id} />}
         {shareSheet && <ShareModal item={path} onClose={() => setShareSheet(false)} contacts={contacts ?? []} onShared={onShared} />}
 
         {/* Bình luận — tài liệu PATH: ≤5 endings mỗi ending là 1 thread riêng (chỉ xem
@@ -10702,7 +10587,6 @@ function DeckView({ deck, onPresent, onComplete, onCommentAdded, contacts = [], 
             bookmarked={bookmarked} onBookmarkClick={() => onToggleBookmark?.(deck)} onShareClick={() => setOwnerShareOpen(true)} />
           {ownerShareOpen && <ShareModal item={deck} onClose={() => setOwnerShareOpen(false)} contacts={contacts ?? []} onShared={onShared} />}
         </div>
-        <PlayNext key={"next-" + deck.id} currentId={deck.id} />
 
         {/* Comments — same component as Rankie/Path, but tags reference question number instead of an answer option */}
         <div style={{ marginTop: 18, borderTop: `1px solid ${C.border}`, paddingTop: 18 }}>
@@ -15011,7 +14895,7 @@ const navHideStore = (() => {
 function BottomNav({ active, setView, chatUnread = 0 }) {
   const hidden = React.useSyncExternalStore(navHideStore.subscribe, navHideStore.get, navHideStore.get);
   const items = [
-    { id: "feed", icon: Home, label: "Sân chơi" },
+    { id: "feed", icon: Home, label: "Trang chủ" },
     { id: "create", icon: Plus, label: "Tạo mới" },
     ...(CHAT_ENABLED ? [{ id: "chat", icon: MessageCircle, label: "Tin nhắn", badge: chatUnread }] : []),
     { id: "profile", icon: User, label: "Của tôi" },
@@ -15058,18 +14942,35 @@ function OpenRoundCard({ n, name, onOpen }) {
     </div>
   );
 }
+const leftText = (ms) => { const m = Math.max(1, Math.round(ms / 6e4)); return m < 60 ? `${m} phút` : m < 2880 ? `${Math.floor(m / 60)} giờ` : `${Math.floor(m / 1440)} ngày`; };
+// Tình hình giải: vòng nào đang đấu, còn bao lâu, mình đã chọn mấy trận.
+function BracketStatus({ data, roundName }) {
+  const real = data.matches.filter((m) => m.aRef && m.bRef);
+  const votes = data.matches.reduce((s, m) => s + (m.votes?.a || 0) + (m.votes?.b || 0), 0);
+  const live = real.filter(matchLive), done = real.filter((m) => m.winnerRef).length;
+  const ends = live.map((m) => msOf(m.closesAt)).filter(Boolean);
+  const all = data.matches.filter((m) => !matchDead(data.matches, m.round, m.position) && !(m.winnerRef && (!m.aRef || !m.bRef))).length;
+  const picked = live.filter((m) => m.myPick).length;
+  return <StatRow items={[
+    live.length ? [`${picked}/${live.length}`, "trận đang mở bạn đã chọn"] : [`${done}/${all}`, "trận đã xong"],
+    ends.length ? [leftText(Math.min(...ends) - Date.now()), `nữa đóng ${roundName(live[0].round).toLowerCase()}`] : null,
+    [fmt(votes), "phiếu toàn giải"],
+  ]} />;
+}
 // Sơ đồ gọn trong một màn: mỗi cột là một vòng, ảnh to dần tới nhà vô địch.
-function BracketMap({ data, roundName, onOpen }) {
+// % cạnh từng đấu thủ chỉ hiện ở trận mình đã chọn hoặc đã đóng; viền vàng = mình chọn, ô mờ = đang dẫn trước.
+function BracketMap({ data, roundName, onOpen, isOwner }) {
   const R = data.rounds || 1;
   const box = useRef(null);
   const [W, setW] = useState(330);
   useEffect(() => { const el = box.current; if (!el) return undefined; const f = () => setW(el.clientWidth); f(); const ro = new ResizeObserver(f); ro.observe(el); return () => ro.disconnect(); }, []);
   const at = (r, p) => data.matches.find((m) => m.round === r && m.position === p);
+  const seen = (m) => !!m?.aRef && !!m?.bRef && (m.votes?.a || 0) + (m.votes?.b || 0) > 0 && !!(m.winnerRef || m.myPick || matchClosed(m) || isOwner);
   const n0 = 2 ** R;
-  const row = n0 <= 8 ? 50 : n0 <= 16 ? 40 : 30;
-  const size = (l) => Math.min(l === R ? 84 : 200, (row - 6) * (1 + l * 0.32));
+  const row = n0 <= 8 ? 54 : n0 <= 16 ? 40 : 30;
+  const size = (l) => Math.min(l === R ? 84 : 200, (row - 8) * (1 + l * 0.28));
   const H = Math.max(n0 * row, size(R) + 8);
-  const x = (l) => size(0) / 2 + (l / R) * (W - size(0) / 2 - size(R) / 2 - 4);
+  const x = (l) => size(0) / 2 + 4 + (l / R) * (W - size(0) / 2 - size(R) / 2 - 8);
   const y = (l, p) => ((p + 0.5) / 2 ** (R - l)) * H;
   const nodes = [];
   for (let l = 0; l <= R; l++) for (let p = 0; p < 2 ** (R - l); p++) {
@@ -15078,23 +14979,50 @@ function BracketMap({ data, roundName, onOpen }) {
     if (l ? matchDead(data.matches, l - 1, p) : !c) continue;
     const out = c && into?.winnerRef && into.winnerRef.name !== c.name;
     const won = c && into?.winnerRef?.name === c.name;
-    nodes.push({ l, p, c, m: into || from, out, won: won || (l === R && !!c) });
+    const va = into?.votes?.a || 0, vb = into?.votes?.b || 0;
+    const pa = Math.round((va / Math.max(1, va + vb)) * 100);
+    const fa = from?.votes?.a || 0, fb = from?.votes?.b || 0;
+    nodes.push({
+      l, p, c, m: into || from, out, won: won || (l === R && !!c),
+      mine: !!c && !!into?.myPick && (into.myPick === "a") === (p % 2 === 0),
+      pct: c && seen(into) ? (p % 2 ? 100 - pa : pa) : null,
+      count: !c && matchLive(from || {}) ? fa + fb : null,
+      ahead: !c && seen(from) && fa !== fb ? (fa > fb ? from.aRef : from.bRef) : null,
+    });
   }
+  const gap = (l) => x(l + 1) - size(l + 1) / 2 - x(l) - size(l) / 2;
+  const cols = Array.from({ length: R }, (_, l) => l);
   return (
-    <div style={{ padding: "16px 12px", borderRadius: 24, background: C.surface }}>
+    <div style={{ padding: "14px 12px 16px", borderRadius: 24, background: C.surface }}>
+      <div style={{ position: "relative", height: 26, marginBottom: 6 }}>
+        {W / (R + 1) > 58 && cols.map((l) => <span key={l} style={{ position: "absolute", left: l ? x(l) : 0, transform: l ? "translateX(-50%)" : "none", whiteSpace: "nowrap", fontSize: 14, fontWeight: l === data.currentRound && !data.championRef ? 700 : 500, color: l === data.currentRound && !data.championRef ? C.text : C.textMuted }}>{roundName(l)}</span>)}
+      </div>
       <div ref={box} className="rkr-bk" style={{ height: H }}>
         <svg width={W} height={H} aria-hidden>{nodes.filter((k) => k.l < R).sort((p, q) => p.won - q.won).map((k) => {
           const a = x(k.l) + size(k.l) / 2, b = x(k.l + 1) - size(k.l + 1) / 2, m = (a + b) / 2;
-          return <path key={`${k.l}-${k.p}`} d={`M${a} ${y(k.l, k.p)}H${m}V${y(k.l + 1, k.p >> 1)}H${b}`} fill="none" stroke={k.won ? "var(--you)" : "var(--border)"} strokeWidth={k.won ? 3 : 1.5} />;
+          return <path key={`${k.l}-${k.p}`} d={`M${a} ${y(k.l, k.p)}H${m}V${y(k.l + 1, k.p >> 1)}H${b}`} fill="none" stroke={k.won ? "var(--text)" : "var(--border)"} strokeWidth={k.won ? 2.5 : 1.5} />;
         })}</svg>
         {nodes.map((k) => {
           const z = size(k.l);
           const st = { left: x(k.l) - z / 2, top: y(k.l, k.p) - z / 2, width: z, height: z };
-          return k.c
-            ? <button key={`${k.l}-${k.p}`} style={{ position: "absolute", ...st }} aria-label={`${k.c.name}, ${k.l === R ? "vô địch" : roundName(k.l)}`} title={k.c.name} onClick={() => onOpen(k.m)}><Face o={refFace(k.c)} w={160} className={k.out ? "out" : k.won ? "win" : ""} style={{ inset: 0, width: "100%", height: "100%" }} /></button>
-            : <span key={`${k.l}-${k.p}`} className="rkr-im no" style={{ ...st, color: C.textFaint }}>{k.l === R ? <Trophy size={z * 0.42} /> : ""}</span>;
+          const key = `${k.l}-${k.p}`;
+          return (
+            <React.Fragment key={key}>
+              {k.c
+                ? <button style={{ position: "absolute", ...st }} aria-label={`${k.c.name}, ${k.l === R ? "vô địch" : roundName(k.l)}${k.pct != null ? `, ${k.pct}%` : ""}${k.mine ? ", bạn chọn" : ""}`} title={k.c.name} onClick={() => onOpen(k.m)}><Face o={refFace(k.c)} w={160} className={`${k.out ? "out" : ""}${k.mine ? " you" : ""}`} style={{ inset: 0, width: "100%", height: "100%" }} /></button>
+                : k.ahead ? <span style={{ position: "absolute", ...st }} title={`${k.ahead.name} đang dẫn`}><Face o={refFace(k.ahead)} w={160} className="ahead" style={{ inset: 0, width: "100%", height: "100%" }} /></span>
+                  : <span className="rkr-im no" style={{ ...st, color: C.textMuted, textAlign: "center", lineHeight: 1.15 }}>{k.count != null && z >= 50 ? <><b style={{ fontSize: 16 }}>{fmt(k.count)}</b>phiếu</> : k.l === R ? <Trophy size={z * 0.42} /> : ""}</span>}
+              {k.pct != null && gap(k.l) >= 40 && <b style={{ position: "absolute", left: x(k.l) + z / 2 + 5, top: y(k.l, k.p) + (k.p % 2 ? 3 : -19), fontSize: 13, lineHeight: "16px", fontWeight: 700, color: k.pct >= 50 ? C.text : C.textMuted }}>{k.pct}%</b>}
+            </React.Fragment>
+          );
         })}
       </div>
+      {(nodes.some((k) => k.mine) || nodes.some((k) => k.ahead)) && (
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "6px 18px", marginTop: 14, fontSize: 14, color: C.textMuted }}>
+          {nodes.some((k) => k.mine) && <span style={{ display: "inline-flex", alignItems: "center", gap: 7 }}><i style={{ width: 14, height: 14, borderRadius: 5, border: "3px solid var(--you)" }} />Bạn chọn</span>}
+          {nodes.some((k) => k.ahead) && <span style={{ display: "inline-flex", alignItems: "center", gap: 7 }}><i style={{ width: 14, height: 14, borderRadius: 5, border: "1.5px dashed var(--textMuted)" }} />Đang dẫn, chưa chốt</span>}
+        </div>
+      )}
     </div>
   );
 }
@@ -15221,7 +15149,8 @@ function TournamentView({ guest = false, tournamentId, onBack, onOpenRankie, cur
         {isOwner && !champ && waiting.length > 0 && <OpenRoundCard key={ar} n={waiting.length} name={roundName(waiting[0].round)} onOpen={openRound} />}
 
         <div className="rkr">
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, minHeight: 44 }}>
+          <BracketStatus data={data} roundName={roundName} />
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, minHeight: 44, marginTop: 20 }}>
             <h3 style={{ margin: 0 }}>Các trận</h3>
             {isOwner && !champ && roundHasLive && <button className="rkr-lk" onClick={advance} disabled={busy}>Kết thúc vòng này</button>}
           </div>
@@ -15231,18 +15160,19 @@ function TournamentView({ guest = false, tournamentId, onBack, onOpenRankie, cur
             if (bye) return <p key={m.position} className="rkr-mv" style={{ margin: "0 8px 12px" }}><b>{m.winnerRef.name}</b> được vào thẳng vòng sau.</p>;
             const both = m.aRef && m.bRef;
             const isL = matchLive(m), closed = matchClosed(m);
+            const sum = (m.votes?.a || 0) + (m.votes?.b || 0);
             const need = both && closed && !m.winnerRef;
             const mine = m.myPick ? (m.myPick === "a" ? m.aRef : m.bRef) : null;
             const state = m.winnerRef ? `${m.winnerRef.name} đi tiếp` : isL ? "Đang mở" : need ? (isOwner ? "Chạm để chọn kết quả" : "Chờ kết quả") : !both ? "Chưa đủ hai bên" : msOf(m.opensAt) ? `Mở lúc ${shortDate(m.opensAt)}` : isOwner ? "Chạm để mở trận" : "Chưa mở";
             return (
               <button key={m.position} className="rkr-mt" onClick={() => openMatch(m)} disabled={!both}>
-                <span className="st"><b>{state}</b><span>{mine ? `Bạn chọn ${mine.name}` : isL ? "Chạm để chọn" : ""}</span></span>
+                <span className="st"><b>{state}</b><span>{[sum > 0 && `${fmt(sum)} phiếu`, isL && !mine && "Chạm để chọn"].filter(Boolean).join(" · ")}</span></span>
                 <MatchFaces m={m} showPct={!!(m.winnerRef || closed || m.myPick || isOwner)} />
               </button>
             );
           })}
           <h3>Sơ đồ giải</h3>
-          <BracketMap data={data} roundName={roundName} onOpen={openMatch} />
+          <BracketMap data={data} roundName={roundName} onOpen={openMatch} isOwner={isOwner} />
           <h3>{roster.length} đấu thủ</h3>
           <div className="rkr-wall">
             {roster.map((c) => (
@@ -20225,7 +20155,12 @@ export default function RankevApp() {
       return;
     }
     if (stack.length && stack[stack.length - 1].key === screenKey) return; // cùng màn (đổi state phụ)
-    if (replaceNavRef.current && stack.length) { replaceNavRef.current = false; stack[stack.length - 1] = snapshotNow(); armGuard(); return; }
+    if (replaceNavRef.current && stack.length) { replaceNavRef.current = false; 
+      stack[stack.length - 1] = snapshotNow();
+      // Từ một trận về lại trang giải: trang giải đã nằm ngay dưới, đừng để hai bản (nút quay lại sẽ đứng yên).
+      if (stack.length >= 2 && stack[stack.length - 2].key === screenKey) stack.pop();
+      armGuard(); return;
+    }
     replaceNavRef.current = false;
     if (stack.length >= 2 && stack[stack.length - 2].key === screenKey) {
       stack.pop(); // nút "quay lại" trong app về màn trước → lùi ngăn xếp cho khớp
@@ -20240,12 +20175,12 @@ export default function RankevApp() {
   // Nhãn thẻ "màn trước" khi vuốt lùi từ chapter 1 (bộ đa nhiệm series).
   const chapterExitLabel = (() => {
     const st = navStackRef.current; const prev = st[st.length - 2];
-    if (!prev || prev.view === "feed") return "Sân chơi";
+    if (!prev || prev.view === "feed") return "Trang chủ";
     return { authorProfile: "Hồ sơ", profile: "Hồ sơ", tournament: "Giải đấu", saved: "Đã lưu", search: "Tìm kiếm", notifications: "Thông báo", chat: "Tin nhắn" }[prev.view] || "Quay lại";
   })();
   // Ảnh chụp Bảng tin (giữ sẵn trong KeepAlive) cho thẻ "màn trước" — chỉ khi màn trước là Bảng tin.
   const chapterExitSnapshot = () => {
-    if (chapterExitLabel !== "Sân chơi") return null;
+    if (chapterExitLabel !== "Trang chủ") return null;
     const el = document.querySelector('[data-keepalive="feed"]');
     if (!el) return null;
     const node = el.cloneNode(true);
@@ -20331,7 +20266,6 @@ export default function RankevApp() {
       </div>
     );
   }
-  NAV.playNext = authed ? { items: feedItemsAll, isDone: (it) => itemDone(it, votedMap, participatedKeys), open: (it) => (it.type === "tournament" ? openTournament(it.id) : it.type === "path" ? openPathFromFeed(it.id) : it.type === "deck" ? openDeckFromFeed(it.id) : openRankie(it.id)) } : null;
   if (!authed) {
     if (!guestLogin && LINK_POST_RE.test(pendingLinkRef.current || "")) return <GuestPostView url={pendingLinkRef.current} onLogin={() => { setGuestLogin(true); window.scrollTo(0, 0); }} />;
     return <AuthGate onAuthed={handleAuthed} />;
