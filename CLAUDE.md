@@ -65,7 +65,7 @@ Chủ dự án (24/12/2026): Claude tự thử hết, họ chỉ kiểm tra khi 
 - Tên hiển thị tiếng Việt: Rankie → Bình chọn, Path → Câu chuyện, Survey → Khảo sát, Exam → Bài thi (mã nguồn và API giữ tên cũ).
 - "Câu hỏi hôm nay" đầu bảng tin (`GET /feed/daily`), chung cho mọi người, đổi mỗi ngày.
 - RankUp 3 tầng gọn thành "Theo dõi" + bật báo bài mới (`FollowButton`; máy chủ vẫn lưu bậc 0–3).
-- Tạm ẩn tin nhắn riêng: `CHAT_ENABLED = false` (mã và máy chủ còn đủ).
+- Tin nhắn riêng: từng ẩn 24/12, chủ dự án cho bật lại 29/12/2026 (`CHAT_ENABLED = true`).
 - "Ảnh mời" trong bảng Chia sẻ (`inviteCard`), không lộ tỉ lệ.
 
 Đợt giao diện nhiều màu (backend gộp trước, web gộp sau), đã lên `main` 24/12/2026:
@@ -150,6 +150,12 @@ Góp ý 29/12/2026 (web + backend), đã lên `main`:
 - Giải đấu: hàng số liệu (`BracketStatus`), trận tô vàng bên mình chọn, sơ đồ có % và người đang dẫn (chỉ ở trận đã chọn hoặc đã đóng).
 - Quay lại từ trang giải từng đứng yên do ngăn xếp có hai bản trang giải (`replaceNavRef`).
 - Bài mẫu phải có ảnh thật; đã gỡ iPhone/Android, Tom/Jerry, Doraemon/Conan (`RETIRED_MATCHUPS`).
+
+Kiểu đối đầu (web + backend), đã lên `main` 29/12/2026:
+- Người tạo chọn "Kiểu kết quả" (`DUEL_STYLES`, `DuelStylePicker`, `DuelViz`): Kéo co (mặc định), Thanh máu (mặc định của giải đấu), Cái cân, Đám đông, Thanh tỉ lệ (bài cũ). Đổi được ở bài đã đăng.
+- Máy chủ lưu trong `chart_type` (`head_to_head`, `tug`, `hp`, `scale`, `crowd`); web tách thành `duelStyle` (`splitChart`). Giải đấu lưu `settings.duelStyle`. Ít phiếu thì mỗi hình người/chấm là một phiếu thật.
+- Thanh dưới 4 nút (có Tin nhắn): biểu tượng trên, chữ dưới.
+- Đang bàn, CHƯA làm: tab "Thịnh hành" xếp hạng bài theo tương tác (mẫu ở bản bấm thử https://claude.ai/artifact/WqJ3Vqy3NZD8ac8EsnspCL).
 
 Đề xuất, chờ chủ dự án chọn:
 1. Trước khi ra mắt: nâng gói máy chủ Render (gói miễn phí ngủ khi vắng khách, lần mở đầu chậm).

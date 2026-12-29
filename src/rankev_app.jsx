@@ -178,6 +178,13 @@ const RESULT_CSS = `
 .rkr .rkr-top1{display:flex;align-items:center;gap:12px;width:100%;min-height:72px;padding:8px 14px 8px 8px;border-radius:18px;background:var(--surface)}.rkr-top1 .n{flex:none;width:30px;text-align:center;font-weight:700;font-size:20px}.rkr-top1 .rkr-im{flex:none;width:56px;height:56px;border-radius:14px;font-size:26px}.rkr-top1 .rkr-im.u{border-radius:50%}.rkr-top1 .t{flex:1;font-size:16px;line-height:1.3;font-weight:600;overflow-wrap:anywhere}.rkr-top1 .t>span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.rkr-top1 small{display:block;font-size:14px;font-weight:400;color:var(--textMuted)}.rkr-top1 .p{flex:none;text-align:right;font-weight:700;font-size:19px}.rkr-top1 .p small{font-size:13px}
 .rkr-in{width:100%;min-height:52px;padding:0 16px;border:0;border-radius:16px;background:var(--surfaceRaised);color:var(--text);outline:none;font-family:inherit}
 .rkr-tug{display:flex;gap:4px;margin-top:10px}.rkr-tug span{display:block;min-width:78px;padding:9px 14px;color:#fff;border-radius:14px;transition:flex-grow .7s;flex-basis:0;font-weight:700;font-size:27px;line-height:1.1}.rkr-tug small{display:block;font-size:14px;font-weight:500;white-space:nowrap;margin-top:2px}.rkr-tug span+span{text-align:right}
+.rkr-num{display:flex;justify-content:space-between;margin:10px 4px 0;font-weight:700;font-size:34px;line-height:1.05;letter-spacing:-.03em}.rkr-num span+span{text-align:right}.rkr-num small{display:block;margin-top:3px;font-size:14px;font-weight:500;letter-spacing:0;color:var(--textMuted)}
+.rkr-hp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.rkr-hp>span{position:relative;height:22px;border-radius:7px;overflow:hidden;background:var(--bar)}.rkr-hp i{position:absolute;inset:0;border-radius:7px;transition:width .5s}.rkr-hp i.g{opacity:.4;transition:width 1.1s .45s}.rkr-hp>span:first-child i{left:auto}.rkr-hp>span+span i{right:auto}
+.rkr-duel .side.hurt{animation:rkrHurt .45s .1s}@keyframes rkrHurt{0%,100%{transform:none}20%{transform:translateX(-7px) rotate(-1.4deg)}45%{transform:translateX(6px) rotate(1.1deg)}70%{transform:translateX(-3px)}}
+.rkr-viz{display:block;width:100%;margin-top:12px;overflow:visible}.rkr-viz .mv{transition:transform .9s cubic-bezier(.3,1.35,.45,1)}.rkr-viz .hv{animation:rkrHeave .5s 2 ease-in-out}@keyframes rkrHeave{50%{transform:translateX(5px)}}
+.rkr-scale{position:relative;width:300px;height:176px;margin:12px auto 0}.rkr-scale .post{position:absolute;left:146px;top:14px;width:8px;height:162px;border-radius:9px;background:var(--text)}.rkr-scale .post:after{content:"";position:absolute;left:-28px;bottom:0;width:64px;height:8px;border-radius:9px;background:var(--text)}.rkr-scale .beam{position:absolute;left:50px;top:10px;width:200px;height:8px;border-radius:9px;background:var(--text);transform-origin:50% 50%}.rkr-scale .beam,.rkr-scale .pan{transition:transform 1.1s cubic-bezier(.3,1.5,.45,1)}.rkr-scale .beam:after{content:"";position:absolute;left:90px;top:-6px;width:20px;height:20px;border-radius:50%;background:var(--text)}
+.rkr-scale .pan{position:absolute;top:4px;width:76px;margin-left:-38px;transform-origin:50% 0}.rkr-scale .pan svg{display:block;width:76px;height:30px}.rkr-scale .pan .rkr-im{width:76px;height:76px;border-radius:16px;border:4px solid var(--phe);font-size:30px}.rkr-scale .pan.you .rkr-im{box-shadow:0 0 0 4px var(--you)}
+.rkr-kinds{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.rkr-kinds button{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 4px 12px;border-radius:18px;background:var(--surfaceRaised);font-size:14px;font-weight:600}.rkr-kinds [aria-pressed=true]{box-shadow:0 0 0 3px var(--you)}.rkr-kinds svg{width:72px;height:40px}
 .rkr-div{display:grid;grid-template-columns:max-content 1fr;gap:5px 12px;align-items:center;font-size:15px}.rkr-div>div{display:flex;gap:3px;height:34px;font-size:14px;font-weight:600;color:#fff}.rkr-div>div span{display:flex;align-items:center;padding:0 8px;border-radius:9px;min-width:44px;flex-basis:0}.rkr-div>div span+span{justify-content:flex-end}
 .rkr-area{position:relative;border-radius:18px;overflow:hidden}.rkr-area svg{display:block;width:100%;height:150px}.rkr-area span{position:absolute;color:#fff;font-weight:600;font-size:14px}.rkr-days{display:flex;justify-content:space-between;font-size:13px;color:var(--textMuted);margin-top:6px}
 .rkr-go{display:block;width:100%;min-height:52px;padding:0 18px;border-radius:16px;font-weight:600;font-size:16px;text-align:center!important}.rkr .rkr-go{background:var(--text);color:var(--bg)}.rkr .rkr-go:disabled{opacity:.4;cursor:default}
@@ -502,8 +509,8 @@ const INITIAL_RANKS = { u_fanclub: 2, u_esports: 1 };
 const SHOW_DEMO_CONTENT = (() => { try { return localStorage.getItem("rankev.demo") === "1"; } catch { return false; } })();
 
 // Metadata mỗi tầng RankUp: nhãn + màu (teal → vàng → cam-lửa).
-// Tin nhắn riêng đang ẩn (chủ dự án đồng ý 24/12/2026). Bật lại: đổi thành true, mã và máy chủ vẫn còn đủ.
-const CHAT_ENABLED = false;
+// Tin nhắn riêng (chủ dự án cho bật lại 29/12/2026).
+const CHAT_ENABLED = true;
 // Khảo sát và Bài thi tạm ẩn khỏi bảng tin và "Tạo mới" (chủ dự án chốt 27/12/2026: tập trung vào xếp hạng).
 // Bài cũ vẫn mở được từ link, hồ sơ và lịch sử. Bật lại: đổi thành true.
 const QUIZ_ENABLED = false;
@@ -3256,6 +3263,7 @@ function EditPostModal({ post, onClose, onSave }) {
   const toOpt = (o) => ({ id: isUuid(o.id) ? o.id : undefined, label: o.label || "", emoji: o.emoji === "🔘" ? null : o.emoji || null, image: o.image || o.imageUrl || null, color: o.color });
   const [options, setOptions] = useState(isRankie ? (post.options || []).map(toOpt) : []);
   const [allowGuestPresent, setAllowGuestPresent] = useState(!!post.allowGuestPresent);
+  const [duelStyle, setDuelStyle] = useState(duelStyleOf(post.duelStyle));
 
   // Rankie THẬT: nạp full để có option id thật (giữ phiếu khi sửa) nếu bản hiện tại là summary.
   useEffect(() => {
@@ -3290,6 +3298,7 @@ function EditPostModal({ post, onClose, onSave }) {
           if (o.id) it.id = o.id;
           return it;
         });
+        if (valid.length === 2 && duelStyle !== duelStyleOf(post.duelStyle)) patch.duelStyle = duelStyle;
       }
     }
     onSave(patch);
@@ -3340,6 +3349,12 @@ function EditPostModal({ post, onClose, onSave }) {
           </div>
           <button onClick={addOpt} style={{ marginTop: 8, display: "flex", alignItems: "center", gap: 6, padding: "8px 12px", borderRadius: 9, border: `1px dashed ${C.border}`, background: "transparent", color: C.textMuted, fontFamily: bodyFont, fontSize: 14, cursor: "pointer" }}><PlusCircle size={15} /> Thêm lựa chọn</button>
           <div style={{ fontFamily: bodyFont, fontSize: 12, color: C.textFaint, marginTop: 8, lineHeight: 1.4 }}>Lựa chọn cũ giữ nguyên số phiếu; thêm mới bắt đầu từ 0; xoá thì bỏ phiếu của lựa chọn đó. Phần trăm tự tính lại.</div>
+        </div>
+      )}
+      {isRankie && options.length === 2 && (
+        <div style={{ marginBottom: 16 }}>
+          <div style={{ fontFamily: bodyFont, fontSize: 14, color: C.textFaint, fontWeight: 600, marginBottom: 8 }}>Kiểu kết quả</div>
+          <DuelStylePicker value={duelStyle} onPick={setDuelStyle} />
         </div>
       )}
       {!isRankie && (
@@ -4903,7 +4918,7 @@ function CompareSheet({ options, onClose }) {
 
 // Đối đầu có ảnh/video hai bên. Khung theo đúng tỉ lệ ảnh nên không cắt mất chữ của meme;
 // tên nằm dưới ảnh. Hai ảnh ngang thì xếp trên dưới cho to.
-function DuelPhoto({ options, votedId, onVote, winnerIdx = -1 }) {
+function DuelPhoto({ options, votedId, onVote, winnerIdx = -1, hurt = -1 }) {
   const hold = useHoldZoom();
   const [zoom, setZoom] = useState(false);
   const pair = options.slice(0, 2);
@@ -4920,7 +4935,7 @@ function DuelPhoto({ options, votedId, onVote, winnerIdx = -1 }) {
           const Wrap = onVote ? "button" : "div";
           const mine = votedId === o.id;
           return (
-            <Wrap key={o.id} className={`side${mine ? " on" : ""}`} {...hold(o.image)} style={{ "--phe": PHE[i] }} aria-label={onVote ? `Chọn ${o.label}` : undefined} aria-pressed={onVote ? mine : undefined} onClick={onVote ? (e) => { e.stopPropagation(); onVote(o.id, e); } : undefined}>
+            <Wrap key={o.id} className={`side${mine ? " on" : ""}${hurt === i ? " hurt" : ""}`} {...hold(o.image)} style={{ "--phe": PHE[i] }} aria-label={onVote ? `Chọn ${o.label}` : undefined} aria-pressed={onVote ? mine : undefined} onClick={onVote ? (e) => { e.stopPropagation(); onVote(o.id, e); } : undefined}>
               {vids ? <span className={`rkr-im${needsWhole(ratioStore.get(o.image), ratio) ? " whole" : ""}`} style={{ aspectRatio: ratio }}><Pic ref={pv.refs[i]} src={o.image} {...pv.attrs} onLoadedMetadata={seen(o)} /></span>
                 : <Face o={o} w={1080} ratio={ratio} />}
               <span className="nm">{winnerIdx === i ? "👑 " : mine ? "✓ " : ""}{o.label}</span>
@@ -4934,6 +4949,91 @@ function DuelPhoto({ options, votedId, onVote, winnerIdx = -1 }) {
       {zoom && <CompareSheet options={pair} onClose={() => setZoom(false)} />}
     </>
   );
+}
+// Kiểu hiện kết quả đối đầu do người tạo chọn. "head_to_head" là thanh tỉ lệ (mặc định của bài cũ).
+const DUEL_STYLES = [
+  { id: "tug", t: "Kéo co" }, { id: "hp", t: "Thanh máu" }, { id: "scale", t: "Cái cân" }, { id: "crowd", t: "Đám đông" }, { id: "head_to_head", t: "Thanh tỉ lệ" },
+];
+const duelStyleOf = (t) => (DUEL_STYLES.some((x) => x.id === t) ? t : "head_to_head");
+// Máy chủ giữ kiểu đối đầu trong chartType; trong app tách ra duelStyle để mọi chỗ khác chỉ cần biết "đây là đối đầu".
+const splitChart = (t, n) => (n === 2 && DUEL_STYLES.some((x) => x.id === t) ? { chartType: "head_to_head", duelStyle: t } : { chartType: t || (n === 2 ? "head_to_head" : "bar") });
+
+const tugMan = (x, dir, color, key) => (
+  <g key={key} transform={`translate(${x} 0) scale(${dir} 1)`} fill={color} stroke={color} strokeWidth="5" strokeLinecap="round">
+    <circle cx="-7" cy="14" r="6.5" stroke="none" /><path d="M-4 24L3 46M3 46L12 68M3 46L-1 69M-4 28L10 34" fill="none" />
+  </g>
+);
+// Số hình người mỗi bên: ít phiếu thì mỗi hình là một phiếu thật, nhiều phiếu thì chia theo tỉ lệ.
+const splitHeads = (va, vb, max) => {
+  const t = va + vb;
+  if (t <= max) return [va, vb];
+  const a = clampN(Math.round((va / t) * max), va ? 1 : 0, vb ? max - 1 : max);
+  return [a, max - a];
+};
+// Hai thanh máu nằm trên ảnh; `share` null = chưa lộ kết quả thì cả hai còn đầy.
+function HpBars({ share }) {
+  return <div className="rkr-hp" aria-hidden="true">{[share ?? 100, share == null ? 100 : 100 - share].map((w, i) => <span key={i}><i className="g" style={{ width: `${w}%`, background: PHE[i] }} /><i style={{ width: `${w}%`, background: PHE[i] }} /></span>)}</div>;
+}
+// Kết quả đối đầu theo kiểu người tạo chọn. Hình chạy từ thế cân bằng về tỉ lệ thật.
+function DuelViz({ kind, options, votedId, unit = "phiếu", nums = true }) {
+  const [on, setOn] = useState(CALM);
+  useEffect(() => { if (CALM) return; let b; const a = requestAnimationFrame(() => { b = requestAnimationFrame(() => setOn(true)); }); return () => { cancelAnimationFrame(a); cancelAnimationFrame(b); }; }, []);
+  const [A, B] = options;
+  const va = A.votes || 0, vb = B.votes || 0, t = va + vb, exact = t ? (va / t) * 100 : 50, a = t ? pctOf(va, t) : 50;
+  const now = on ? exact : 50;
+  const mine = votedId == null ? -1 : votedId === A.id ? 0 : votedId === B.id ? 1 : -1;
+  let viz = null;
+  if (kind === "head_to_head") return nums ? <TugBar options={options} unit={unit} /> : null;
+  if (kind === "tug") {
+    const [na, nb] = splitHeads(va, vb, 20).map((n) => Math.min(n, 10));
+    const col = (side, i) => (mine === side && i === 0 ? "#FFC533" : PHE[side]);
+    viz = (
+      <svg className="rkr-viz" viewBox="0 0 400 78" aria-hidden="true">
+        <path d="M0 73H400" stroke="var(--bar)" strokeWidth="4" /><path d="M200 4V72" stroke="var(--textMuted)" strokeWidth="2" strokeDasharray="4 5" />
+        <g className="mv" style={{ transform: `translateX(${(50 - now) * 0.52}px)` }}><g className="hv">
+          <path d={`M${156 - Math.max(0, na - 1) * 12 - 6} 35H${244 + Math.max(0, nb - 1) * 12 + 6}`} stroke="#B98A4A" strokeWidth="5" strokeLinecap="round" />
+          {Array.from({ length: na }, (_, i) => tugMan(156 - i * 12, 1, col(0, i), "a" + i)).reverse()}
+          {Array.from({ length: nb }, (_, i) => tugMan(244 + i * 12, -1, col(1, i), "b" + i)).reverse()}
+          <path d="M196 30h8v14l5 12h-18l5-12z" fill="var(--text)" />
+        </g></g>
+      </svg>
+    );
+  } else if (kind === "crowd") {
+    const [na, nb] = splitHeads(va, vb, 100);
+    const gap = na + nb <= 24 ? 27 : 15, cols = Math.floor(188 / gap), rows = Math.max(1, Math.ceil(Math.max(na, nb) / cols)), h = rows * gap;
+    const dot = (side, i) => {
+      const off = (i % cols) * gap + gap / 2 + 8, x = side ? 200 + off : 200 - off, y = h - Math.floor(i / cols) * gap - gap / 2;
+      const k = i * 2 + side, start = `translate(${200 + Math.cos(k * 2.4) * Math.sqrt(k) * 9}px, ${h / 2 + Math.sin(k * 2.4) * Math.min(h / 2, Math.sqrt(k) * 5)}px)`;
+      return <circle key={side + "-" + i} className="mv" r={gap * 0.4} fill={mine === side && i === 0 ? "#FFC533" : PHE[side]} style={{ transform: on ? `translate(${x}px, ${y}px)` : start, transitionDelay: `${(k % 25) * 9}ms` }} />;
+    };
+    viz = <svg className="rkr-viz" viewBox={`0 0 400 ${h}`} aria-hidden="true">{Array.from({ length: na }, (_, i) => dot(0, i))}{Array.from({ length: nb }, (_, i) => dot(1, i))}</svg>;
+  } else if (kind === "scale") {
+    const deg = (50 - now) * 0.36;
+    viz = (
+      <div className="rkr-scale" aria-hidden="true"><span className="post" />
+        <div className="beam" style={{ transform: `rotate(${deg}deg)` }}>
+          {options.slice(0, 2).map((o, i) => (
+            <span key={o.id} className={`pan${mine === i ? " you" : ""}`} style={{ "--phe": PHE[i], left: i ? 196 : 4, transform: `rotate(${-deg}deg)` }}>
+              <svg viewBox="0 0 76 30"><path d="M8 30L38 1L68 30" fill="none" stroke="var(--textMuted)" strokeWidth="2.5" /></svg>
+              <Face o={o} w={160} ratio={1} />
+            </span>
+          ))}
+        </div>
+      </div>
+    );
+  }
+  return <>{viz}{nums && <div className="rkr-num">{[[a, va], [100 - a, vb]].map(([p, n], i) => <span key={i} style={{ color: `color-mix(in srgb, ${PHE[i]} 78%, var(--text))` }}>{p}%<small>{fmt(n)} {unit}</small></span>)}</div>}</>;
+}
+// Chọn kiểu kết quả khi soạn bài: mỗi ô một hình nhỏ.
+const DUEL_ICONS = {
+  tug: <><path d="M4 20H68" stroke="var(--textMuted)" strokeWidth="3" /><g fill={SIDE[0]}><circle cx="8" cy="12" r="5" /><circle cx="19" cy="12" r="5" /><rect x="4" y="18" width="8" height="16" rx="4" /><rect x="15" y="18" width="8" height="16" rx="4" /></g><g fill={SIDE[1]}><circle cx="58" cy="12" r="5" /><rect x="54" y="18" width="8" height="16" rx="4" /></g></>,
+  hp: <><rect x="2" y="13" width="32" height="13" rx="4" fill="var(--bar)" /><rect x="8" y="13" width="26" height="13" rx="4" fill={SIDE[0]} /><rect x="38" y="13" width="32" height="13" rx="4" fill="var(--bar)" /><rect x="38" y="13" width="12" height="13" rx="4" fill={SIDE[1]} /></>,
+  scale: <><path d="M36 6V37M26 37H46M14 12L58 4" stroke="var(--text)" strokeWidth="3.5" strokeLinecap="round" /><rect x="6" y="18" width="16" height="16" rx="4" fill={SIDE[0]} /><rect x="50" y="10" width="16" height="16" rx="4" fill={SIDE[1]} /></>,
+  crowd: <>{[[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1], [1, 2], [2, 2]].map(([x, y]) => <circle key={`a${x}${y}`} cx={8 + x * 10} cy={33 - y * 10} r="4" fill={SIDE[0]} />)}{[[0, 0], [1, 0], [2, 0], [0, 1]].map(([x, y]) => <circle key={`b${x}${y}`} cx={44 + x * 10} cy={33 - y * 10} r="4" fill={SIDE[1]} />)}</>,
+  head_to_head: <><rect x="2" y="11" width="44" height="18" rx="5" fill={SIDE[0]} /><rect x="49" y="11" width="21" height="18" rx="5" fill={SIDE[1]} /></>,
+};
+function DuelStylePicker({ value, onPick }) {
+  return <div className="rkr rkr-kinds" role="group" aria-label="Kiểu kết quả">{DUEL_STYLES.map((x) => <button key={x.id} type="button" aria-pressed={value === x.id} onClick={() => onPick(x.id)}><svg viewBox="0 0 72 40" aria-hidden="true">{DUEL_ICONS[x.id]}</svg>{x.t}</button>)}</div>;
 }
 function TugBar({ options, unit = "phiếu" }) {
   const va = options[0].votes || 0, vb = options[1].votes || 0, a = va + vb ? pctOf(va, va + vb) : 50;
@@ -4960,7 +5060,7 @@ function DuelInsights({ rankie, options, votedId, info, isClosed }) {
       <StatRow items={[
         big ? [`${big[0]}%`, `nhóm ${GROUP_NAME[big[1]].toLowerCase()} chọn ${big[2].label}, lệch nhất`] : total >= 5 && [fmt(Math.abs(va - vb)), "phiếu cách biệt"],
         info && total >= 5 && [`${info.leadChanges} lần`, "đổi bên dẫn trong 7 ngày"],
-        had && Math.round(d0) !== Math.round(h[6]) ? [`${Math.round(d0)}→${Math.round(h[6])}%`, `${A.label} trong 24 giờ`] : null,
+        had && total >= 5 && Math.round(d0) !== Math.round(h[6]) ? [`${Math.round(d0)}→${Math.round(h[6])}%`, `${A.label} trong 24 giờ`] : null,
       ]} />
       {groups.length > 0 && (
         <>
@@ -5341,7 +5441,9 @@ function DuelStage({ rankie, options, votedId, isClosed, onVote, kicker, title, 
 function VersusSplit({ rankie, options, onVote, votedId, isClosed, large = false, dark = false }) {
   const hold = useRef({ t: null, fired: false, x: 0, y: 0 }); // hook phải đứng TRƯỚC mọi return sớm
   const [a, b] = options;
+  const cameVoted = useRef(votedId != null); // vừa chọn xong mới rung ảnh; mở lại bài cũ thì không
   if (!a || !b) return null;
+  const style = duelStyleOf(rankie?.duelStyle);
   const va = a.votes || 0, vb = b.votes || 0, sum = va + vb;
   const pA = sum ? Math.round((va / sum) * 100) : 50;
   const forced = rankie?.winnerIdx === 0 || rankie?.winnerIdx === 1 ? rankie.winnerIdx : null;
@@ -5354,8 +5456,9 @@ function VersusSplit({ rankie, options, onVote, votedId, isClosed, large = false
   if (isPhoto(a) && isPhoto(b) && !isNoBg(a.image) && !isNoBg(b.image)) {
     return (
       <div className="rkr" style={{ padding: dark ? 0 : "4px 0 10px" }}>
-        <DuelPhoto options={[a, b]} votedId={votedId} onVote={clickable ? onVote : undefined} winnerIdx={decided ? winnerIdx : -1} />
-        {showPct && <TugBar options={[a, b]} />}
+        {style === "hp" && <HpBars share={showPct ? pA : null} />}
+        <DuelPhoto options={[a, b]} votedId={votedId} onVote={clickable ? onVote : undefined} winnerIdx={decided ? winnerIdx : -1} hurt={style === "hp" && showPct && !cameVoted.current && va !== vb ? (va < vb ? 0 : 1) : -1} />
+        {showPct && <DuelViz kind={style} options={[a, b]} votedId={votedId} />}
       </div>
     );
   }
@@ -5403,12 +5506,14 @@ function VersusSplit({ rankie, options, onVote, votedId, isClosed, large = false
     );
   };
   return (
-    <div style={{ padding: dark ? 0 : "4px 0 10px" }}>
+    <div className="rkr" style={{ padding: dark ? 0 : "4px 0 10px" }}>
+      {style === "hp" && <HpBars share={showPct ? pA : null} />}
       <div style={{ display: "flex", alignItems: "stretch", gap: 8 }}>
         {side(a, 0)}
         {side(b, 1)}
       </div>
-      {showPct && (
+      {showPct && style !== "head_to_head" && <DuelViz kind={style} options={[a, b]} votedId={votedId} nums={false} />}
+      {showPct && style === "head_to_head" && (
         <div aria-hidden="true" style={{ display: "flex", gap: pA > 0 && pA < 100 ? 4 : 0, height: 14, marginTop: 12, borderRadius: 99, overflow: "hidden" }}>
           {[pA, 100 - pA].map((w, i) => <span key={i} style={{ width: `${w}%`, background: SIDE[i], transition: "width .6s cubic-bezier(.2,.8,.2,1)" }} />)}
         </div>
@@ -5534,8 +5639,9 @@ function HeadToHead({ rankie, options, onVote, votedId, isClosed, tapCounts, act
     const mine = tapCounts ? (tapCounts[a.id] || 0) + (tapCounts[b.id] || 0) : 0;
     return (
       <div className="rkr" style={{ width: "100%" }}>
+        {rankie?.duelStyle === "hp" && <HpBars share={a.votes + b.votes ? pctOf(a.votes, a.votes + b.votes) : null} />}
         <DuelPhoto options={[a, b]} votedId={votedId} onVote={live ? onVote : undefined} />
-        {a.votes + b.votes > 0 && <div style={{ marginTop: 10 }}><TugBar options={[a, b]} unit="lượt" /></div>}
+        {a.votes + b.votes > 0 && <DuelViz kind={duelStyleOf(rankie?.duelStyle)} options={[a, b]} votedId={votedId} unit="lượt" />}
         {live && <p className="rkr-hint" style={{ margin: "10px 0 0", textAlign: "center" }}>{mine ? `Bạn đã chạm ${fmt(mine)} lần` : "Chạm liên tục vào bên bạn ủng hộ"}</p>}
       </div>
     );
@@ -12856,7 +12962,7 @@ function SubmitButton({ label, issues, onSubmit }) {
 }
 
 // Xem trước khi soạn: đúng màn người xem thấy lúc chưa chọn. Cách hiện tự theo số lựa chọn, không phải chọn biểu đồ.
-function RankieComposerPreview({ options, votingType, kind = "ranking" }) {
+function RankieComposerPreview({ options, votingType, kind = "ranking", duelStyle }) {
   const list = options.map((o, i) => ({ id: "p" + i, label: (o.label || "").trim() || o.preview?.name || o.preview?.user || "", emoji: o.emoji || null, image: o.image || null, votes: 0 })).filter((o) => o.label || o.image || o.emoji);
   const [picks, setPicks] = useState([]);
   if (list.length < 2) return null;
@@ -12867,7 +12973,7 @@ function RankieComposerPreview({ options, votingType, kind = "ranking" }) {
       <div style={{ margin: "0 6px 10px", fontFamily: bodyFont, fontSize: 14, fontWeight: 500, color: C.textMuted }}>Người xem sẽ thấy</div>
       <div style={{ background: C.surface, borderRadius: 24, padding: 14 }}>
         {kind === "versus"
-          ? <VersusSplit rankie={{ votingType }} options={list} onVote={tap} votedId={null} />
+          ? <VersusSplit key={duelStyle} rankie={{ votingType, duelStyle }} options={list.map((o) => ({ ...o, votes: picks[0] === o.id ? 1 : 0 }))} onVote={tap} votedId={picks[0] ?? null} />
           : <div className="rkr in-card"><PickWall options={list} on={picks} ranks={ranking ? picks : null} onPick={tap} /></div>}
       </div>
     </div>
@@ -12936,6 +13042,7 @@ function CreateView({ seed = null, onCreate, onUpdate, editItem = null, mySeries
   // Custom "voted" marker — replaces the default "Đã chọn" label next to whichever
   // option the viewer picked, with a sticker/image the creator chose instead.
   // null means "use the default VOTED label".
+  const [duelStyle, setDuelStyle] = useState("tug"); // kiểu hiện kết quả của bài đối đầu
   const [voteMarker, setVoteMarker] = useState(null); // { emoji, image } | null
   const [voteMarkerPickerOpen, setVoteMarkerPickerOpen] = useState(false);
   // Menu ⋮ ở góc trên-phải (kiểu tạo bài MXH): Hủy tạo / Thêm vào bản nháp.
@@ -13351,6 +13458,7 @@ function CreateView({ seed = null, onCreate, onUpdate, editItem = null, mySeries
       id: "r" + Date.now(),
       type: "rankie",
       chartType,
+      ...(rankieKind === "versus" ? { duelStyle } : {}),
       votingType,
       title,
       subtitle:
@@ -13403,7 +13511,7 @@ function CreateView({ seed = null, onCreate, onUpdate, editItem = null, mySeries
     setDraftId(newDraftId()); // phiên mới → id nháp mới (không đè nháp cũ)
     setTitle(""); setCaption(""); setOpts([{ label: "", emoji: null, image: null }, { label: "", emoji: null, image: null }]);
     setTags([]); setVotingType("single"); setAudience("public"); setClosingTime(null); setOpenAtLocal("");
-    setVoteMarker(null); setMedia(null); setAllowGuestPresent(false); setSeriesInput(""); setSelectedSeriesId(null);
+    setVoteMarker(null); setDuelStyle("tug"); setMedia(null); setAllowGuestPresent(false); setSeriesInput(""); setSelectedSeriesId(null);
     setDurationInput(""); setOpenTool(null); setEmojiPickerFor(null);
     // Đặt lại cả cấu trúc Path/Survey/Exam về mặc định (để "Hủy tạo" xoá sạch mọi loại).
     setPathEndings([{ id: "e1", name: "", emoji: null, image: null }, { id: "e2", name: "", emoji: null, image: null }]);
@@ -13424,6 +13532,7 @@ function CreateView({ seed = null, onCreate, onUpdate, editItem = null, mySeries
     if (Array.isArray(d.tags)) setTags(d.tags);
     if (d.votingType) setVotingType(d.votingType);
     if (d.chartType) setChartType(d.chartType);
+    if (d.duelStyle) setDuelStyle(duelStyleOf(d.duelStyle));
     if (d.rankieKind) setRankieKind(d.rankieKind);
     if (d.audience) setAudience(d.audience);
     if (d.closingTime !== undefined) {
@@ -13453,7 +13562,7 @@ function CreateView({ seed = null, onCreate, onUpdate, editItem = null, mySeries
   };
   const hasContent = !!((title || "").trim() || opts.some((o) => (o.label || "").trim())
     || pathQuestions.some((q) => (q.text || "").trim()) || deckQuestions.some((q) => (q.text || "").trim()));
-  const draftData = () => ({ id: draftId, contentType, title, caption, opts, tags, votingType, chartType, rankieKind, audience, closingTime, openAtLocal, voteMarker, media, allowGuestPresent, seriesInput,
+  const draftData = () => ({ id: draftId, contentType, title, caption, opts, tags, votingType, chartType, duelStyle, rankieKind, audience, closingTime, openAtLocal, voteMarker, media, allowGuestPresent, seriesInput,
     // Cấu trúc riêng của Path/Survey/Exam để khôi phục đúng bài (không chỉ rankie).
     pathEndings, pathQuestions, hidePathEndingCount, pathRevealMode,
     deckMode, deckAnswerMode, examPassingScore, examDurationUnlimited, examDurationValue, examDurationUnit, deckQuestions,
@@ -13624,6 +13733,11 @@ function CreateView({ seed = null, onCreate, onUpdate, editItem = null, mySeries
       {contentType === "rankie" && (
         <SettingRow icon={MousePointerClick} label="Cách chọn" value={voteOpts.find((o) => o.id === votingType)?.t || "Chọn 1"} on={votingType !== "single"} open={openTool === "vote"} onClick={() => toggleTool("vote")}>
           <ChoiceChips options={voteOpts} value={votingType} onPick={setVotingType} />
+        </SettingRow>
+      )}
+      {contentType === "rankie" && rankieKind === "versus" && (
+        <SettingRow icon={Swords} label="Kiểu kết quả" value={DUEL_STYLES.find((x) => x.id === duelStyle).t} on open={openTool === "duel"} onClick={() => toggleTool("duel")}>
+          <DuelStylePicker value={duelStyle} onPick={setDuelStyle} />
         </SettingRow>
       )}
       <SettingRow icon={privacyNow.Icon} label="Ai xem được" value={privacyNow.t} on={audience !== "public"} open={openTool === "privacy"} onClick={() => toggleTool("privacy")}>
@@ -13840,7 +13954,7 @@ function CreateView({ seed = null, onCreate, onUpdate, editItem = null, mySeries
         {settingsBlock}
 
         {/* Xem trước đúng màn người xem thấy */}
-        <RankieComposerPreview options={opts} votingType={votingType} kind={rankieKind} />
+        <RankieComposerPreview options={opts} votingType={votingType} kind={rankieKind} duelStyle={duelStyle} />
 
 
         <SubmitButton label={editing ? "Lưu thay đổi" : openAtLocal ? "Hẹn giờ đăng" : "Đăng"} issues={rankieIssues} onSubmit={submit} />
@@ -14909,7 +15023,7 @@ function BottomNav({ active, setView, chatUnread = 0 }) {
           const isActive = active === it.id;
           return (
             <button key={it.id} onClick={() => setView(it.id)} aria-current={isActive ? "page" : undefined}
-              style={{ flex: "1 1 0", minWidth: 0, height: 52, padding: "0 4px", display: "flex", alignItems: "center", justifyContent: "center", gap: "clamp(4px, 1.6vw, 7px)", border: "none", borderRadius: 27, background: isActive ? "#FFC533" : "transparent", color: isActive ? ON_SIDE : "#fff", fontFamily: bodyFont, fontSize: "clamp(13px, 3.8vw, 15px)", fontWeight: 600, whiteSpace: "nowrap", cursor: "pointer", position: "relative" }}>
+              style={{ flex: "1 1 0", minWidth: 0, height: 54, padding: "0 2px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2, border: "none", borderRadius: 27, background: isActive ? "#FFC533" : "transparent", color: isActive ? ON_SIDE : "#fff", fontFamily: bodyFont, fontSize: 13, fontWeight: 600, whiteSpace: "nowrap", cursor: "pointer", position: "relative" }}>
               <Icon size={21} />{it.label}
               {it.badge > 0 && <span style={{ position: "absolute", top: 4, right: 10, minWidth: 16, height: 16, padding: "0 4px", borderRadius: 99, background: "#BF3A19", color: "#fff", display: "grid", placeItems: "center", fontSize: 10, fontWeight: 700 }}>{it.badge}</span>}
             </button>
@@ -15485,6 +15599,7 @@ function CreateTournamentView({ initialContestants = [], initialDraft = null, on
   const uploading = useUploading();
   const [closingTime, setClosingTime] = useState(null); // null = vô hạn | số giờ | { custom }
   const [allowGuestPresent, setAllowGuestPresent] = useState(true);
+  const [duelStyle, setDuelStyle] = useState("hp"); // kiểu hiện kết quả của mọi trận
   const [advanceMode, setAdvanceMode] = useState("vote"); // 'vote' | 'result' (giải dự đoán)
   const [media, setMedia] = useState(null); // ảnh mô tả (bìa) giải: { type:'image', url }
   const addCover = () => {
@@ -15530,6 +15645,7 @@ function CreateTournamentView({ initialContestants = [], initialDraft = null, on
     }
     if (typeof d.allowGuestPresent === "boolean") setAllowGuestPresent(d.allowGuestPresent);
     if (d.advanceMode) setAdvanceMode(d.advanceMode);
+    if (d.duelStyle) setDuelStyle(duelStyleOf(d.duelStyle));
     if (Array.isArray(d.contestants)) setContestants(d.contestants);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -15537,7 +15653,7 @@ function CreateTournamentView({ initialContestants = [], initialDraft = null, on
     setHeaderMenuOpen(false);
     const hasContent = (title || "").trim() || filled.length > 0;
     if (hasContent) {
-      upsertDraft({ id: draftId, contentType: "tournament", title, caption, tags, media, closingTime, allowGuestPresent, advanceMode, contestants, savedAt: Date.now() });
+      upsertDraft({ id: draftId, contentType: "tournament", title, caption, tags, media, closingTime, allowGuestPresent, advanceMode, duelStyle, contestants, savedAt: Date.now() });
       showToast?.("Đã lưu bản nháp giải đấu");
     }
     onBack?.();
@@ -15593,6 +15709,7 @@ function CreateTournamentView({ initialContestants = [], initialDraft = null, on
       closesInHours,
       allowGuestPresent,
       advanceMode,
+      duelStyle,
       contestants: filled.map(({ c, i }) => ({ name: nameOf(c, i), emoji: c.emoji || undefined, color: c.color || undefined, imageUrl: urlOK(c.image), refType: c.refType || undefined, refId: c.refId || undefined })),
     }).then((t) => { try { deleteDraft(draftId); } catch {} onCreate?.(t); }).catch((e) => { setBusy(false); showToast?.(e?.message || "Tạo giải đấu thất bại"); });
   };
@@ -15618,6 +15735,9 @@ function CreateTournamentView({ initialContestants = [], initialDraft = null, on
       </SettingRow>
       <SettingRow icon={Clock} label="Thời gian mỗi vòng" value={fmtHours(closingTime)} on={!!closingTime} open={openTool === "time"} onClick={() => toggleTool("time")}>
         <VoteDuration hours={closingTime} input={durationInput} onInput={setDurationInput} onHours={setClosingTime} parse={parseDurationToHours} />
+      </SettingRow>
+      <SettingRow icon={Swords} label="Kiểu kết quả trận" value={DUEL_STYLES.find((x) => x.id === duelStyle).t} on open={openTool === "duel"} onClick={() => toggleTool("duel")}>
+        <DuelStylePicker value={duelStyle} onPick={setDuelStyle} />
       </SettingRow>
       <SettingRow icon={Trophy} label="Ai đi tiếp" value={advanceOpts.find((o) => o.id === advanceMode)?.t} on={advanceMode !== "vote"} open={openTool === "advance"} onClick={() => toggleTool("advance")}>
         <ChoiceChips options={advanceOpts} value={advanceMode} onPick={setAdvanceMode} />
@@ -16906,7 +17026,7 @@ function apiSummaryToProto(s) {
       id: o.id || "opt" + i, label: o.label || "", emoji: o.emoji || undefined, image: o.imageUrl || undefined,
       votes: o.votes || 0, color: optColor(o.color, i, (s.options || []).length),
     }));
-    return { ...base, type: "rankie", votingType: s.votingType || "single", chartType: s.chartType || (opts.length === 2 ? "head_to_head" : "bar"), live: !!s.live, closesAt: s.closesAt ? Date.parse(s.closesAt) : null, voteMarker: s.voteMarker || null, options: opts, comments: [], commentCount: s.commentsCount || 0 };
+    return { ...base, type: "rankie", votingType: s.votingType || "single", ...splitChart(s.chartType, opts.length), live: !!s.live, closesAt: s.closesAt ? Date.parse(s.closesAt) : null, voteMarker: s.voteMarker || null, options: opts, comments: [], commentCount: s.commentsCount || 0 };
   }
   if (s.type === "path") {
     return { ...base, type: "path", subtitle: `${s.size} kết quả`, resultCount: s.size || 0, questions: [], results: {}, comments: s.commentsCount || 0, endingsPreview: s.endings || [] };
@@ -16937,7 +17057,7 @@ function apiRankieToProto(r) {
     ...(o.refType ? { preview: { postType: undefined } } : {}),
   }));
   return {
-    id: r.id, type: "rankie", chartType: r.chartType || (opts.length === 2 ? "head_to_head" : "bar"),
+    id: r.id, type: "rankie", ...splitChart(r.chartType, opts.length),
     votingType: r.votingType || "single", title: r.title, subtitle: r.subtitle || "",
     category: r.category || "Khác", tags: r.tags || [], live: !!r.live, mine: false, seriesId: r.seriesId || null, seriesName: r.seriesName || null, author: apiAuthorToProto(r.author),
     createdAt: Date.parse(r.createdAt) || Date.now(), closesAt: r.closesAt ? Date.parse(r.closesAt) : null,
@@ -17169,7 +17289,7 @@ function protoToCreatePayload(item) {
     type: "rankie",
     ...base,
     votingType: item.votingType || "single",
-    chartType: item.chartType || "bar",
+    chartType: (item.options || []).length === 2 && item.duelStyle ? item.duelStyle : item.chartType || "bar",
     voteMarker,
     live: !!item.live,
     opensAt: item.opensAt ? new Date(item.opensAt).toISOString() : undefined,
@@ -18947,7 +19067,7 @@ export default function RankevApp() {
     // Optimistic: chỉ áp METADATA (title/caption/media) — options để bản refresh từ API lo
     // (tránh trạng thái trung gian vỡ vì options edit-format thiếu votes).
     const meta = {};
-    ["title", "subtitle", "caption", "category", "media", "allowGuestPresent"].forEach((k) => { if (patch[k] !== undefined) meta[k] = patch[k]; });
+    ["title", "subtitle", "caption", "category", "media", "allowGuestPresent", "duelStyle"].forEach((k) => { if (patch[k] !== undefined) meta[k] = patch[k]; });
     const applyMeta = (prev) => prev.map((x) => (x.id === post.id ? { ...x, ...meta } : x));
     if (post.type === "rankie") setRankies(applyMeta);
     else if (post.type === "path") setUserPaths(applyMeta);
@@ -18957,6 +19077,7 @@ export default function RankevApp() {
     if (isApiId(post.id)) {
       const body = {};
       ["title", "subtitle", "caption", "category", "media", "options", "allowGuestPresent"].forEach((k) => { if (patch[k] !== undefined) body[k] = patch[k]; });
+      if (patch.duelStyle) body.chartType = patch.duelStyle;
       if (Object.keys(body).length) {
         api.posts
           .update(post.id, body)
