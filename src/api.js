@@ -307,6 +307,7 @@ export const tags = {
 export function search(q) { return apiFetch(`/search?q=${encodeURIComponent(q)}`); }
 
 // Xếp hạng bài viết / bình luận / người chơi theo hoạt động thật. period: 'week' | 'all'
+export function trending() { return apiFetch('/trending'); }
 export function ranks(period = 'week') { return apiFetch(`/ranks?period=${period}`); }
 
 // ---------------- Messaging (chat) ----------------
@@ -719,6 +720,6 @@ export function subscribeLiveState(sessionId, onState) {
 export default {
   stats, push,
   BASE_URL, WS_URL, apiFetch, isLoggedIn, getAccessToken, clearTokens, setAuthLostHandler,
-  auth, admin, posts, rankies, tournaments, messaging, moderation, search, ranks, paths, decks, comments, bookmarks, saves, social, series, sessions, live, tags, notifications, onboarding,
+  auth, admin, posts, rankies, tournaments, messaging, moderation, search, ranks, trending, paths, decks, comments, bookmarks, saves, social, series, sessions, live, tags, notifications, onboarding,
   uploadImage, uploadVideo, prepareUpload, subscribeRankie, subscribeLive, subscribeLiveState, subscribeChat, onReconnect, isRealtimeUp, voteRealtime, ApiError,
 };

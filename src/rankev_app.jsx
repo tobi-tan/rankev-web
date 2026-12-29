@@ -177,6 +177,9 @@ const RESULT_CSS = `
 .rkr-steps{display:flex;gap:4px}.rkr-steps i{flex:1;height:6px;border-radius:9px;background:color-mix(in srgb,var(--text) 16%,var(--bg))}.rkr-steps i.d{background:var(--text)}.rkr-steps i.c{background:var(--you)}
 .rkr .rkr-top1{display:flex;align-items:center;gap:12px;width:100%;min-height:72px;padding:8px 14px 8px 8px;border-radius:18px;background:var(--surface)}.rkr-top1 .n{flex:none;width:30px;text-align:center;font-weight:700;font-size:20px}.rkr-top1 .rkr-im{flex:none;width:56px;height:56px;border-radius:14px;font-size:26px}.rkr-top1 .rkr-im.u{border-radius:50%}.rkr-top1 .t{flex:1;font-size:16px;line-height:1.3;font-weight:600;overflow-wrap:anywhere}.rkr-top1 .t>span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.rkr-top1 small{display:block;font-size:14px;font-weight:400;color:var(--textMuted)}.rkr-top1 .p{flex:none;text-align:right;font-weight:700;font-size:19px}.rkr-top1 .p small{font-size:13px}
 .rkr-in{width:100%;min-height:52px;padding:0 16px;border:0;border-radius:16px;background:var(--surfaceRaised);color:var(--text);outline:none;font-family:inherit}
+.rkr .rkr-hot{display:block;width:100%;border-radius:28px;overflow:hidden;background:var(--surface)}.rkr-hot .im{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:3px}.rkr-hot .im .rkr-im{width:100%;border-radius:0;font-size:56px}.rkr-hot .b{display:grid;grid-template-columns:auto 1fr;gap:0 14px;align-items:center;padding:14px 18px 18px}.rkr-hot .r{font-size:44px}.rkr-hot .ti{font-size:22px;letter-spacing:-.01em}
+.rkr .rkr-hrow{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;padding:12px 12px 12px 14px;border-radius:22px;background:var(--surface)}.rkr-hrow .im{display:flex;gap:3px}.rkr-hrow .im .rkr-im{width:62px;height:62px;border-radius:16px;font-size:26px}.rkr-hrow .im.two .rkr-im{width:46px}
+.rkr-hot .r,.rkr-hrow .r{font-weight:700;font-size:26px;line-height:1;text-align:center;letter-spacing:-.03em}.rkr-hot .r small,.rkr-hrow .r small{display:block;margin-top:5px;font-size:13px;font-weight:600;letter-spacing:0;color:var(--textMuted);white-space:nowrap}.rkr-hot .ti,.rkr-hrow .ti{display:block;font-weight:600;line-height:1.25;overflow-wrap:anywhere}.rkr-hrow .ti{font-size:16px}.rkr-hot .m,.rkr-hrow .m{display:block;margin-top:4px;font-size:14px;line-height:1.4;color:var(--textMuted)}.rkr-hot .m b,.rkr-hrow .m b{font-weight:600;color:var(--text)}
 .rkr-tug{display:flex;gap:4px;margin-top:10px}.rkr-tug span{display:block;min-width:78px;padding:9px 14px;color:#fff;border-radius:14px;transition:flex-grow .7s;flex-basis:0;font-weight:700;font-size:27px;line-height:1.1}.rkr-tug small{display:block;font-size:14px;font-weight:500;white-space:nowrap;margin-top:2px}.rkr-tug span+span{text-align:right}
 .rkr-num{display:flex;justify-content:space-between;margin:10px 4px 0;font-weight:700;font-size:34px;line-height:1.05;letter-spacing:-.03em}.rkr-num span+span{text-align:right}.rkr-num small{display:block;margin-top:3px;font-size:14px;font-weight:500;letter-spacing:0;color:var(--textMuted)}
 .rkr-hp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.rkr-hp>span{position:relative;height:22px;border-radius:7px;overflow:hidden;background:var(--bar)}.rkr-hp i{position:absolute;inset:0;border-radius:7px;transition:width .5s}.rkr-hp i.g{opacity:.4;transition:width 1.1s .45s}.rkr-hp>span:first-child i{left:auto}.rkr-hp>span+span i{right:auto}
@@ -6622,7 +6625,7 @@ function pickNext(items, { isDone, skipId, types, max = 4 }) {
 // ----- Bảng xếp hạng của Rankev: bài viết, bình luận, người chơi (số thật từ máy chủ) -----
 function RanksView({ onBack }) {
   const rk = useRankieSave();
-  const [tab, setTab] = useState("posts");
+  const [tab, setTab] = useState("comments");
   const [period, setPeriod] = useState("week");
   const [data, setData] = useState({});
   const [err, setErr] = useState(false);
@@ -6675,8 +6678,77 @@ function RanksView({ onBack }) {
   );
 }
 
+// ----- Thịnh hành: xếp hạng bài theo người tham gia gần đây (số thật từ máy chủ) -----
+const HOT_SORTS = [
+  { id: "n", t: "Nhiều lượt chọn", by: (a, b) => b.n - a.n || b.comments - a.comments, keep: () => true, none: "Chưa có bài nào lên bảng." },
+  { id: "today", t: "Đang lên", by: (a, b) => b.today - a.today || b.n - a.n, keep: (x) => x.today > 0, none: "24 giờ qua chưa có lượt chọn mới." },
+  { id: "comments", t: "Bàn tán nhiều", by: (a, b) => b.comments - a.comments || b.n - a.n, keep: (x) => x.comments > 0, none: "Chưa có bài nào được bình luận." },
+  { id: "gap", t: "Sít sao nhất", by: (a, b) => a.gap - b.gap || b.n - a.n, keep: (x) => x.gap != null, none: "Chưa có bài nào đủ 5 phiếu." },
+];
+const hotCache = { data: null }; // giữ bảng lần trước để chuyển qua lại không phải chờ
+function TrendingBoard({ refreshing, isDone, onOpen }) {
+  const [data, setData] = useState(hotCache.data);
+  const [err, setErr] = useState(false);
+  const [sort, setSort] = useState("n");
+  const [again, setAgain] = useState(0);
+  useEffect(() => {
+    if (refreshing) return undefined;
+    let alive = true; setErr(false);
+    api.trending().then((d) => { hotCache.data = d; if (alive) setData(d); }).catch(() => { if (alive) setErr(true); });
+    return () => { alive = false; };
+  }, [refreshing, again]);
+  const S = HOT_SORTS.find((x) => x.id === sort);
+  const list = (data?.items || []).filter(S.keep).sort(S.by);
+  const kindOf = (x) => (x.type === "rankie" ? (x.optionCount === 2 ? "Đối đầu" : "Xếp hạng") : POST_TYPE_META[x.type]?.label);
+  const unit = (x) => (x.type === "path" ? "lượt chơi" : x.type === "tournament" ? "người chọn" : "lượt chọn");
+  const move = (x, i) => { if (sort !== "n") return null; const d = x.prev == null ? null : x.prev - (i + 1); if (d === 0) return null; return <small aria-label={d == null ? "Mới lên bảng" : d > 0 ? `Tăng ${d} hạng` : `Giảm ${-d} hạng`}>{d == null ? "Mới" : d > 0 ? `▲ ${d}` : `▼ ${-d}`}</small>; };
+  const meta = (x) => (
+    <span className="m">
+      {kindOf(x)}{isDone(x) && <> · <b style={{ color: C.gold }}>{x.type === "path" ? "Đã chơi" : "Đã chọn"}</b></>}<br />
+      {sort === "today" ? <><b>{fmt(x.today)}</b> {unit(x)} trong 24 giờ</> : <><b>{fmt(x.n)}</b> {unit(x)}</>}
+      {x.comments > 0 && <> · <b>{fmt(x.comments)}</b> bình luận</>}
+      {x.gap != null && <><br />{x.optionCount === 2 ? "Hai bên cách nhau" : "Hai vị trí đầu cách nhau"} <b>{x.gap}%</b></>}
+    </span>
+  );
+  const pics = (x, big) => { const f = x.faces.filter((o) => isPhoto(o)); return x.cover ? [{ label: x.title, image: x.cover }] : f.length ? (big || x.optionCount === 2 || x.type === "tournament" ? f : f.slice(0, 1)) : [{ label: x.title }]; };
+  return (
+    <div className="rkr" style={{ padding: "0 14px 24px" }}>
+      <div className="rk-hscroll" role="group" aria-label="Xếp theo" style={{ display: "flex", gap: 8, overflowX: "auto", scrollbarWidth: "none", margin: "0 -14px 12px", padding: "2px 14px" }}>
+        {HOT_SORTS.map((x) => <button key={x.id} onClick={() => setSort(x.id)} aria-pressed={sort === x.id} style={{ flexShrink: 0, height: 44, padding: "0 16px", borderRadius: 999, background: sort === x.id ? C.text : C.surface, color: sort === x.id ? C.surface : C.text, fontSize: 15, fontWeight: 600 }}>{x.t}</button>)}
+      </div>
+      {!data && !err && <FeedSkeleton />}
+      {err && !data && <p className="rkr-hint" role="alert">Chưa tải được. <button className="rkr-lk" onClick={() => setAgain((v) => v + 1)}>Thử lại</button></p>}
+      {data && !list.length && <p className="rkr-hint">{S.none}</p>}
+      {data && list.length > 0 && sort !== "today" && <p style={{ margin: "0 6px 10px", fontSize: 14, color: C.textMuted }}>{data.days} ngày qua</p>}
+      <div style={{ display: "grid", gap: 8 }}>
+        {list.map((x, i) => {
+          const im = pics(x, i === 0);
+          return i === 0 ? (
+            <button key={x.id} className="rkr-hot" onClick={() => onOpen(x)}>
+              {isPhoto(im[0]) && <span className="im">{im.map((o, k) => <Face key={k} o={o} w={im.length > 1 ? 400 : 1080} ratio={im.length > 1 ? 0.95 : 1.7} />)}</span>}
+              <span className="b"><span className="r">1{move(x, 0)}</span><span><span className="ti">{x.title}</span>{meta(x)}</span></span>
+            </button>
+          ) : (
+            <button key={x.id} className="rkr-hrow" onClick={() => onOpen(x)}>
+              <span className="r">{i + 1}{move(x, i)}</span><span><span className="ti">{x.title}</span>{meta(x)}</span>
+              <span className={`im${im.length > 1 ? " two" : ""}`}>{im.map((o, k) => <Face key={k} o={o} w={160} />)}</span>
+            </button>
+          );
+        })}
+      </div>
+      {data && <button className="rkr-top1" onClick={() => NAV.openRanks?.()} style={{ marginTop: 16, padding: "14px 16px", borderRadius: 24 }}>
+        <Trophy size={26} style={{ flexShrink: 0 }} />
+        <span className="t">Bảng xếp hạng<small>Bình luận và người chơi nổi bật</small></span>
+        <ChevronRight size={20} color={C.textFaint} />
+      </button>}
+    </div>
+  );
+}
+
 function FeedView({ daily = null, classics = [], feedItems, seriesMap, votedMap, participatedKeys, participationByKey, pathUnlocks, sessionCounts, deckSessionCounts, pathSessionCounts, onBumpShares, presentationHistory, onOpenPresentationHistory, bookmarks, onToggleBookmark, onOpenRankie, onOpenPath, onOpenDeck, onOpenAuthor, onOpenTournament, onOpenSearch, typeFilter, setTypeFilter, contacts, rankTiers, onSetRank, liveOptions, onVoteInline, fanCounts, onOpenSession, notifCount = 0, onOpenNotifications, onRefresh, refreshing = false, status = "ok", onRetry, hasMore = false, onLoadMore }) {
   const [shareTarget, setShareTarget] = useState(null); // rankie currently open in the share sheet
+  const rk = useRankieSave();
+  const [home, setHome] = useState("you"); // "you" = Dành cho bạn, "hot" = Thịnh hành
   const mod = useModeration();
   // Render 1 thẻ feed theo loại — tách riêng để carousel Series tái dùng cho từng chapter.
   // Trận kinh điển (@rankev + #kinhdien) đăng cùng lúc → nếu để nguyên sẽ dồn thành 1 khối. Ở tab
@@ -6800,6 +6872,12 @@ function FeedView({ daily = null, classics = [], feedItems, seriesMap, votedMap,
         </div>
       </div>
 
+      <div className="rkr" style={{ margin: "0 14px" }}>
+        <div className="rkr-seg" role="group" aria-label="Xem gì">{[["you", "Dành cho bạn"], ["hot", "Thịnh hành"]].map(([k, t]) => <button key={k} aria-pressed={home === k} onClick={() => setHome(k)}>{t}</button>)}</div>
+      </div>
+      {home === "hot" && <TrendingBoard refreshing={refreshing} isDone={isDone} onOpen={(x) => (x.type === "tournament" ? onOpenTournament(x.id) : rk?.openRef({ refType: "post", refId: x.id, preview: { postType: x.type } }))} />}
+      {/* Ẩn chứ không gỡ: quay lại "Dành cho bạn" là thấy ngay, không vẽ lại cả bảng tin. */}
+      <div style={{ display: home === "you" ? undefined : "none" }}>
       {daily && typeFilter === "all" && status !== "loading" && (
         <section style={{ marginBottom: 22 }}>
           <h2 style={{ margin: "4px 20px 10px", fontFamily: displayFont, fontSize: 19, fontWeight: 600, color: C.text }}>Câu hỏi hôm nay</h2>
@@ -6813,15 +6891,6 @@ function FeedView({ daily = null, classics = [], feedItems, seriesMap, votedMap,
             {playTiles.map((it, i) => <PlayTile key={it.id} item={it} done={isDone(it)} wide={playTiles.length % 2 === 1 && i === playTiles.length - 1} onOpen={() => openItem(it)} />)}
           </div>
         </section>
-      )}
-      {typeFilter === "all" && status !== "loading" && (
-        <div className="rkr" style={{ margin: "0 14px 24px" }}>
-          <button className="rkr-top1" onClick={() => NAV.openRanks?.()} style={{ padding: "14px 16px", borderRadius: 24 }}>
-            <Trophy size={26} style={{ flexShrink: 0 }} />
-            <span className="t">Bảng xếp hạng<small>Bài viết, bình luận và người chơi nổi bật</small></span>
-            <ChevronRight size={20} color={C.textFaint} />
-          </button>
-        </div>
       )}
       {typeFilter === "all" && status !== "loading" && (daily || showTiles) && <h2 style={{ margin: "0 20px 10px", fontFamily: displayFont, fontSize: 19, fontWeight: 600, color: C.text }}>Mới đăng</h2>}
       <div className="rk-hscroll" role="group" aria-label="Lọc theo loại bài" style={{ display: "flex", gap: 8, overflowX: "auto", scrollbarWidth: "none", padding: "2px 14px 4px" }}>
@@ -6905,6 +6974,7 @@ function FeedView({ daily = null, classics = [], feedItems, seriesMap, votedMap,
             <RefreshCw size={18} color={C.textFaint} style={{ animation: "spin 0.8s linear infinite" }} />
           </div>
         )}
+      </div>
       </div>
       {shareTarget && (
         <ShareModal item={shareTarget} onClose={() => setShareTarget(null)} contacts={contacts ?? []} onShared={() => onBumpShares?.(shareTarget)} />
@@ -14456,10 +14526,10 @@ function Avatar({ author, size = 42 }) {
       width: size, height: size, borderRadius: 999,
       background: author.avatarColor || C.goldSoft,
       display: "grid", placeItems: "center",
-      fontSize: size * 0.45, flexShrink: 0,
+      fontSize: size * 0.45, flexShrink: 0, overflow: "hidden", fontFamily: bodyFont, fontWeight: 700, color: author.avatarColor ? undefined : C.text,
       border: `2px solid ${C.border}`,
     }}>
-      {author.avatarEmoji}
+      {author.avatarUrl ? <Pic src={author.avatarUrl} w={160} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : (author.avatarEmoji || initialOf(author.name))}
     </div>
   );
 }
@@ -14617,7 +14687,7 @@ function NewChatSheet({ conversations = [], onPick, onClose }) {
 // Thẻ chia sẻ bài trong tin nhắn — XEM TRƯỚC như thẻ feed thu gọn (tác giả, tiêu đề, ảnh,
 // top lựa chọn / thông tin path-deck-giải, số tương tác) để người nhận nắm nội dung mà chưa
 // cần mở chi tiết. Chạm để mở. Bài đã xoá → thẻ báo "không còn tồn tại".
-function ChatShareCard({ msg, onOpenShare }) {
+function ChatShareCard({ msg, onOpenShare, votedMap }) {
   const ref = msg.ref;
   const isTour = msg.refType === "tournament" || ref?.kind === "tournament";
   const typeLabel = isTour ? "GIẢI ĐẤU"
@@ -14648,6 +14718,12 @@ function ChatShareCard({ msg, onOpenShare }) {
   const opts = ref.options || [];
   const total = opts.reduce((s, o) => s + (o.votes || 0), 0);
   const top = opts.slice(0, 3);
+  // Giống thẻ ngoài bảng tin: chưa chọn thì chưa thấy tỉ lệ.
+  const v = votedMap?.[ref.id];
+  const reveal = !!ref.closed || (Array.isArray(v) ? v.length > 0 : v && typeof v === "object" ? Object.keys(v).length > 0 : v != null);
+  // Máy chủ trả lựa chọn theo số phiếu → xếp lại theo tên để thứ tự không lộ bên đang dẫn.
+  if (!reveal) top.sort((x, y) => String(x.label || "").localeCompare(String(y.label || ""), "vi"));
+  const shots = (reveal ? opts : top).filter((o) => isPhoto({ image: o.imageUrl })).slice(0, 2);
   const stat = (n, Icon) => (
     <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontFamily: bodyFont, fontVariantNumeric: "tabular-nums", fontSize: 12, color: C.textMuted }}>
       <Icon size={13} />{n > 0 ? fmtCompact(n) : null}
@@ -14673,7 +14749,13 @@ function ChatShareCard({ msg, onOpenShare }) {
       {img && <Pic src={img} alt="" style={{ display: "block", width: "calc(100% - 24px)", height: 130, objectFit: "cover", borderRadius: 10, margin: "8px 12px 0" }} />}
 
       {/* Nội dung theo loại */}
-      {!isTour && ref.type === "rankie" && top.length > 0 && (
+      {!isTour && ref.type === "rankie" && !reveal && top.length > 0 && (
+        <div style={{ padding: "9px 12px 0" }}>
+          {!img && shots.length === 2 && <div style={{ position: "relative", height: 130, borderRadius: 10, overflow: "hidden", marginBottom: 7 }}><FaceMosaic urls={shots.map((o) => o.imageUrl)} /></div>}
+          <div style={{ fontFamily: bodyFont, fontSize: 14, lineHeight: 1.4, color: C.textMuted }}>{top.map((o, i) => o.label || `Lựa chọn ${i + 1}`).join(" · ")}{opts.length > 3 ? ` · +${opts.length - 3}` : ""}</div>
+        </div>
+      )}
+      {!isTour && ref.type === "rankie" && reveal && top.length > 0 && (
         <div style={{ padding: "9px 12px 0", display: "flex", flexDirection: "column", gap: 6 }}>
           {top.map((o, i) => {
             const pct = total > 0 ? Math.round(((o.votes || 0) / total) * 100) : 0;
@@ -14779,7 +14861,7 @@ function ChatPollComposer({ onCreate, onCancel }) {
   );
 }
 
-function ChatDetailView({ conversation, currentUserId, onOpenShare, onAfterSend, onBack, onOpenAuthor }) {
+function ChatDetailView({ votedMap, conversation, currentUserId, onOpenShare, onAfterSend, onBack, onOpenAuthor }) {
   const [messages, setMessages] = useState([]);
   const [text, setText] = useState("");
   const [pollOpen, setPollOpen] = useState(false);
@@ -14940,7 +15022,7 @@ function ChatDetailView({ conversation, currentUserId, onOpenShare, onAfterSend,
           ) : msg.kind === "share" ? (
             <div>
               {msg.body && <div style={{ ...bubble(msg, isMe, radius), marginBottom: 4 }}>{msg.body}</div>}
-              <ChatShareCard msg={msg} onOpenShare={onOpenShare} />
+              <ChatShareCard msg={msg} onOpenShare={onOpenShare} votedMap={votedMap} />
             </div>
           ) : (
             <div style={bubble(msg, isMe, radius)}>{msg.body}</div>
@@ -19688,7 +19770,8 @@ export default function RankevApp() {
   useEffect(() => {
     if (!authed) return undefined;
     let alive = true;
-    const apply = (r) => {
+    let cached = null; // phần lấy từ bản lưu trên máy: bản mới từ máy chủ phải thay được, trừ bài vừa chọn lại
+    const apply = (r, saved) => {
       if (!alive) return;
       const mapped = ((r && r.items) || []).filter((it) => it.type === "path" || it.type === "deck" || it.type === "rankie").map((it) => {
         const type = it.type;
@@ -19709,13 +19792,23 @@ export default function RankevApp() {
         const vt = it.answers.votingType;
         mine[it.postId] = vt === "unlimited" ? { [ids[0]]: it.answers.tapCount || 1 } : vt !== "multiple" && ids.length === 1 ? ids[0] : ids;
       });
-      setVotedMap((prev) => ({ ...mine, ...prev }));
-      setParticipationHistory((prev) => { const have = new Set(prev.map((h) => h.key)); return [...prev, ...mapped.filter((m) => !have.has(m.key))]; });
+      if (saved) Object.assign(mine, saved);
+      const old = cached;
+      cached = { votes: mine, rows: new Set(mapped) };
+      const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+      setVotedMap((prev) => ({ ...mine, ...Object.fromEntries(Object.entries(prev).filter(([id, v]) => !old || !(id in old.votes) || !same(v, old.votes[id]))) }));
+      setParticipationHistory((all) => { const prev = old ? all.filter((h) => !old.rows.has(h)) : all; const have = new Set(prev.map((h) => h.key)); return [...prev, ...mapped.filter((m) => !have.has(m.key))]; });
     };
-    if (feedFromCache.current) { const h = bootCache.read()?.history; if (h) apply(h); }
+    if (feedFromCache.current) { const b = bootCache.read(); if (b?.history) apply(b.history, b.votes); }
     api.social.history().then((r) => { apply(r); bootCache.save({ history: r }); }).catch(() => {});
     return () => { alive = false; };
   }, [authed]);
+  // Lưu phiếu mới nhất trên máy: mở lại app là thấy đúng lựa chọn, kể cả khi máy chủ còn đang thức dậy.
+  useEffect(() => {
+    if (!authed || !Object.keys(votedMap).length) return undefined;
+    const t = setTimeout(() => bootCache.save({ votes: votedMap }), 400);
+    return () => clearTimeout(t);
+  }, [authed, votedMap]);
   // Bản đệm Path chứa ending đã mở khoá của người xem → đổi phiên đăng nhập thì bỏ.
   useEffect(() => { pathFullCache.clear(); }, [authed]);
 
@@ -20850,6 +20943,7 @@ export default function RankevApp() {
           )}
           {view === "chat" && openConversation && (
             <ChatDetailView
+              votedMap={votedMap}
               conversation={openConversation}
               currentUserId={currentUser.apiId}
               onOpenShare={(refType, refId, summary) => openRef({ refType: "post", refId, preview: { postType: refType, summary } })}

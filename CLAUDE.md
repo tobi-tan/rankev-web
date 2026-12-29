@@ -155,7 +155,12 @@ Kiểu đối đầu (web + backend), đã lên `main` 29/12/2026:
 - Người tạo chọn "Kiểu kết quả" (`DUEL_STYLES`, `DuelStylePicker`, `DuelViz`): Kéo co (mặc định), Thanh máu (mặc định của giải đấu), Cái cân, Đám đông, Thanh tỉ lệ (bài cũ). Đổi được ở bài đã đăng.
 - Máy chủ lưu trong `chart_type` (`head_to_head`, `tug`, `hp`, `scale`, `crowd`); web tách thành `duelStyle` (`splitChart`). Giải đấu lưu `settings.duelStyle`. Ít phiếu thì mỗi hình người/chấm là một phiếu thật.
 - Thanh dưới 4 nút (có Tin nhắn): biểu tượng trên, chữ dưới.
-- Đang bàn, CHƯA làm: tab "Thịnh hành" xếp hạng bài theo tương tác (mẫu ở bản bấm thử https://claude.ai/artifact/WqJ3Vqy3NZD8ac8EsnspCL).
+
+Thịnh hành (web + backend), đã lên `main` 29/12/2026:
+- Đầu trang chủ có hai nút "Dành cho bạn / Thịnh hành" (`TrendingBoard`, `GET /trending`): xếp theo số người tham gia thật trong 7 ngày (dưới 10 bài thì 30 ngày), không tính chủ bài. Bốn cách xếp (`HOT_SORTS`). Nút "Bảng xếp hạng" nằm cuối Thịnh hành.
+- Sửa lỗi đổi phe rồi mở lại app vẫn hiện phe cũ: phiếu mới nhất lưu trong `bootCache.votes`, dữ liệu máy chủ thay được bản lưu cũ.
+- Thẻ bài trong tin nhắn (`ChatShareCard`): chưa chọn thì chỉ hiện ảnh và tên lựa chọn, không lộ tỉ lệ. Hộp thư hiện ảnh đại diện thật.
+
 
 Đề xuất, chờ chủ dự án chọn:
 1. Trước khi ra mắt: nâng gói máy chủ Render (gói miễn phí ngủ khi vắng khách, lần mở đầu chậm).
