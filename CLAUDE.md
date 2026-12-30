@@ -161,6 +161,12 @@ Thịnh hành (web + backend), đã lên `main` 29/12/2026:
 - Sửa lỗi đổi phe rồi mở lại app vẫn hiện phe cũ: phiếu mới nhất lưu trong `bootCache.votes`, dữ liệu máy chủ thay được bản lưu cũ.
 - Thẻ bài trong tin nhắn (`ChatShareCard`): chưa chọn thì chỉ hiện ảnh và tên lựa chọn, không lộ tỉ lệ. Hộp thư hiện ảnh đại diện thật.
 
+Đợt thử lại và nâng cấp (chỉ web), đã lên `main` 30/12/2026:
+- Phần giới thiệu người mới còn 3 bước (`OnboardingFlow`): vote thử Phở/Bún chả bằng ảnh thật, bốn cách chơi, đôi nét về bạn. Bỏ số liệu nền tảng, trắc nghiệm tính cách, câu hỏi điều khoản. Máy mới theo sáng/tối của điện thoại.
+- Bài/trận không có hình thì hiện thẳng tên, không hiện chữ cái đầu (`bare` trong `VersusSplit`, `MatchFaces`; `full` của `Face` trong sơ đồ giải). Ô Khám phá/hồ sơ không ảnh là thẻ trắng ghi tên lựa chọn, không khối màu, không lộ bên dẫn.
+- Đăng xong mở luôn bài. Chủ bài có nút ⋯ trong bài để sửa, đổi ai xem được, thống kê, xoá (`OwnerMenu`, `PostManager`); nhấn giữ ở hồ sơ vẫn dùng được.
+- "Thịnh hành" ở trang tìm kiếm dùng chung số liệu với trang chủ. Bảng xếp hạng mở vào Người chơi, tuần trống thì tự hiện từ trước tới nay.
+- `--surfaceRaised` nền sáng đậm hơn (#E8EAE3): trước gần trùng màu nền nên nút, tin nhắn bị chìm.
 
 Đề xuất, chờ chủ dự án chọn:
 1. Trước khi ra mắt: nâng gói máy chủ Render (gói miễn phí ngủ khi vắng khách, lần mở đầu chậm).

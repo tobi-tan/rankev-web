@@ -16,7 +16,8 @@
     <script>
       // Đặt sáng/tối trước khi app chạy: nền không nháy sai màu lúc mở.
       try {
-        if (localStorage.getItem("rankev.theme") === "light") {
+        var t = localStorage.getItem("rankev.theme");
+        if (t === "light" || (t !== "dark" && !matchMedia("(prefers-color-scheme: dark)").matches)) {
           document.documentElement.setAttribute("data-theme", "light");
           document.querySelector('meta[name="theme-color"]').setAttribute("content", "#F2F3EF");
         }
